@@ -2,9 +2,9 @@
 # same image when scripts/container-tags.mjs sets publish=true.
 # Called only by the Container workflow.
 # Dependency install and the UI compile stay in the Containerfile image layers.
-# Build, smoke, save, load, and push are Makefile targets.
-# setup-buildx stays: the Actions cache (type=gha) is not a local docker build.
-# make docker-build uses buildx only when CACHE_FROM or CACHE_TO is set.
+# Build, smoke, save, load, and push are Podman targets in the Makefile.
+# GitHub-hosted runners ship Docker, not Podman, so each job installs Podman.
+# The Actions buildx cache (type=gha) is Docker-only and is not used.
 
 name: Container image
 
@@ -44,20 +44,19 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
+      - name: Install Podman
+        run: sudo apt-get update && sudo apt-get install -y podman
       - name: Build the image
         env:
           IMAGE_SOURCE: ${{ github.server_url }}/${{ github.repository }}
           IMAGE_REVISION: ${{ github.sha }}
           IMAGE_VERSION: ${{ needs.resolve.outputs.version }}
-          CACHE_FROM: type=gha,scope=ernaehrung
-          CACHE_TO: ${{ needs.resolve.outputs.publish == 'true' && 'type=gha,scope=ernaehrung,mode=max' || '' }}
-        run: make docker-build
+        run: make build IMAGE=ernaehrung:ci
       - name: Smoke test the image
-        run: make smoke-image
+        run: make smoke-image IMAGE=ernaehrung:ci
       - name: Save the loaded image
         if: success() && needs.resolve.outputs.publish == 'true'
-        run: make save-image
+        run: make save-image IMAGE=ernaehrung:ci
       - uses: actions/upload-artifact@v7
         if: success() && needs.resolve.outputs.publish == 'true'
         with:
@@ -75,18 +74,20 @@ jobs:
       contents: read
       packages: write
     steps:
+      - uses: actions/checkout@v7
+      - name: Install Podman
+        run: sudo apt-get update && sudo apt-get install -y podman
       - uses: actions/download-artifact@v8
         with:
           name: ernaehrung-image
           path: image
       - name: Load the image
         run: make load-image
-      - uses: docker/login-action@v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Log in to the registry
+        env:
+          REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$REGISTRY_PASSWORD" | podman login "$REGISTRY" -u "${{ github.actor }}" --password-stdin
       - name: Push the loaded image
         env:
           TAGS: ${{ needs.resolve.outputs.tags }}
-        run: make push-image
+        run: make push-image IMAGE=ernaehrung:ci
