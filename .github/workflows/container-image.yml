@@ -3,8 +3,7 @@
 # Called only by the Container workflow.
 # Dependency install and the UI compile stay in the Containerfile image layers.
 # Build, smoke, save, load, and push are Podman targets in the Makefile.
-# GitHub-hosted runners ship Docker, not Podman, so each job installs Podman.
-# The Actions buildx cache (type=gha) is Docker-only and is not used.
+# GitHub-hosted runners do not include Podman, so each job installs it.
 
 name: Container image
 
