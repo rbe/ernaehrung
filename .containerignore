@@ -1,0 +1,9 @@
+.git
+.github
+node_modules
+dist
+build
+artifact
+*.local
+.DS_Store
+data

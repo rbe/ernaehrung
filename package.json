@@ -1,0 +1,50 @@
+{
+  "name": "ernaehrung",
+  "version": "1.0.0",
+  "description": "Lokales Verträglichkeitstagebuch: Mahlzeiten, Beschwerden und Muster",
+  "type": "module",
+  "bin": {
+    "ernaehrung": "bin/ernaehrung.mjs"
+  },
+  "files": [
+    "bin/ernaehrung.mjs",
+    "scripts/cli.mjs",
+    "scripts/server.mjs",
+    "scripts/tagebuch-api.mjs",
+    "scripts/tls-cert.mjs",
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rbe/ernaehrung.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "vite --host 127.0.0.1 --port 5174",
+    "dev": "vite --host 127.0.0.1 --port 5174",
+    "build": "tsc --noEmit && vite build",
+    "preview": "npm run build && node scripts/serve.mjs",
+    "ernaehrung": "node bin/ernaehrung.mjs",
+    "package:binary": "npm run build && node scripts/build-binary.mjs",
+    "prepack": "npm run build",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/source-sans-3": "^5.3.1",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^17.4.4",
+    "postject": "1.0.0-alpha.6",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}

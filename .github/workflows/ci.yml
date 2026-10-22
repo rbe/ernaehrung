@@ -1,0 +1,18 @@
+# Pull requests and master. Calls the Linux host checks once.
+# Tags are Release's event, so this workflow does not run on v*.
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/host-test.yml

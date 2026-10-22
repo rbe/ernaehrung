@@ -1,0 +1,751 @@
+<title>Verträglichkeitstagebuch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* Layout: eine schmale Spalte wie ein Notizheft. Reiter oben, Formular in Abschnitten, Verlauf nach Tagen, Auswertung als Hantel-Vergleich mit/ohne. */
+:root{
+  --paper:#F3F5F1; --card:#FFFFFF; --ink:#1C2420; --muted:#59645D; --line:#D6DCD3;
+  --accent:#2E5B4F; --accent-ink:#FFFFFF; --accent-soft:#E0EAE4;
+  --warn:#6E4A00; --warn-soft:#FAEFCF; --danger:#A3392A;
+  --sev0:#E3E8E0; --sev0-ink:#3B4640;
+  --sev1:#F2E2A8; --sev1-ink:#463805;
+  --sev2:#EBAA62; --sev2-ink:#3A1F05;
+  --sev3:#B24F2B; --sev3-ink:#FFFFFF;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Source Sans 3","Segoe UI",system-ui,-apple-system,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#121714; --card:#1A211D; --ink:#E5EAE4; --muted:#9CA79F; --line:#2E3832;
+    --accent:#88C1AC; --accent-ink:#0E1A14; --accent-soft:#22342C;
+    --warn:#EBC76E; --warn-soft:#352C14; --danger:#E8887A;
+    --sev0:#29322D; --sev0-ink:#BAC4BD;
+    --sev1:#5C5024; --sev1-ink:#F6E7B4;
+    --sev2:#8C5922; --sev2-ink:#FDE5C8;
+    --sev3:#C45F39; --sev3-ink:#FFFFFF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#121714; --card:#1A211D; --ink:#E5EAE4; --muted:#9CA79F; --line:#2E3832;
+  --accent:#88C1AC; --accent-ink:#0E1A14; --accent-soft:#22342C;
+  --warn:#EBC76E; --warn-soft:#352C14; --danger:#E8887A;
+  --sev0:#29322D; --sev0-ink:#BAC4BD;
+  --sev1:#5C5024; --sev1-ink:#F6E7B4;
+  --sev2:#8C5922; --sev2-ink:#FDE5C8;
+  --sev3:#C45F39; --sev3-ink:#FFFFFF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding-inline:16px;padding-block:20px 48px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(26px,6vw,34px);font-weight:700;letter-spacing:-0.01em}
+h2{font-size:21px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+.sub{color:var(--muted);margin-top:4px;max-width:60ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* Reiter */
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-bottom:1px solid var(--line);margin-top:16px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:600;padding:12px 6px 10px;flex:1 0 auto;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{padding-top:20px;display:grid;gap:16px}
+
+/* Hinweise */
+.status{border-radius:8px;padding:10px 14px;background:var(--warn-soft);color:var(--warn);font-weight:600}
+.note{color:var(--muted);font-size:14px}
+
+/* Formular */
+.modes{display:flex;gap:6px;flex-wrap:wrap}
+.block{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:16px;min-width:0}
+.block-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.field{display:grid;gap:6px;min-width:0;align-content:start}
+.field > .lbl{font-weight:600;font-size:15px}
+.hint{font-size:13px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+input[type=text],input[type=date],input[type=time],input[type=number],textarea{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+textarea{min-height:76px;resize:vertical}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.chip{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:6px 12px;min-height:36px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"],.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.group{display:grid;gap:6px}
+.groups{display:grid;gap:14px}
+.sub-block{border-top:1px dashed var(--line);padding-top:14px;display:grid;gap:14px}
+
+.sym{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding-block:4px}
+.scale{display:flex;gap:6px}
+.scale button{appearance:none;width:42px;height:40px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font-family:var(--f-mono);font-size:16px;cursor:pointer}
+.scale button[aria-pressed="true"][data-v="0"]{background:var(--sev0);color:var(--sev0-ink);border-color:var(--ink)}
+.scale button[aria-pressed="true"][data-v="1"]{background:var(--sev1);color:var(--sev1-ink);border-color:var(--sev1)}
+.scale button[aria-pressed="true"][data-v="2"]{background:var(--sev2);color:var(--sev2-ink);border-color:var(--sev2)}
+.scale button[aria-pressed="true"][data-v="3"]{background:var(--sev3);color:var(--sev3-ink);border-color:var(--sev3)}
+.legend{font-size:13px;color:var(--muted)}
+@media (max-width:420px){.sym{grid-template-columns:1fr}}
+
+.actions{position:sticky;bottom:0;z-index:4;background:var(--paper);border-top:1px solid var(--line);padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{appearance:none;font:inherit;font-weight:700;border-radius:8px;padding:11px 18px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.err{color:var(--danger);font-weight:600;font-size:14px}
+
+/* Verlauf */
+.day{display:grid;gap:4px}
+.day-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.daymeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+.entry{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding-block:12px;border-bottom:1px solid var(--line)}
+.entry .t{font-family:var(--f-mono);font-size:14px;color:var(--muted);padding-top:2px}
+.entry .what{overflow-wrap:anywhere}
+.entry .meta{font-size:13px;color:var(--muted);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--ink)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.pill{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:0;font-family:var(--f-body)}
+.pill.s0{background:var(--sev0);color:var(--sev0-ink)}
+.pill.s1{background:var(--sev1);color:var(--sev1-ink)}
+.pill.s2{background:var(--sev2);color:var(--sev2-ink)}
+.pill.s3{background:var(--sev3);color:var(--sev3-ink)}
+.pill.pending{background:var(--warn-soft);color:var(--warn);cursor:pointer;border:1px dashed var(--warn)}
+.links{display:flex;gap:14px;margin-top:8px}
+.link{appearance:none;border:0;background:none;padding:0;font:inherit;font-size:14px;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.link.danger{color:var(--danger)}
+.empty{padding:24px 0;color:var(--muted)}
+
+/* Auswertung */
+.kpis{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}
+.kpis b{font-family:var(--f-mono);font-size:18px}
+.dl{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);align-items:center}
+.key{display:inline-flex;align-items:center;gap:6px}
+.kdot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.kdot.mit{background:var(--accent)}
+.kdot.hot{background:var(--sev3)}
+.kdot.ohne{border:2px solid var(--muted);background:var(--card)}
+.frow{padding-block:12px;border-top:1px solid var(--line);display:grid;gap:6px}
+.frow-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.frow-head .n{font-size:13px;color:var(--muted);font-family:var(--f-mono);white-space:nowrap}
+.flag{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--sev3);color:var(--sev3-ink);margin-left:6px;white-space:nowrap}
+.few{font-size:12px;color:var(--muted);margin-left:6px}
+.tl{display:grid;grid-template-columns:50px minmax(0,1fr) 92px;align-items:center;gap:10px;font-size:13px}
+.tl .k{color:var(--muted);font-weight:600}
+.tl .v{font-family:var(--f-mono);text-align:right;color:var(--muted);white-space:nowrap}
+.track{position:relative;height:18px;margin-inline:7px}
+.track::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:var(--line)}
+.span{position:absolute;top:50%;height:3px;margin-top:-1.5px;background:var(--accent);opacity:.45}
+.span.hot{background:var(--sev3)}
+.dot{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%)}
+.dot.ohne{border:2px solid var(--muted);background:var(--card)}
+.dot.mit{background:var(--accent)}
+.dot.mit.hot{background:var(--sev3)}
+.ticks{position:relative;height:16px;margin-inline:7px;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:14px}
+.bar .b{height:12px;border-radius:3px;background:var(--accent)}
+.bar .c{font-family:var(--f-mono);color:var(--muted);text-align:right}
+
+/* Anleitung */
+.prose{display:grid;gap:12px;max-width:65ch}
+.prose ol,.prose ul{margin:0;padding-left:1.3em;display:grid;gap:6px}
+.prose a{color:var(--accent)}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%}
+td,th{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;font-weight:600;z-index:20}
+@media (prefers-reduced-motion:no-preference){.toast{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Verträglichkeitstagebuch</h1>
+    <p class="sub">Was du isst, wie es dir danach geht, und welche Muster sich daraus ergeben. Die Einträge siehst nur du.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Bereiche">
+    <button class="tab" role="tab" id="tab-eintragen" data-tab="eintragen" aria-selected="true">Eintragen</button>
+    <button class="tab" role="tab" id="tab-verlauf" data-tab="verlauf" aria-selected="false">Verlauf</button>
+    <button class="tab" role="tab" id="tab-auswertung" data-tab="auswertung" aria-selected="false">Auswertung</button>
+    <button class="tab" role="tab" id="tab-anleitung" data-tab="anleitung" aria-selected="false">Anleitung</button>
+  </nav>
+
+  <p class="status" id="status" hidden></p>
+
+  <!-- EINTRAGEN -->
+  <section class="panel" id="p-eintragen" role="tabpanel" aria-labelledby="tab-eintragen">
+    <div class="modes seg" id="modeSeg"></div>
+
+    <!-- Mahlzeit -->
+    <div id="mealForm" class="panel" style="padding-top:0">
+      <div class="block">
+        <div class="block-head"><h2 id="formTitle">Neue Mahlzeit</h2><span class="hint" id="editHint" hidden>Du bearbeitest einen gespeicherten Eintrag.</span></div>
+        <div class="row2">
+          <label class="field"><span class="lbl">Datum</span><input type="date" id="f-datum"></label>
+          <label class="field"><span class="lbl">Uhrzeit</span><input type="time" id="f-zeit"></label>
+        </div>
+        <div class="field"><span class="lbl">Mahlzeit</span><div class="seg" id="s-mahlzeit"></div></div>
+        <div class="field"><span class="lbl">Wo</span><div class="seg" id="s-ort"></div></div>
+        <label class="field"><span class="lbl">Was genau?</span>
+          <textarea id="f-essen" placeholder="Alle Zutaten, auch Soßen, Gewürzmischungen, Aufstrich. Mengen grob schätzen, z. B. 1 große Zwiebel, 2 Scheiben Roggenbrot."></textarea></label>
+        <label class="field"><span class="lbl">Getränke dazu</span><input type="text" id="f-getraenke" placeholder="z. B. Kaffee mit Milch, Wasser mit Kohlensäure"></label>
+        <div class="row2">
+          <div class="field"><span class="lbl">Portion</span><div class="seg" id="s-portion"></div></div>
+          <div class="field"><span class="lbl">Gegessen</span><div class="seg" id="s-tempo"></div></div>
+        </div>
+        <div class="field"><span class="lbl">Zubereitung</span><div class="seg" id="s-zubereitung"></div></div>
+      </div>
+
+      <div class="block">
+        <div class="block-head"><h2>Was war drin?</h2><span class="hint">Antippen, was vorkam. Daraus entsteht die Auswertung.</span></div>
+        <div class="groups" id="markerGroups"></div>
+        <div class="sub-block" id="backDetail" hidden>
+          <p class="eyebrow">Backware genauer</p>
+          <div class="field"><span class="lbl">Woher</span><div class="seg" id="s-backHerkunft"></div></div>
+          <div class="field"><span class="lbl">Teig</span><div class="seg" id="s-backTeig"></div><span class="hint">Beim Bäcker nachfragen lohnt sich: lange Teigführung und Sauerteig bauen einen Teil der Fructane ab.</span></div>
+        </div>
+      </div>
+
+      <div class="block" id="symBlock">
+        <div class="block-head"><h2>Danach: Beschwerden</h2><button type="button" class="btn ghost" id="noneBtn">Keine Beschwerden</button></div>
+        <p class="hint">Am besten 3 bis 4 Stunden nach dem Essen und abends nachtragen. 0 keine · 1 leicht · 2 mittel · 3 stark.</p>
+        <div id="symRows"></div>
+        <div class="field"><span class="lbl">Wann ging es los?</span><div class="seg" id="s-beginn"></div></div>
+        <label class="field"><span class="lbl">Wie lange?</span><input type="text" id="f-dauer" placeholder="z. B. 3 Stunden, bis zum Abend, bis nächsten Morgen"></label>
+        <label class="field"><span class="lbl">Notiz</span><textarea id="f-notiz" placeholder="Was hat geholfen, was nicht? Besonderheiten?"></textarea></label>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn" id="saveBtn">Mahlzeit speichern</button>
+        <button type="button" class="btn ghost" id="cancelBtn" hidden>Abbrechen</button>
+        <span class="err" id="mealErr" role="alert"></span>
+      </div>
+    </div>
+
+    <!-- Tag -->
+    <div id="dayForm" class="panel" style="padding-top:0" hidden>
+      <div class="block">
+        <div class="block-head"><h2>Der Tag insgesamt</h2><span class="hint">Einmal am Tag, am besten abends.</span></div>
+        <label class="field" style="max-width:220px"><span class="lbl">Datum</span><input type="date" id="d-datum"></label>
+        <div class="field"><span class="lbl">Stuhlgang (Bristol-Typ)</span><div class="seg" id="s-stuhl"></div>
+          <span class="hint">1 harte Kügelchen · 2 klumpige Wurst · 3 Wurst mit Rissen · 4 glatt und weich · 5 weiche Stücke · 6 breiig · 7 flüssig</span></div>
+        <label class="field" style="max-width:220px"><span class="lbl">Wie oft?</span><input type="number" id="d-anzahl" min="0" max="15" inputmode="numeric" placeholder="Anzahl"></label>
+        <div class="row2">
+          <div class="field"><span class="lbl">Schlaf letzte Nacht</span><div class="seg" id="s-schlaf"></div></div>
+          <div class="field"><span class="lbl">Stress heute (0–3)</span><div class="seg" id="s-stress"></div></div>
+        </div>
+        <label class="field"><span class="lbl">Bewegung</span><input type="text" id="d-bewegung" placeholder="z. B. 30 min Spaziergang"></label>
+        <label class="field"><span class="lbl">Medikamente, Tees, Mittel</span><input type="text" id="d-medikamente" placeholder="z. B. Fenchel-Anis-Kümmel-Tee, Simeticon"></label>
+        <label class="field"><span class="lbl">Notiz zum Tag</span><textarea id="d-notiz" placeholder="Reise, Hotel, besondere Belastung, Erkältung …"></textarea></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="daySaveBtn">Tag speichern</button>
+        <span class="err" id="dayErr" role="alert"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- VERLAUF -->
+  <section class="panel" id="p-verlauf" role="tabpanel" aria-labelledby="tab-verlauf" hidden>
+    <div class="block-head"><h2>Verlauf</h2><button type="button" class="btn ghost" id="exportBtn" hidden>Als CSV speichern</button></div>
+    <div id="verlaufList"><p class="empty">Einträge werden geladen …</p></div>
+  </section>
+
+  <!-- AUSWERTUNG -->
+  <section class="panel" id="p-auswertung" role="tabpanel" aria-labelledby="tab-auswertung" hidden>
+    <div><h2>Auswertung</h2><p class="sub">Vergleicht Mahlzeiten mit und ohne ein Merkmal. Magen = Völlegefühl, Druck, Sodbrennen. Darm = Blähbauch, Winde, Krämpfe. Jeweils das stärkste Symptom, 0 bis 3.</p></div>
+    <div id="auswertung"></div>
+  </section>
+
+  <!-- ANLEITUNG -->
+  <section class="panel" id="p-anleitung" role="tabpanel" aria-labelledby="tab-anleitung" hidden>
+    <div class="prose">
+      <h2>So gehst du vor</h2>
+      <ol>
+        <li>Zwei bis drei Wochen lang jede Mahlzeit eintragen, möglichst direkt danach. Auch Snacks, Soßen, Gewürzmischungen und Getränke.</li>
+        <li>Beschwerden nach 3 bis 4 Stunden und abends nachtragen. Trag auch „Keine Beschwerden“ ein. Die guten Mahlzeiten braucht die Auswertung genauso wie die schlechten.</li>
+        <li>Einmal täglich den Tag eintragen: Stuhlgang, Schlaf, Stress.</li>
+        <li>In der ersten Woche normal essen und nichts weglassen. Danach gezielt testen, immer nur eine Änderung auf einmal und mit 2 bis 3 Tagen Abstand.</li>
+      </ol>
+
+      <h2>Magen oder Darm?</h2>
+      <p>Die beiden Beschwerdegruppen haben meist unterschiedliche Ursachen. Deshalb trennt die Auswertung sie.</p>
+      <div class="tbl-wrap"><table>
+        <tr><th></th><th>Magen</th><th>Darm</th></tr>
+        <tr><td>Gefühl</td><td>Völlegefühl, Druck im Oberbauch, „liegt schwer“, Sodbrennen</td><td>Blähbauch, Winde, Krämpfe</td></tr>
+        <tr><td>Beginn</td><td>meist innerhalb von 30 min bis 2 h</td><td>meist nach 2 bis 6 h</td></tr>
+        <tr><td>Typische Auslöser</td><td>große Portion, schnelles Essen, sehr fettreich, Stress</td><td>vergärbare Kohlenhydrate (FODMAPs), z. B. Zwiebel, Lauch, Weizen, Roggen, Hülsenfrüchte</td></tr>
+      </table></div>
+
+      <h2>Deine drei Fragen</h2>
+      <h3>1. Zwiebel und Lauch: Liegt es an der Menge?</h3>
+      <p>Koch dasselbe Gericht noch einmal und ändere nur eine Sache: einmal ohne Lauch, einmal mit nur einer halben Zwiebel. Kommen die Winde nur bei der vollen Kombination, war es die Gesamtmenge an Fructanen.</p>
+      <h3>2. Frühstück: Uhrzeit oder Inhalt?</h3>
+      <p>Iss das Frühstück, das du gut verträgst (Haferflocken mit Wasser und Obst), an mehreren Tagen bewusst früh. Bleibt es dabei gut, liegt es nicht an der Uhrzeit, sondern an dem, was du früher morgens gegessen hast. Danach das alte Frühstück einmal zur späteren Uhrzeit testen.</p>
+      <h3>3. Backwaren: Welche genau?</h3>
+      <p>Teste über zwei Wochen verschiedene Sorten je zwei- bis dreimal, jeweils zum sonst gleichen Frühstück, und trag Herkunft und Teig ein:</p>
+      <ul>
+        <li>Weizenbrötchen vom Bäcker</li>
+        <li>Aufbackbrötchen aus dem Supermarkt</li>
+        <li>Misch-, Roggen- oder Vollkornbrot</li>
+        <li>Sauerteigbrot mit langer Teigführung</li>
+        <li>Croissant, Kuchen oder anderes Süßgebäck</li>
+      </ul>
+      <p class="note">Hintergrund: Beim Brotbacken bauen Hefe und Milchsäurebakterien einen Teil der Fructane ab. In einer Laborstudie sank der Fructangehalt mit direktem Hefeteig um weniger als die Hälfte, mit klassischem Sauerteig um 65 bis 70 Prozent. Quelle: Li, Loponen &amp; Gänzle 2020, <a href="https://doi.org/10.1021/acs.jafc.0c02313" target="_blank" rel="noopener">doi:10.1021/acs.jafc.0c02313</a>.</p>
+
+      <h2>Bevor du Brot dauerhaft weglässt</h2>
+      <p>Lass ärztlich eine Zöliakie ausschließen (Bluttest auf Antikörper). Der Test ist nur zuverlässig, solange du noch regelmäßig glutenhaltig isst. Viele Menschen, die Brot schlecht vertragen, reagieren laut einer Fachübersicht eher auf die Fructane im Weizen als auf das Gluten (Brouns et al. 2022, <a href="https://doi.org/10.1111/nbu.12551" target="_blank" rel="noopener">doi:10.1111/nbu.12551</a>).</p>
+
+      <h2>Ärztlich abklären lassen</h2>
+      <ul>
+        <li>ungewollter Gewichtsverlust</li>
+        <li>Blut im Stuhl oder schwarzer Stuhl</li>
+        <li>Schluckbeschwerden oder wiederholtes Erbrechen</li>
+        <li>Beschwerden, die dich nachts wecken, oder Fieber</li>
+        <li>Beschwerden, die erst ab etwa 50 neu auftreten, oder Darmkrebs in der Familie</li>
+        <li>wenn die Beschwerden über Wochen regelmäßig auftreten</li>
+      </ul>
+
+      <h2>Auswerten lassen</h2>
+      <p>Wenn zwei bis drei Wochen zusammengekommen sind, bitte Claude im Chat um eine Auswertung dieses Tagebuchs. Über „Als CSV speichern“ im Verlauf kannst du die Daten auch zur Ärztin, zum Arzt oder zur Ernährungsberatung mitnehmen.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+
+const MARKER_GROUPS=[
+  {name:"Zwiebelgewächse",items:[["zwiebel","Zwiebel"],["lauch","Lauch"],["knoblauch","Knoblauch"]]},
+  {name:"Brot und Backwaren",items:[["broetchen","Weizenbrötchen"],["weissbrot","Toast, Weißbrot"],["mischbrot","Misch-, Roggenbrot"],["vollkorn","Vollkornbrot"],["dinkel","Dinkel"],["suessgebaeck","Croissant, Kuchen"]]},
+  {name:"Getreide und Beilagen",items:[["hafer","Haferflocken"],["muesli","Müsli, Trockenobst"],["nudeln","Nudeln (Weizen)"],["reis","Reis"],["kartoffel","Kartoffeln"]]},
+  {name:"Milchprodukte",items:[["milch","Milch"],["joghurt","Joghurt, Quark"],["kaese","Käse"]]},
+  {name:"Gemüse und Obst",items:[["paprika","Paprika"],["karotte","Karotten"],["kohl","Kohl"],["huelsen","Hülsenfrüchte"],["rohkost","Rohkost, Salat"],["pilze","Pilze"],["apfelbirne","Apfel, Birne"],["steinobst","Steinobst"],["banane","Banane"],["beeren","Beeren"]]},
+  {name:"Eiweiß und Fett",items:[["eier","Eier"],["wurst","Wurst, Speck"],["fleisch","Fleisch, Fisch"],["fettreich","fettreich, frittiert"]]},
+  {name:"Würze und Getränke",items:[["ketchup","Ketchup, Fertigsoße"],["scharf","scharf"],["suessstoff","Zuckerersatz, Light"],["kaffee","Kaffee"],["alkohol","Alkohol"],["kohlensaeure","Kohlensäure"]]}
+];
+const LABEL={};MARKER_GROUPS.forEach(g=>g.items.forEach(([k,l])=>{LABEL[k]=l}));
+const BACK=new Set(["broetchen","weissbrot","mischbrot","vollkorn","dinkel","suessgebaeck"]);
+const FRUCTAN=["zwiebel","lauch","knoblauch","broetchen","weissbrot","mischbrot","vollkorn","dinkel","suessgebaeck","nudeln","muesli"];
+const SYM=[["voelle","Völlegefühl, Druck im Oberbauch"],["sodbrennen","Sodbrennen, Aufstoßen"],["blaehbauch","Blähbauch"],["winde","Winde"],["schmerz","Bauchschmerz, Krämpfe"]];
+const OPTS={
+  mahlzeit:["Frühstück","Mittag","Abend","Snack"],
+  ort:["Zuhause","Hotel","Arbeit","Restaurant","unterwegs"],
+  portion:["klein","normal","groß","sehr groß"],
+  tempo:["in Ruhe","normal","hastig"],
+  zubereitung:["roh","gekocht, gegart","gebraten","frittiert","aufgewärmt"],
+  backHerkunft:["Bäcker","Supermarkt, Aufback","Hotel","verpackt","selbst gebacken"],
+  backTeig:["Sauerteig, lange Führung","normal, schnell","weiß nicht"],
+  beginn:["unter 30 min","30 min – 2 h","2 – 6 h","später"],
+  schlaf:["gut","mittel","schlecht"],
+  stress:["0","1","2","3"],
+  stuhl:["keiner","1","2","3","4","5","6","7"]
+};
+const MEAL_ORDER={"Frühstück":0,"Mittag":1,"Snack":2,"Abend":3};
+
+let db=null,downloads=null,canUse=false;
+let entries=[],tage={};
+let editId=null,editCreated=null;
+const syncers=[];
+
+const pad=n=>String(n).padStart(2,"0");
+function today(){const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function nowTime(){const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())}
+function guessMeal(){const h=new Date().getHours();return h<11?"Frühstück":h<15?"Mittag":h<18?"Snack":"Abend"}
+function blankMeal(){return{datum:today(),zeit:nowTime(),mahlzeit:guessMeal(),ort:"",essen:"",getraenke:"",portion:"",tempo:"",zubereitung:[],marker:[],backHerkunft:"",backTeig:"",sym:{voelle:null,sodbrennen:null,blaehbauch:null,winde:null,schmerz:null},beginn:"",dauer:"",notiz:""}}
+function blankDay(d){return{datum:d||today(),stuhl:"",anzahl:"",schlaf:"",stress:"",bewegung:"",medikamente:"",notiz:""}}
+let form=blankMeal();
+let dform=blankDay();
+let mode="meal";
+let dayDirty=false;
+
+function h(tag,attrs,...kids){
+  const el=document.createElement(tag);
+  if(attrs)for(const[k,v]of Object.entries(attrs)){
+    if(v==null||v===false)continue;
+    if(k==="class")el.className=v;
+    else if(k==="style")el.setAttribute("style",v);
+    else if(k.startsWith("on"))el.addEventListener(k.slice(2),v);
+    else el.setAttribute(k,v===true?"":v);
+  }
+  for(const c of kids.flat()){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(String(c)))}
+  return el;
+}
+let toastTimer=null;
+function toast(msg){
+  const old=$(".toast");if(old)old.remove();
+  const t=h("div",{class:"toast",role:"status"},msg);document.body.append(t);
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.remove(),2200);
+}
+const fmt1=x=>x.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
+function fmtDate(iso){
+  const[y,m,d]=iso.split("-").map(Number);const dt=new Date(y,m-1,d);
+  const opt={weekday:"short",day:"numeric",month:"short"};if(y!==new Date().getFullYear())opt.year="numeric";
+  return dt.toLocaleDateString("de-DE",opt);
+}
+
+/* --- Steuerelemente --- */
+function bindSingle(el,opts,get,set,optional){
+  el.innerHTML="";
+  const btns=opts.map(o=>{
+    const b=h("button",{type:"button","data-v":o},o);
+    b.addEventListener("click",()=>{set(get()===o&&optional!==false?"":o);sync();afterChange()});
+    el.append(b);return b;
+  });
+  const sync=()=>btns.forEach(b=>b.setAttribute("aria-pressed",String(get()===b.dataset.v)));
+  sync();syncers.push(sync);
+}
+function bindMulti(el,pairs,getArr,setArr){
+  el.innerHTML="";
+  const btns=pairs.map(([k,l])=>{
+    const b=h("button",{type:"button",class:el.classList.contains("seg")?null:"chip","data-v":k},l);
+    b.addEventListener("click",()=>{const a=getArr().slice();const i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);setArr(a);sync();afterChange()});
+    el.append(b);return b;
+  });
+  const sync=()=>{const a=getArr();btns.forEach(b=>b.setAttribute("aria-pressed",String(a.includes(b.dataset.v))))};
+  sync();syncers.push(sync);
+}
+function afterChange(){
+  $("#backDetail").hidden=!form.marker.some(m=>BACK.has(m));
+}
+function buildControls(){
+  bindSingle($("#modeSeg"),["Mahlzeit","Tag (Stuhlgang, Schlaf, Stress)"],()=>mode==="meal"?"Mahlzeit":"Tag (Stuhlgang, Schlaf, Stress)",v=>setMode(v.startsWith("Tag")?"day":"meal"),false);
+  bindSingle($("#s-mahlzeit"),OPTS.mahlzeit,()=>form.mahlzeit,v=>form.mahlzeit=v);
+  bindSingle($("#s-ort"),OPTS.ort,()=>form.ort,v=>form.ort=v);
+  bindSingle($("#s-portion"),OPTS.portion,()=>form.portion,v=>form.portion=v);
+  bindSingle($("#s-tempo"),OPTS.tempo,()=>form.tempo,v=>form.tempo=v);
+  bindMulti($("#s-zubereitung"),OPTS.zubereitung.map(z=>[z,z]),()=>form.zubereitung,a=>form.zubereitung=a);
+  bindSingle($("#s-backHerkunft"),OPTS.backHerkunft,()=>form.backHerkunft,v=>form.backHerkunft=v);
+  bindSingle($("#s-backTeig"),OPTS.backTeig,()=>form.backTeig,v=>form.backTeig=v);
+  bindSingle($("#s-beginn"),OPTS.beginn,()=>form.beginn,v=>form.beginn=v);
+
+  const mg=$("#markerGroups");mg.innerHTML="";
+  MARKER_GROUPS.forEach(g=>{
+    const box=h("div",{class:"seg"});
+    mg.append(h("div",{class:"group"},h("span",{class:"eyebrow"},g.name),box));
+    bindMulti(box,g.items,()=>form.marker,a=>form.marker=a);
+  });
+
+  const sr=$("#symRows");sr.innerHTML="";
+  SYM.forEach(([k,l])=>{
+    const sc=h("div",{class:"scale",role:"group","aria-label":l});
+    const btns=[0,1,2,3].map(v=>{
+      const b=h("button",{type:"button","data-v":String(v),title:["keine","leicht","mittel","stark"][v]},String(v));
+      b.addEventListener("click",()=>{form.sym[k]=form.sym[k]===v?null:v;sync()});
+      sc.append(b);return b;
+    });
+    const sync=()=>btns.forEach(b=>b.setAttribute("aria-pressed",String(form.sym[k]===Number(b.dataset.v))));
+    sync();syncers.push(sync);
+    sr.append(h("div",{class:"sym"},h("span",null,l),sc));
+  });
+
+  bindSingle($("#s-stuhl"),OPTS.stuhl,()=>dform.stuhl,v=>{dform.stuhl=v;dayDirty=true});
+  bindSingle($("#s-schlaf"),OPTS.schlaf,()=>dform.schlaf,v=>{dform.schlaf=v;dayDirty=true});
+  bindSingle($("#s-stress"),OPTS.stress,()=>dform.stress,v=>{dform.stress=v;dayDirty=true});
+
+  const textBind=(id,obj,key)=>{const el=$(id);el.addEventListener("input",()=>{const o=obj();o[key]=el.value;if(o===dform)dayDirty=true})};
+  textBind("#f-datum",()=>form,"datum");textBind("#f-zeit",()=>form,"zeit");
+  textBind("#f-essen",()=>form,"essen");textBind("#f-getraenke",()=>form,"getraenke");
+  textBind("#f-dauer",()=>form,"dauer");textBind("#f-notiz",()=>form,"notiz");
+  textBind("#d-anzahl",()=>dform,"anzahl");textBind("#d-bewegung",()=>dform,"bewegung");
+  textBind("#d-medikamente",()=>dform,"medikamente");textBind("#d-notiz",()=>dform,"notiz");
+  $("#d-datum").addEventListener("change",e=>{loadDay(e.target.value)});
+
+  $("#noneBtn").addEventListener("click",()=>{SYM.forEach(([k])=>form.sym[k]=0);form.beginn="";syncAll();toast("Als beschwerdefrei markiert")});
+  $("#saveBtn").addEventListener("click",saveMeal);
+  $("#cancelBtn").addEventListener("click",()=>{resetMeal();setTab("verlauf")});
+  $("#daySaveBtn").addEventListener("click",saveDay);
+  $("#exportBtn").addEventListener("click",exportCsv);
+}
+function syncAll(){
+  syncers.forEach(s=>s());
+  $("#f-datum").value=form.datum||"";$("#f-zeit").value=form.zeit||"";
+  $("#f-essen").value=form.essen||"";$("#f-getraenke").value=form.getraenke||"";
+  $("#f-dauer").value=form.dauer||"";$("#f-notiz").value=form.notiz||"";
+  $("#d-datum").value=dform.datum||"";$("#d-anzahl").value=dform.anzahl??"";
+  $("#d-bewegung").value=dform.bewegung||"";$("#d-medikamente").value=dform.medikamente||"";$("#d-notiz").value=dform.notiz||"";
+  afterChange();
+  const editing=!!editId;
+  $("#formTitle").textContent=editing?"Eintrag bearbeiten":"Neue Mahlzeit";
+  $("#editHint").hidden=!editing;$("#cancelBtn").hidden=!editing;
+  $("#saveBtn").textContent=editing?"Änderungen speichern":"Mahlzeit speichern";
+}
+function setMode(m){mode=m;$("#mealForm").hidden=m!=="meal";$("#dayForm").hidden=m!=="day";if(m==="day"&&!dayDirty)loadDay(dform.datum);syncers.forEach(s=>s())}
+function loadDay(d){
+  dayDirty=false;
+  const t=tage[d];
+  dform=t?Object.assign(blankDay(d),t,{datum:d,anzahl:t.anzahl==null?"":String(t.anzahl)}):blankDay(d);
+  syncAll();
+}
+
+/* --- Reiter --- */
+const TABS=["eintragen","verlauf","auswertung","anleitung"];
+function setTab(t){
+  if(!TABS.includes(t))t="eintragen";
+  TABS.forEach(x=>{$("#tab-"+x).setAttribute("aria-selected",String(x===t));$("#p-"+x).hidden=x!==t});
+  try{history.replaceState(null,"","#"+t)}catch(e){}
+  if(t==="auswertung")renderAuswertung();
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{setTab(b.dataset.tab);window.scrollTo(0,0)}));
+
+/* --- Speichern --- */
+function errText(e){
+  const c=e&&e.code;
+  if(c==="invalid_argument")return"Speichern ist nicht erlaubt. Nur die Person, die das Tagebuch angelegt hat, kann Einträge speichern.";
+  if(c==="quota_exceeded")return"Der Speicher ist voll. Lösche alte Einträge oder exportiere sie vorher.";
+  return"Speichern hat nicht geklappt. Bitte noch einmal versuchen.";
+}
+async function withRetry(fn){
+  try{return await fn()}catch(e){
+    if(e&&e.code==="unavailable"){await new Promise(r=>setTimeout(r,600+Math.random()*600));return fn()}
+    throw e;
+  }
+}
+async function saveMeal(){
+  const err=$("#mealErr");err.textContent="";
+  if(!db){err.textContent="Speichern ist in dieser Ansicht nicht verfügbar.";return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(form.datum||"")){err.textContent="Bitte ein Datum wählen.";return}
+  if(!(form.essen||"").trim()&&!form.marker.length){err.textContent="Trag ein, was du gegessen hast, oder tippe die Zutaten an.";return}
+  const now=new Date().toISOString();
+  const body={
+    datum:form.datum,zeit:form.zeit||"",mahlzeit:form.mahlzeit||"",ort:form.ort||"",
+    essen:(form.essen||"").trim(),getraenke:(form.getraenke||"").trim(),
+    portion:form.portion||"",tempo:form.tempo||"",zubereitung:form.zubereitung.slice(),marker:form.marker.slice(),
+    backHerkunft:form.marker.some(m=>BACK.has(m))?form.backHerkunft||"":"",
+    backTeig:form.marker.some(m=>BACK.has(m))?form.backTeig||"":"",
+    sym:Object.assign({},form.sym),beginn:form.beginn||"",dauer:(form.dauer||"").trim(),notiz:(form.notiz||"").trim(),
+    erstellt:editCreated||now,geaendert:now
+  };
+  const btn=$("#saveBtn");btn.disabled=true;
+  try{
+    const col=db.collection("eintraege");
+    if(editId)await withRetry(()=>col.doc(editId).set(body));
+    else{const ref=col.doc();await withRetry(()=>ref.set(body))}
+    toast("Gespeichert");resetMeal();setTab("verlauf");window.scrollTo(0,0);
+  }catch(e){err.textContent=errText(e)}
+  finally{btn.disabled=false}
+}
+function resetMeal(){editId=null;editCreated=null;form=blankMeal();$("#mealErr").textContent="";syncAll()}
+async function saveDay(){
+  const err=$("#dayErr");err.textContent="";
+  if(!db){err.textContent="Speichern ist in dieser Ansicht nicht verfügbar.";return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dform.datum||"")){err.textContent="Bitte ein Datum wählen.";return}
+  const n=String(dform.anzahl??"").trim();
+  const body={datum:dform.datum,stuhl:dform.stuhl||"",anzahl:n===""?null:Math.max(0,Math.min(15,parseInt(n,10)||0)),schlaf:dform.schlaf||"",stress:dform.stress||"",bewegung:(dform.bewegung||"").trim(),medikamente:(dform.medikamente||"").trim(),notiz:(dform.notiz||"").trim(),geaendert:new Date().toISOString()};
+  const btn=$("#daySaveBtn");btn.disabled=true;
+  try{await withRetry(()=>db.collection("tage").doc(dform.datum).set(body));dayDirty=false;toast("Tag gespeichert")}
+  catch(e){err.textContent=errText(e)}
+  finally{btn.disabled=false}
+}
+function edit(e,toSym){
+  editId=e.id;editCreated=e.erstellt||null;
+  const b=blankMeal();
+  form=Object.assign(b,e,{zubereitung:(e.zubereitung||[]).slice(),marker:(e.marker||[]).slice(),sym:Object.assign(b.sym,e.sym||{})});
+  delete form.id;
+  setMode("meal");setTab("eintragen");syncAll();
+  requestAnimationFrame(()=>{if(toSym)$("#symBlock").scrollIntoView({block:"start"});else window.scrollTo(0,0)});
+}
+function editDay(d){setMode("day");loadDay(d);setTab("eintragen");window.scrollTo(0,0)}
+
+/* --- Bewertung --- */
+function scores(e){
+  const s=e.sym||{};
+  if(SYM.every(([k])=>s[k]==null))return null;
+  const g=k=>typeof s[k]==="number"?s[k]:0;
+  return{magen:Math.max(g("voelle"),g("sodbrennen")),darm:Math.max(g("blaehbauch"),g("winde"),g("schmerz"))};
+}
+function sortEntries(a,b){
+  if(a.datum!==b.datum)return a.datum<b.datum?-1:1;
+  const ta=a.zeit||"99:99",tb=b.zeit||"99:99";
+  if(ta!==tb)return ta<tb?-1:1;
+  return(MEAL_ORDER[a.mahlzeit]??9)-(MEAL_ORDER[b.mahlzeit]??9);
+}
+
+/* --- Verlauf --- */
+function renderVerlauf(){
+  const list=$("#verlaufList");
+  const dates=new Set(entries.map(e=>e.datum).filter(Boolean));Object.keys(tage).forEach(d=>dates.add(d));
+  const sorted=[...dates].sort().reverse();
+  list.innerHTML="";
+  if(!sorted.length){list.append(h("p",{class:"empty"},"Noch keine Einträge. Trag deine nächste Mahlzeit unter „Eintragen“ ein."));return}
+  for(const d of sorted){
+    const t=tage[d];
+    const meta=h("div",{class:"daymeta"});
+    if(t){
+      if(t.stuhl)meta.append(h("span",null,t.stuhl==="keiner"?"kein Stuhlgang":"Stuhl Typ "+t.stuhl+(t.anzahl?" · "+t.anzahl+"×":"")));
+      if(t.schlaf)meta.append(h("span",null,"Schlaf "+t.schlaf));
+      if(t.stress!=="" && t.stress!=null)meta.append(h("span",null,"Stress "+t.stress));
+      meta.append(h("button",{type:"button",class:"link",onclick:()=>editDay(d)},"Tag bearbeiten"));
+    }else meta.append(h("button",{type:"button",class:"link",onclick:()=>editDay(d)},"Tag eintragen"));
+    const sec=h("section",{class:"day"},h("div",{class:"day-head"},h("h3",null,fmtDate(d)),meta));
+    if(t&&(t.notiz||t.medikamente||t.bewegung))sec.append(h("p",{class:"note",style:"padding-top:6px"},[t.bewegung,t.medikamente,t.notiz].filter(Boolean).join(" · ")));
+    entries.filter(e=>e.datum===d).sort(sortEntries).forEach(e=>sec.append(renderEntry(e)));
+    list.append(sec);
+  }
+}
+function renderEntry(e){
+  const sc=scores(e);
+  const pills=h("div",{class:"pills"});
+  if(!sc)pills.append(h("button",{type:"button",class:"pill pending",onclick:()=>edit(e,true)},"Beschwerden nachtragen"));
+  else if(sc.magen===0&&sc.darm===0)pills.append(h("span",{class:"pill s0"},"keine Beschwerden"));
+  else{
+    pills.append(h("span",{class:"pill s"+sc.magen},"Magen "+sc.magen),h("span",{class:"pill s"+sc.darm},"Darm "+sc.darm));
+    if(e.beginn)pills.append(h("span",{class:"note"},"ab "+e.beginn));
+  }
+  const metaBits=[e.mahlzeit,e.ort,e.portion&&e.portion!=="normal"?"Portion "+e.portion:"",e.tempo==="hastig"?"hastig":""].filter(Boolean);
+  const tags=h("div",{class:"tags"},(e.marker||[]).map(m=>h("span",{class:"tag"},LABEL[m]||m)));
+  const del=h("button",{type:"button",class:"link danger"},"Löschen");
+  del.addEventListener("click",async()=>{
+    if(del.dataset.armed!=="1"){del.dataset.armed="1";del.textContent="Wirklich löschen?";setTimeout(()=>{if(del.isConnected){del.dataset.armed="";del.textContent="Löschen"}},4000);return}
+    try{await withRetry(()=>db.collection("eintraege").doc(e.id).delete());toast("Gelöscht")}catch(err){toast("Löschen hat nicht geklappt")}
+  });
+  return h("article",{class:"entry"},
+    h("div",{class:"t"},e.zeit||"–"),
+    h("div",null,
+      h("div",{class:"meta"},metaBits.join(" · ")),
+      e.essen?h("div",{class:"what"},e.essen):null,
+      e.getraenke?h("div",{class:"note"},"Getränke: "+e.getraenke):null,
+      (e.marker||[]).length?tags:null,
+      pills,
+      e.notiz?h("p",{class:"note",style:"margin-top:6px"},e.notiz):null,
+      h("div",{class:"links"},h("button",{type:"button",class:"link",onclick:()=>edit(e,false)},"Bearbeiten"),del)
+    )
+  );
+}
+
+/* --- Auswertung --- */
+function features(e){
+  const f=[];
+  (e.marker||[]).forEach(m=>f.push(["Zutat",LABEL[m]||m]));
+  const nf=(e.marker||[]).filter(m=>FRUCTAN.includes(m)).length;
+  if(nf>=2)f.push(["Kombination","2 oder mehr Fructan-Quellen"]);
+  if(e.mahlzeit)f.push(["Mahlzeit",e.mahlzeit]);
+  if(e.ort)f.push(["Ort",e.ort]);
+  if(e.portion)f.push(["Portion",e.portion]);
+  if(e.tempo)f.push(["Tempo",e.tempo]);
+  (e.zubereitung||[]).forEach(z=>f.push(["Zubereitung",z]));
+  if(e.mahlzeit==="Frühstück"&&/^\d{2}:\d{2}$/.test(e.zeit||"")){
+    const hh=parseInt(e.zeit.slice(0,2),10);
+    f.push(["Frühstückszeit",hh<7?"vor 7 Uhr":hh<9?"7 bis 9 Uhr":"ab 9 Uhr"]);
+  }
+  if(e.backHerkunft)f.push(["Backware von",e.backHerkunft]);
+  if(e.backTeig)f.push(["Teig",e.backTeig]);
+  return f;
+}
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+function renderAuswertung(){
+  const box=$("#auswertung");box.innerHTML="";
+  const rated=entries.filter(e=>scores(e));
+  const open=entries.length-rated.length;
+  box.append(h("div",{class:"kpis"},
+    h("span",null,h("b",null,entries.length)," Mahlzeiten"),
+    h("span",null,h("b",null,rated.length)," bewertet"),
+    h("span",null,h("b",null,open)," offen"),
+    h("span",null,h("b",null,new Set(entries.map(e=>e.datum)).size)," Tage")));
+  if(rated.length<2){
+    box.append(h("p",{class:"empty"},"Sobald mindestens zwei Mahlzeiten mit Beschwerden bewertet sind, erscheint hier der Vergleich. Aussagekräftig wird es nach etwa zwei Wochen."));
+    return;
+  }
+  if(rated.length<15)box.append(h("p",{class:"note"},"Noch wenig Daten. Einzelne Ausreißer verschieben die Werte stark. Erst Merkmale mit mindestens 3 Mahlzeiten ernst nehmen."));
+
+  const map=new Map();
+  rated.forEach((e,i)=>{features(e).forEach(([g,l])=>{const k=g+"|"+l;if(!map.has(k))map.set(k,{g,l,idx:new Set()});map.get(k).idx.add(i)})});
+  const sc=rated.map(scores);
+  const rows=[];
+  for(const v of map.values()){
+    const mit=[...v.idx],ohne=sc.map((_,i)=>i).filter(i=>!v.idx.has(i));
+    if(!ohne.length)continue;
+    const r={g:v.g,l:v.l,n:mit.length,
+      mM:mean(mit.map(i=>sc[i].magen)),mO:mean(ohne.map(i=>sc[i].magen)),
+      dM:mean(mit.map(i=>sc[i].darm)),dO:mean(ohne.map(i=>sc[i].darm))};
+    r.diff=Math.max(r.mM-r.mO,r.dM-r.dO);
+    r.hot=r.n>=3&&r.diff>=0.75;
+    rows.push(r);
+  }
+  rows.sort((a,b)=>(b.hot-a.hot)||(b.diff-a.diff)||(b.n-a.n));
+
+  box.append(h("div",{class:"dl"},
+    h("span",{class:"key"},h("i",{class:"kdot mit"}),"mit diesem Merkmal"),
+    h("span",{class:"key"},h("i",{class:"kdot ohne"}),"ohne"),
+    h("span",{class:"key"},h("i",{class:"kdot hot"}),"auffällig: mind. 3 Mahlzeiten und 0,75 Punkte schlechter")));
+
+  const pos=v=>(Math.max(0,Math.min(3,v))/3*100)+"%";
+  const ticks=h("div",{class:"tl"},h("span"),h("div",{class:"ticks"},[0,1,2,3].map(t=>h("span",{style:"left:"+pos(t)},t))),h("span",{class:"v"},"mit / ohne"));
+  box.append(ticks);
+  const line=(k,a,b,hot)=>{
+    const lo=Math.min(a,b),hi=Math.max(a,b);
+    const worse=hot&&a>b;
+    return h("div",{class:"tl"},h("span",{class:"k"},k),
+      h("div",{class:"track"},
+        h("span",{class:"span"+(worse?" hot":""),style:"left:"+pos(lo)+";width:calc("+pos(hi)+" - "+pos(lo)+")"}),
+        h("span",{class:"dot ohne",style:"left:"+pos(b)}),
+        h("span",{class:"dot mit"+(worse?" hot":""),style:"left:"+pos(a)})),
+      h("span",{class:"v"},fmt1(a)+" / "+fmt1(b)));
+  };
+  rows.forEach(r=>{
+    box.append(h("div",{class:"frow"},
+      h("div",{class:"frow-head"},
+        h("div",null,h("span",{class:"eyebrow"},r.g)," ",h("strong",null,r.l),r.hot?h("span",{class:"flag"},"auffällig"):r.n<3?h("span",{class:"few"},"wenig Daten"):null),
+        h("span",{class:"n"},r.n+"×")),
+      line("Magen",r.mM,r.mO,r.hot&&r.mM-r.mO>=0.75),
+      line("Darm",r.dM,r.dO,r.hot&&r.dM-r.dO>=0.75)));
+  });
+
+  const withSym=rated.filter(e=>{const s=scores(e);return s.magen>0||s.darm>0});
+  if(withSym.length){
+    const counts=OPTS.beginn.map(b=>[b,withSym.filter(e=>e.beginn===b).length]);
+    const unk=withSym.filter(e=>!e.beginn).length;if(unk)counts.push(["nicht angegeben",unk]);
+    const mx=Math.max(...counts.map(c=>c[1]),1);
+    box.append(h("div",{style:"display:grid;gap:10px;padding-top:12px"},
+      h("h3",null,"Wann beginnen die Beschwerden?"),
+      h("p",{class:"note"},"Früh (unter 2 h) spricht eher für den Magen: Menge, Fett, Tempo. Spät (2 bis 6 h) eher für Gärung im Darm."),
+      h("div",{class:"bars"},counts.map(([l,c])=>h("div",{class:"bar"},h("span",null,l),h("div",null,h("div",{class:"b",style:"width:"+(c/mx*100)+"%;min-width:"+(c?"4px":"0")})),h("span",{class:"c"},c))))));
+  }
+}
+
+/* --- Export --- */
+async function exportCsv(){
+  if(!downloads)return;
+  const head=["Datum","Uhrzeit","Mahlzeit","Ort","Essen","Getränke","Portion","Tempo","Zubereitung","Zutaten-Marker","Backware von","Teig","Völlegefühl","Sodbrennen","Blähbauch","Winde","Bauchschmerz","Magen max","Darm max","Beginn","Dauer","Notiz","Stuhl (Bristol)","Stuhl Anzahl","Schlaf","Stress","Tag Notiz"];
+  const esc=v=>{const s=v==null?"":String(v);return/[";\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const rows=entries.slice().sort(sortEntries).map(e=>{
+    const s=e.sym||{},sc=scores(e),t=tage[e.datum]||{};
+    return[e.datum,e.zeit,e.mahlzeit,e.ort,e.essen,e.getraenke,e.portion,e.tempo,(e.zubereitung||[]).join(", "),(e.marker||[]).map(m=>LABEL[m]||m).join(", "),e.backHerkunft,e.backTeig,s.voelle,s.sodbrennen,s.blaehbauch,s.winde,s.schmerz,sc?sc.magen:"",sc?sc.darm:"",e.beginn,e.dauer,e.notiz,t.stuhl,t.anzahl,t.schlaf,t.stress,[t.bewegung,t.medikamente,t.notiz].filter(Boolean).join(" · ")];
+  });
+  const csv="﻿"+[head,...rows].map(r=>r.map(esc).join(";")).join("\r\n");
+  try{await downloads.save({filename:"vertraeglichkeitstagebuch-"+today()+".csv",data:csv});toast("CSV gespeichert")}
+  catch(e){if(e&&e.code==="declined")return;if(e&&e.code==="rate_limited"){toast("Bitte kurz warten und erneut versuchen");return}toast("Speichern als Datei ist hier nicht möglich")}
+}
+
+/* --- Start --- */
+function setStatus(msg){const s=$("#status");s.textContent=msg||"";s.hidden=!msg}
+function renderAll(){renderVerlauf();if(!$("#p-auswertung").hidden)renderAuswertung()}
+async function init(){
+  buildControls();syncAll();
+  const hash=(location.hash||"").slice(1);setTab(TABS.includes(hash)?hash:"eintragen");
+  renderAuswertung();
+  const c=window.claude;
+  if(!c||typeof c.use!=="function"){setStatus("Speichern ist in dieser Ansicht nicht verfügbar. Öffne das Tagebuch in Claude, angemeldet mit deinem Konto.");$("#verlaufList").innerHTML="";$("#verlaufList").append(h("p",{class:"empty"},"Keine Verbindung zum Speicher."));return}
+  const safe=p=>p.then(x=>x,()=>null);
+  const[d,u,dl]=await Promise.all([safe(c.use("db")),safe(c.use("user")),safe(c.use("downloads"))]);
+  db=d;downloads=dl;
+  let owner=true;
+  if(u){try{owner=await u.isOwner()}catch(e){owner=true}}
+  if(!db){setStatus("Speichern ist in dieser Ansicht nicht verfügbar. Öffne das Tagebuch in Claude, angemeldet mit deinem Konto.");$("#verlaufList").innerHTML="";$("#verlaufList").append(h("p",{class:"empty"},"Keine Verbindung zum Speicher."));return}
+  if(!owner){setStatus("Dieses Tagebuch ist privat. Nur die Person, die es angelegt hat, sieht und speichert Einträge.");$("#saveBtn").disabled=true;$("#daySaveBtn").disabled=true}
+  if(downloads)$("#exportBtn").hidden=false;
+  const onErr=e=>{if(e&&e.code==="revoked")setStatus("Der Zugriff auf den Speicher wurde beendet.");else setStatus("Die Verbindung zum Speicher ist abgebrochen. Lade die Seite neu.")};
+  db.collection("eintraege").onSnapshot(snap=>{entries=snap.docs.map(x=>Object.assign({id:x.id},x.data()));renderAll()},onErr);
+  db.collection("tage").onSnapshot(snap=>{const m={};snap.docs.forEach(x=>{m[x.id]=x.data()});tage=m;renderAll();if(mode==="day"&&!dayDirty)loadDay(dform.datum)},onErr);
+}
+init();
+})();
+</script>
