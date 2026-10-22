@@ -72,13 +72,13 @@ make build
 make run
 ```
 
-Danach https://127.0.0.1:4174 öffnen. `make run` startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run PORT=9000` nutzt einen anderen Port. `make help` listet die Targets. `build`, `run` und `stop` brauchen nur Podman. Die anderen Targets prüfen den Host oder bauen mit Docker und brauchen Node.js 24 beziehungsweise Docker.
+Danach https://127.0.0.1:4174 öffnen. `make run` startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run PORT=9000` nutzt einen anderen Port. `make help` listet die Targets. Images bauen und starten mit Podman. Die Host-Targets brauchen Node.js 24.
 
 ## GitHub Container Registry
 
 CI, Container und Release sind getrennte Workflows. Die Linux-Prüfungen und der Image-Build sind wiederverwendbare Workflows, und jedes Ereignis ruft jeden davon genau einmal auf.
 
-Bei einem Pull Request führt CI die Prüfungen einmal aus (`make install`, `make test`, `make package-binary`, `make smoke-binary` und `make smoke-pack`). Container baut das Image einmal mit `make docker-build`, prüft es mit `make smoke-image` und veröffentlicht nichts.
+Bei einem Pull Request führt CI die Prüfungen einmal aus (`make install`, `make test`, `make package-binary`, `make smoke-binary` und `make smoke-pack`). Container baut das Image einmal mit Podman (`make build IMAGE=ernaehrung:ci`), prüft es mit `make smoke-image` und veröffentlicht nichts.
 
 Auf `master` laufen dieselben Prüfungen. Container baut das Image, prüft es und veröffentlicht genau dieses Image als `ghcr.io/rbe/ernaehrung:edge` und `ghcr.io/rbe/ernaehrung:sha-<commit>`.
 

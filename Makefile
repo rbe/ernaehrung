@@ -1,9 +1,7 @@
 # Verträglichkeitstagebuch lokal bauen, starten und wie in CI prüfen.
 #
-# build, run und stop brauchen nur Podman und make.
+# Image-Targets brauchen Podman und make.
 # Die Host-Targets brauchen Node.js (NODE_VERSION, wie in den Workflows).
-# Die Docker-Targets brauchen Docker. CACHE_FROM oder CACHE_TO brauchen zusätzlich buildx
-# und werden nur im Container-Workflow gesetzt (GitHub-Actions-Cache, type=gha).
 
 IMAGE ?= localhost/ernaehrung:latest
 NAME  ?= ernaehrung
@@ -11,15 +9,11 @@ PORT  ?= 4174
 # Dieselbe Node-Hauptversion wie NODE_VERSION in den GitHub-Workflows.
 NODE_VERSION ?= 24
 
-# Geladenes Image der Workflows. Das ist nicht das Podman-Image oben.
-CI_IMAGE ?= ernaehrung:ci
+# Smoke-Container, getrennt vom laufenden Tagebuch (NAME).
 CI_NAME ?= ernaehrung-ci
 CI_PORT ?= 4174
-DOCKER ?= docker
 IMAGE_TAR ?= image/ernaehrung-image.tar
-# Leer: docker build. Im Workflow setzt der Actions-Cache diese Werte.
-CACHE_FROM ?=
-CACHE_TO ?=
+# Leer beim lokalen build. Der Container-Workflow setzt die OCI-Labels.
 IMAGE_SOURCE ?=
 IMAGE_REVISION ?=
 IMAGE_VERSION ?=
@@ -31,9 +25,8 @@ TAG ?=
 TAGS ?=
 
 help: ## Diese Hilfe anzeigen
-	@echo "Podman-Targets (build, run, stop) brauchen nur Podman und make."
+	@echo "Image-Targets brauchen Podman und make."
 	@echo "Host-Targets brauchen Node.js $(NODE_VERSION), dieselbe Hauptversion wie die Workflows."
-	@echo "Docker-Targets brauchen Docker. CACHE_FROM oder CACHE_TO nutzen docker buildx."
 	@echo
 	@echo "Targets:"
 	@awk '/^[a-zA-Z0-9_-]+:/ { if (match($$0, /## /)) { target = $$1; sub(/:.*/, "", target); desc = substr($$0, RSTART + 3); printf "  %-22s %s\n", target, desc } }' Makefile
@@ -46,7 +39,13 @@ help: ## Diese Hilfe anzeigen
 	@echo "Versionsvergleich: make check-version TAG=1.0.0"
 
 build: ## Container-Image mit Podman bauen
-	podman build -f Containerfile --build-arg NODE_VERSION=$(NODE_VERSION) -t $(IMAGE) .
+	set -eu; \
+	label_args=""; \
+	if [ -n "$(IMAGE_SOURCE)" ]; then label_args="$$label_args --label org.opencontainers.image.source=$(IMAGE_SOURCE)"; fi; \
+	if [ -n "$(IMAGE_REVISION)" ]; then label_args="$$label_args --label org.opencontainers.image.revision=$(IMAGE_REVISION)"; fi; \
+	if [ -n "$(IMAGE_VERSION)" ]; then label_args="$$label_args --label org.opencontainers.image.version=$(IMAGE_VERSION)"; fi; \
+	if [ -n "$$label_args" ]; then label_args="$$label_args --label org.opencontainers.image.title=ernaehrung"; fi; \
+	podman build -f Containerfile --build-arg NODE_VERSION=$(NODE_VERSION) -t $(IMAGE) $$label_args .
 
 run: build ## App im Hintergrund starten (beenden mit make stop)
 	podman run -d --replace --name $(NAME) \
@@ -128,35 +127,20 @@ pack: ## npm-Tarball nach build/ schreiben (prepack baut dist)
 resolve-tags: ## Image-Tags aus package.json schreiben
 	@NODE_VERSION="$(NODE_VERSION)" node scripts/container-tags.mjs
 
-docker-build: ## Image mit Docker bauen (Tag CI_IMAGE, kein Push)
-	set -eu; \
-	labels="--label org.opencontainers.image.title=ernaehrung"; \
-	if [ -n "$(IMAGE_SOURCE)" ]; then labels="$$labels --label org.opencontainers.image.source=$(IMAGE_SOURCE)"; fi; \
-	if [ -n "$(IMAGE_REVISION)" ]; then labels="$$labels --label org.opencontainers.image.revision=$(IMAGE_REVISION)"; fi; \
-	if [ -n "$(IMAGE_VERSION)" ]; then labels="$$labels --label org.opencontainers.image.version=$(IMAGE_VERSION)"; fi; \
-	cache=""; \
-	if [ -n "$(CACHE_FROM)" ]; then cache="$$cache --cache-from $(CACHE_FROM)"; fi; \
-	if [ -n "$(CACHE_TO)" ]; then cache="$$cache --cache-to $(CACHE_TO)"; fi; \
-	if [ -n "$$cache" ]; then \
-		$(DOCKER) buildx build --load --provenance=false $$cache -f Containerfile --build-arg NODE_VERSION=$(NODE_VERSION) -t $(CI_IMAGE) $$labels .; \
-	else \
-		$(DOCKER) build -f Containerfile --build-arg NODE_VERSION=$(NODE_VERSION) -t $(CI_IMAGE) $$labels .; \
-	fi
-
-smoke-image: ## Geladenes Docker-Image per HTTPS prüfen
+smoke-image: ## Geladenes Image per HTTPS prüfen
 	set -eu; \
 	cleanup() { \
 		status=$$?; \
-		if [ "$$status" -ne 0 ]; then $(DOCKER) logs $(CI_NAME) || true; fi; \
-		$(DOCKER) rm -f $(CI_NAME) >/dev/null 2>&1 || true; \
+		if [ "$$status" -ne 0 ]; then podman logs $(CI_NAME) || true; fi; \
+		podman rm --force --ignore $(CI_NAME) >/dev/null 2>&1 || true; \
 		exit "$$status"; \
 	}; \
 	trap cleanup EXIT; \
-	$(DOCKER) rm -f $(CI_NAME) >/dev/null 2>&1 || true; \
-	$(DOCKER) run -d --name $(CI_NAME) \
+	podman rm --force --ignore $(CI_NAME) >/dev/null 2>&1 || true; \
+	podman run -d --name $(CI_NAME) \
 		-p 127.0.0.1:$(CI_PORT):$(CI_PORT) \
 		-e PORT=$(CI_PORT) \
-		$(CI_IMAGE); \
+		$(IMAGE); \
 	ok=0; \
 	i=0; \
 	while [ "$$i" -lt 30 ]; do \
@@ -170,22 +154,22 @@ smoke-image: ## Geladenes Docker-Image per HTTPS prüfen
 	test "$$ok" = 1; \
 	curl -fsS -k "https://127.0.0.1:$(CI_PORT)/" | grep -q 'id="root"'
 
-save-image: ## CI_IMAGE als ernaehrung-image.tar speichern
-	$(DOCKER) save $(CI_IMAGE) --output ernaehrung-image.tar
+save-image: ## Image als ernaehrung-image.tar speichern
+	podman save --output ernaehrung-image.tar $(IMAGE)
 
 load-image: ## Image aus IMAGE_TAR laden
-	$(DOCKER) load --input $(IMAGE_TAR)
+	podman load --input $(IMAGE_TAR)
 
-push-image: ## CI_IMAGE auf die kommagetrennten TAGS taggen und pushen
+push-image: ## Image auf die kommagetrennten TAGS taggen und pushen
 	set -eu; \
-	$(DOCKER) image inspect $(CI_IMAGE) >/dev/null; \
+	podman image inspect $(IMAGE) >/dev/null; \
 	rest="$(TAGS)"; \
 	test -n "$$rest"; \
 	while [ -n "$$rest" ]; do \
 		tag=`printf '%s\n' "$$rest" | cut -d, -f1`; \
 		next=`printf '%s\n' "$$rest" | cut -d, -f2- -s`; \
-		$(DOCKER) tag $(CI_IMAGE) "$$tag"; \
-		$(DOCKER) push "$$tag"; \
+		podman tag $(IMAGE) "$$tag"; \
+		podman push "$$tag"; \
 		rest="$$next"; \
 	done
 
@@ -210,5 +194,5 @@ release-files: ## SHA256SUMS und notes.md aus den Release-Artefakten schreiben
 .PHONY: help build run stop
 .PHONY: install test build-ui package-binary smoke-binary smoke-pack check-version host
 .PHONY: build-macos check-macos-binary smoke-macos pack
-.PHONY: resolve-tags docker-build smoke-image save-image load-image push-image
+.PHONY: resolve-tags smoke-image save-image load-image push-image
 .PHONY: release-files
