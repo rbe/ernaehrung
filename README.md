@@ -43,6 +43,8 @@ npm install
 npm start
 ```
 
+`make install` installiert dieselben Abhängigkeiten wie CI (`npm ci`). `make test` führt die Tests aus.
+
 Der Entwicklungsserver läuft auf http://127.0.0.1:5174. `npm run preview` baut die Oberfläche und liefert sie über https://127.0.0.1:4174 aus. Dieser Server nutzt ein self-signed Zertifikat, `data/tls/cert.pem` und `data/tls/key.pem`, und legt das Paar an, wenn es fehlt. Ein abgelaufenes Paar wird ersetzt. `--cert` und `--key` (oder `ERNAEHRUNG_TLS_CERT` und `ERNAEHRUNG_TLS_KEY`) wählen andere Dateien.
 
 ```sh
@@ -70,13 +72,13 @@ make build
 make run
 ```
 
-Danach https://127.0.0.1:4174 öffnen. `make run` startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run PORT=9000` nutzt einen anderen Port. `make help` listet die Targets.
+Danach https://127.0.0.1:4174 öffnen. `make run` startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run PORT=9000` nutzt einen anderen Port. `make help` listet die Targets. `build`, `run` und `stop` brauchen nur Podman. Die anderen Targets prüfen den Host oder bauen mit Docker und brauchen Node.js 24 beziehungsweise Docker.
 
 ## GitHub Container Registry
 
 CI, Container und Release sind getrennte Workflows. Die Linux-Prüfungen und der Image-Build sind wiederverwendbare Workflows, und jedes Ereignis ruft jeden davon genau einmal auf.
 
-Bei einem Pull Request führt CI die Prüfungen einmal aus (`npm ci`, `npm test`, das Linux-Binary und ein Smoke-Test des gepackten CLI). Container baut das Image einmal, prüft es und veröffentlicht nichts.
+Bei einem Pull Request führt CI die Prüfungen einmal aus (`make install`, `make test`, `make package-binary`, `make smoke-binary` und `make smoke-pack`). Container baut das Image einmal mit `make docker-build`, prüft es mit `make smoke-image` und veröffentlicht nichts.
 
 Auf `master` laufen dieselben Prüfungen. Container baut das Image, prüft es und veröffentlicht genau dieses Image als `ghcr.io/rbe/ernaehrung:edge` und `ghcr.io/rbe/ernaehrung:sha-<commit>`.
 
@@ -91,11 +93,12 @@ Das veröffentlichte Image ist `linux/amd64`. Prüfungen und Image nutzen Node 2
 ## Paketieren
 
 ```sh
-npm test
-npm run package:binary
+make install
+make test
+make package-binary
 ```
 
-`package:binary` schreibt ein einzelnes Binary für die aktuelle Plattform nach `build/ernaehrung`. Unter macOS schreibt `node scripts/build-binary.mjs --macos` das Binary `build/ernaehrung-macos` für Apple silicon.
+`make test` führt `npm test` aus. `make package-binary` führt `npm run package:binary` aus und schreibt ein einzelnes Binary für die aktuelle Plattform nach `build/ernaehrung`. Unter macOS schreibt `make build-macos` das Binary `build/ernaehrung-macos` für Apple silicon. `make host` führt Installation, Tests, Binary und den Smoke-Test des gepackten CLI nacheinander aus.
 
 ## Das ursprüngliche Artefakt
 
