@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const workflowDir = new URL('../.github/workflows/', import.meta.url)
+const makefile = readFileSync(new URL('../Makefile', import.meta.url), 'utf8')
 
 function read(name) {
   return readFileSync(new URL(name, workflowDir), 'utf8')
@@ -92,8 +93,8 @@ describe('workflow entry points', () => {
     expect(release.master).toBe(false)
 
     expect(calls(read('container.yml'))).not.toContain('./.github/workflows/host-test.yml')
-    expect(read('ci.yml')).not.toMatch(/npm ci|npm test|npm run package:binary/)
-    expect(read('release.yml')).not.toMatch(/npm test|npm run package:binary/)
+    expect(read('ci.yml')).not.toMatch(/make install|make test|make package-binary/)
+    expect(read('release.yml')).not.toMatch(/make test|make package-binary/)
   })
 
   it('builds the container image from the Container workflow only', () => {
@@ -117,12 +118,17 @@ describe('host test workflow', () => {
 
   it('installs, tests, and packs once on Node 24', () => {
     expect(source).toContain('NODE_VERSION: "24"')
-    expect(source.match(/^\s*- run: npm ci\s*$/gm)).toHaveLength(1)
-    expect(source.match(/^\s*- run: npm test\s*$/gm)).toHaveLength(1)
-    expect(source).toContain('npm run package:binary')
-    const packCommands = [...source.matchAll(/^\s*npm pack\b.*$/gm)].map((match) => match[0].trim())
-    expect(packCommands).toEqual(['npm pack --ignore-scripts --pack-destination "$stage"'])
+    expect(source.match(/^\s*- run: make install\s*$/gm)).toHaveLength(1)
+    expect(source.match(/^\s*- run: make test\s*$/gm)).toHaveLength(1)
+    expect(source).toContain('make package-binary')
+    expect(source).toContain('make smoke-binary')
+    expect(source).toContain('make smoke-pack')
+    expect(source).toContain('make check-version TAG=${{ github.ref_name }}')
     expect(source).toContain("startsWith(github.ref, 'refs/tags/v')")
+    expect(makefile).toContain('npm ci')
+    expect(makefile).toContain('npm test')
+    expect(makefile).toContain('npm run package:binary')
+    expect(makefile).toContain('npm pack --ignore-scripts --pack-destination')
   })
 })
 
@@ -132,19 +138,26 @@ describe('container image workflow', () => {
 
   it('builds once, smokes the loaded image, and pushes that image only when publishing', () => {
     expect(source).toContain('NODE_VERSION: "24"')
-    expect(source.match(/docker\/build-push-action@/g)).toHaveLength(1)
-    expect(source).toContain('push: false')
-    expect(source).toContain('load: true')
+    expect(source.match(/docker\/setup-buildx-action@/g)).toHaveLength(1)
+    expect(source).not.toContain('docker/build-push-action')
     expect(source).not.toContain('push: true')
-    expect(source).toContain('node scripts/container-tags.mjs')
+    expect(source).toContain('make resolve-tags')
+    expect(source).toContain('make docker-build')
+    expect(source).toContain('CACHE_FROM: type=gha,scope=ernaehrung')
     expect(source).not.toMatch(/npm ci|npm test|npm run build/)
     expect(imageJobs.build).toContain('Smoke test the image')
+    expect(imageJobs.build).toContain('make smoke-image')
     expect(imageJobs.build).toContain("success() && needs.resolve.outputs.publish == 'true'")
-    expect(imageJobs.build).toContain('docker save ernaehrung:ci')
+    expect(imageJobs.build).toContain('make save-image')
+    expect(imageJobs.build).not.toContain('make push-image')
     expect(imageJobs.publish).toContain("success() && needs.resolve.outputs.publish == 'true'")
-    expect(imageJobs.publish).toContain('docker load --input image/ernaehrung-image.tar')
-    expect(imageJobs.publish).toContain('docker push "$tag"')
-    expect(imageJobs.publish).not.toContain('docker/build-push-action')
+    expect(imageJobs.publish).toContain('make load-image')
+    expect(imageJobs.publish).toContain('make push-image')
+    expect(imageJobs.publish).not.toContain('make docker-build')
+    expect(makefile).toContain('node scripts/container-tags.mjs')
+    expect(makefile).toContain('$(DOCKER) save $(CI_IMAGE) --output ernaehrung-image.tar')
+    expect(makefile).toContain('$(DOCKER) load --input $(IMAGE_TAR)')
+    expect(makefile).toContain('$(DOCKER) push "$$tag"')
   })
 
   it('grants packages: write only on the publish job', () => {
@@ -160,8 +173,15 @@ describe('release workflow', () => {
   it('keeps the macOS binary, npm tarball, GitHub release, and optional npm publish', () => {
     expect(source).toContain('NODE_VERSION: "24"')
     expect(source).toContain('runs-on: macos-latest')
-    expect(source).toContain('node scripts/build-binary.mjs --macos')
-    expect(source).toContain('npm pack --pack-destination build')
+    expect(source).toContain('make build-ui')
+    expect(source).toContain('make build-macos')
+    expect(source).toContain('make check-macos-binary')
+    expect(source).toContain('make smoke-macos')
+    expect(source).toContain('make pack')
+    expect(source).toContain('make release-files')
+    expect(source).not.toContain('npm ci')
+    expect(makefile).toContain('node scripts/build-binary.mjs --macos')
+    expect(makefile).toContain('npm pack --pack-destination build')
     expect(source).toContain('gh release create')
     expect(source).toContain("vars.NPM_PUBLISH == 'true'")
     expect(source).toContain('npm publish --access public --provenance')

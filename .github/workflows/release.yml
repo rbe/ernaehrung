@@ -26,17 +26,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: node scripts/build-binary.mjs --macos
+      - run: make install
+      - run: make build-ui
+      - run: make build-macos
       - name: Check the Apple silicon binary
-        run: |
-          set -euo pipefail
-          archs=$(lipo -archs build/ernaehrung-macos)
-          echo "$archs"
-          test "$archs" = "arm64"
-          file build/ernaehrung-macos
-      - run: node scripts/smoke-binary.mjs build/ernaehrung-macos
+        run: make check-macos-binary
+      - run: make smoke-macos
       - uses: actions/upload-artifact@v7
         with:
           name: ernaehrung-macos
@@ -52,9 +47,9 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - run: npm ci
+      - run: make install
       # prepack builds dist into this tarball. The host-test pack uses --ignore-scripts.
-      - run: mkdir -p build && npm pack --pack-destination build
+      - run: make pack
       - uses: actions/upload-artifact@v7
         with:
           name: npm-tarball
@@ -72,6 +67,9 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: release
+      - name: Write checksums and release notes
+        run: make release-files
+      # gh stays here: creating the release needs GH_TOKEN and the gh CLI.
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -79,12 +77,6 @@ jobs:
           set -euo pipefail
           binary=release/ernaehrung-macos/ernaehrung-macos
           tgz=$(echo release/npm-tarball/ernaehrung-*.tgz)
-          tgz_name=$(basename "$tgz")
-          {
-            echo "$(sha256sum "$binary" | awk '{print $1}')  ernaehrung-macos"
-            echo "$(sha256sum "$tgz" | awk '{print $1}')  $tgz_name"
-          } > SHA256SUMS
-          TGZ_NAME="$tgz_name" node scripts/release-notes.mjs > notes.md
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$binary" "$tgz" SHA256SUMS --clobber
           else
@@ -107,7 +99,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           registry-url: https://registry.npmjs.org
-      - run: npm ci
+      - run: make install
+      # Provenance needs Actions OIDC (id-token above) and NPM_TOKEN.
       - run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

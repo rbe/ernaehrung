@@ -2,6 +2,9 @@
 # same image when scripts/container-tags.mjs sets publish=true.
 # Called only by the Container workflow.
 # Dependency install and the UI compile stay in the Containerfile image layers.
+# Build, smoke, save, load, and push are Makefile targets.
+# setup-buildx stays: the Actions cache (type=gha) is not a local docker build.
+# make docker-build uses buildx only when CACHE_FROM or CACHE_TO is set.
 
 name: Container image
 
@@ -31,7 +34,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - name: Resolve image tags from package.json
         id: version
-        run: node scripts/container-tags.mjs
+        run: make resolve-tags
 
   build:
     name: Build
@@ -42,51 +45,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Containerfile
-          push: false
-          load: true
-          provenance: false
-          build-args: NODE_VERSION=${{ env.NODE_VERSION }}
-          tags: ernaehrung:ci
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ needs.resolve.outputs.version }}
-            org.opencontainers.image.title=ernaehrung
-          cache-from: type=gha,scope=ernaehrung
-          cache-to: ${{ needs.resolve.outputs.publish == 'true' && 'type=gha,scope=ernaehrung,mode=max' || '' }}
+      - name: Build the image
+        env:
+          IMAGE_SOURCE: ${{ github.server_url }}/${{ github.repository }}
+          IMAGE_REVISION: ${{ github.sha }}
+          IMAGE_VERSION: ${{ needs.resolve.outputs.version }}
+          CACHE_FROM: type=gha,scope=ernaehrung
+          CACHE_TO: ${{ needs.resolve.outputs.publish == 'true' && 'type=gha,scope=ernaehrung,mode=max' || '' }}
+        run: make docker-build
       - name: Smoke test the image
-        run: |
-          set -euo pipefail
-          docker run -d --name ernaehrung-ci \
-            -p 127.0.0.1:4174:4174 \
-            -e PORT=4174 \
-            ernaehrung:ci
-          cleanup() {
-            status=$?
-            if [ "$status" -ne 0 ]; then
-              docker logs ernaehrung-ci || true
-            fi
-            docker rm -f ernaehrung-ci >/dev/null 2>&1 || true
-            exit "$status"
-          }
-          trap cleanup EXIT
-          ok=0
-          for _ in $(seq 1 30); do
-            if curl -fsS -k https://127.0.0.1:4174/api/tagebuch | grep -q 'eintraege'; then
-              ok=1
-              break
-            fi
-            sleep 1
-          done
-          test "$ok" = 1
-          curl -fsS -k https://127.0.0.1:4174/ | grep -q 'id="root"'
+        run: make smoke-image
       - name: Save the loaded image
         if: success() && needs.resolve.outputs.publish == 'true'
-        run: docker save ernaehrung:ci --output ernaehrung-image.tar
+        run: make save-image
       - uses: actions/upload-artifact@v7
         if: success() && needs.resolve.outputs.publish == 'true'
         with:
@@ -109,7 +80,7 @@ jobs:
           name: ernaehrung-image
           path: image
       - name: Load the image
-        run: docker load --input image/ernaehrung-image.tar
+        run: make load-image
       - uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
@@ -118,12 +89,4 @@ jobs:
       - name: Push the loaded image
         env:
           TAGS: ${{ needs.resolve.outputs.tags }}
-        run: |
-          set -euo pipefail
-          docker image inspect ernaehrung:ci >/dev/null
-          IFS=',' read -ra tags <<< "$TAGS"
-          test "${#tags[@]}" -gt 0
-          for tag in "${tags[@]}"; do
-            docker tag ernaehrung:ci "$tag"
-            docker push "$tag"
-          done
+        run: make push-image
