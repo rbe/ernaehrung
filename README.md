@@ -43,7 +43,7 @@ npm install
 npm start
 ```
 
-`make install` installiert dieselben Abhängigkeiten wie CI (`npm ci`). `make test` führt die Tests aus.
+`make npm-ci` installiert dieselben Abhängigkeiten wie CI (`npm ci` im Node-24-Image). `make test` führt die Tests in diesem Image aus.
 
 Der Entwicklungsserver läuft auf http://127.0.0.1:5174. `npm run preview` baut die Oberfläche und liefert sie über https://127.0.0.1:4174 aus. Dieser Server nutzt ein self-signed Zertifikat, `data/tls/cert.pem` und `data/tls/key.pem`, und legt das Paar an, wenn es fehlt. Ein abgelaufenes Paar wird ersetzt. `--cert` und `--key` (oder `ERNAEHRUNG_TLS_CERT` und `ERNAEHRUNG_TLS_KEY`) wählen andere Dateien.
 
@@ -72,33 +72,40 @@ make build
 make run
 ```
 
-Danach https://127.0.0.1:4174 öffnen. `make run` startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run PORT=9000` nutzt einen anderen Port. `make help` listet die Targets. Images bauen und starten mit Podman. Die Host-Targets brauchen Node.js 24.
+Danach https://127.0.0.1:4174 öffnen. `make run` startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run PORT=9000` nutzt einen anderen Port.
+
+`make help` listet die Targets. Eine Beschreibung, die mit "Match CI" beginnt, ist ein Schritt der GitHub-Workflows. Laptop und CI teilen sich denselben Befehl. Podman ist die einzige Container-Engine.
+
+```sh
+make ci
+```
+
+`make ci` ist ein Branch-Push: `make host-checks` (`npm ci`, `npm test`, das Linux-Binary und der Smoke-Test des gepackten CLI) und danach `make ci-image` (ein Image-Build, dann der Smoke-Test dieses Images). Die Host-Prüfungen laufen im Node-24-Image. `make macos-binary` ist das Apple-silicon-Binary. Es läuft auf macOS und nutzt Node 24, das schon auf PATH liegt. Es installiert Node nicht.
 
 ## GitHub Container Registry
 
-CI, Container und Release sind getrennte Workflows. Die Linux-Prüfungen und der Image-Build sind wiederverwendbare Workflows, und jedes Ereignis ruft jeden davon genau einmal auf.
+CI, Container und Release sind getrennte Workflows. Die Linux-Prüfungen und der Image-Build sind wiederverwendbare Workflows, und jedes Ereignis ruft jeden davon genau einmal auf. Die Jobs rufen das Makefile auf. Trigger, Rechte, Runner, Checkout, GHCR-Login mit `podman login`, Artefakte und `gh release` bleiben in den Workflow-Dateien.
 
-Bei einem Pull Request führt CI die Prüfungen einmal aus (`make install`, `make test`, `make package-binary`, `make smoke-binary` und `make smoke-pack`). Container baut das Image einmal mit Podman (`make build IMAGE=ernaehrung:ci`), prüft es mit `make smoke-image` und veröffentlicht nichts.
+Bei einem Push auf einen beliebigen Branch führt CI die Host-Prüfungen einmal aus (`npm ci`, `npm test`, das Linux-Binary und der Smoke-Test des gepackten CLI). Container löst die GHCR-Tags mit `make resolve-ghcr-tags` auf, baut das Image einmal und prüft genau dieses Image. Die Workflows lauschen nicht zusätzlich auf `pull_request`, damit ein Pull Request im selben Repository nicht zweimal läuft. CI, Container und Release lassen sich mit `workflow_dispatch` von Hand starten.
 
-Auf `master` laufen dieselben Prüfungen. Container baut das Image, prüft es und veröffentlicht genau dieses Image als `ghcr.io/rbe/ernaehrung:edge` und `ghcr.io/rbe/ernaehrung:sha-<commit>`.
+Ein Push auf `master` veröffentlicht dasselbe Image als `ghcr.io/rbe/ernaehrung:edge` und `ghcr.io/rbe/ernaehrung:sha-<commit>`. Jeder andere Branch wird gebaut und geprüft und nicht veröffentlicht.
 
-Ein Tag `vX.Y.Z`, der zu `package.json` passt, führt die Linux-Prüfungen über Release aus, baut dann das macOS-Binary und den npm-Tarball und legt das GitHub-Release an. Container veröffentlicht `X.Y.Z`, `X.Y`, `X` und `latest`.
+Ein Tag `vX.Y.Z`, der zu `package.json` passt, führt die Linux-Prüfungen einmal über Release aus, baut dann das macOS-Binary, den npm-Tarball und das GitHub-Release. Container baut das Image einmal und veröffentlicht `X.Y.Z`, `X.Y`, `X` und `latest`. Die Veröffentlichung auf npm bleibt aus, bis die Repository-Variable `NPM_PUBLISH` auf `true` steht.
 
 ```sh
 podman pull ghcr.io/rbe/ernaehrung:latest
 ```
 
-Das veröffentlichte Image ist `linux/amd64`. Prüfungen und Image nutzen Node 24.
+Das veröffentlichte Image ist `linux/amd64`. Prüfungen und Image nutzen Node 24. `make build` und `make ci-image` geben dieselbe Hauptversion ins Image. Podman und make brauchen auf dem Rechner kein Node.js.
 
 ## Paketieren
 
 ```sh
-make install
 make test
-make package-binary
+make linux-binary
 ```
 
-`make test` führt `npm test` aus. `make package-binary` führt `npm run package:binary` aus und schreibt ein einzelnes Binary für die aktuelle Plattform nach `build/ernaehrung`. Unter macOS schreibt `make build-macos` das Binary `build/ernaehrung-macos` für Apple silicon. `make host` führt Installation, Tests, Binary und den Smoke-Test des gepackten CLI nacheinander aus.
+`make linux-binary` schreibt das Linux-Binary, das CI baut, nach `build/ernaehrung`. Unter macOS schreibt `make macos-binary` `build/ernaehrung-macos` für Apple silicon und nutzt Node 24, das schon auf PATH liegt. Ein Tag `vX.Y.Z` (passend zu `package.json`) baut dieses Binary und den npm-Tarball und hängt beide an das GitHub-Release. Derselbe Tag veröffentlicht das Container-Image. `make npm-tarball` baut den Tarball lokal.
 
 ## Das ursprüngliche Artefakt
 
