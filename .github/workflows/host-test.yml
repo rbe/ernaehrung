@@ -1,10 +1,9 @@
 # Linux host checks: install, test, binary, and the packed CLI.
-# CI calls this on pull requests and pushes to master.
-# Release calls this on tags and workflow_dispatch.
+# The commands are Makefile targets so a laptop runs the same steps.
+# CI calls this on every branch push and on workflow_dispatch.
+# Release calls this on v* tags and on workflow_dispatch.
 # Container does not call this, so an event runs these steps once.
-# The commands are Makefile targets so the same steps run locally.
-# smoke-pack uses npm pack --ignore-scripts: package-binary already built,
-# and prepack would compile again. dist is listed in package.json "files".
+# Node 24 is the image `make host-checks` uses. This job does not install Node.
 
 name: Host test
 
@@ -19,19 +18,8 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - name: Check the tag matches package.json
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: make check-version TAG=${{ github.ref_name }}
-      - run: make install
-      - run: make test
-      - run: make package-binary
-      - run: make smoke-binary
-      - name: Install the packed npm package
-        run: make smoke-pack
+      - name: Linux host checks
+        run: make host-checks
