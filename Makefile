@@ -136,10 +136,12 @@ linux-binary: ## Match CI: build the Linux binary
 smoke-linux-binary: linux-binary ## Match CI: smoke the Linux binary
 	$(NODE_RUN) node scripts/smoke-binary.mjs build/$(NAME)
 
+# "build/ernaehrung-1.0.0.tgz" is a GitHub shorthand to npm, so install and publish use "./".
+# A leading ./ keeps the tarball a local file. The Node image then needs no git.
 npm-package: ## Match CI: pack the npm tarball and smoke the packed CLI
 	@if [ ! -d dist ]; then if [ ! -d node_modules ]; then $(MAKE) npm-ci; fi; $(NODE_RUN) npm run build; fi
 	$(NODE_RUN) sh -eu -c 'mkdir -p build && rm -f build/$(NAME)-*.tgz && npm pack --ignore-scripts --pack-destination build'
-	$(NODE_RUN) sh -eu -c 'tgz=$$(echo build/$(NAME)-*.tgz); prefix=$$(mktemp -d); npm install -g "$$tgz" --prefix "$$prefix"; "$$prefix/bin/$(NAME)" --help; node scripts/smoke-binary.mjs "$$prefix/bin/$(NAME)"'
+	$(NODE_RUN) sh -eu -c 'tgz=$$(echo build/$(NAME)-*.tgz); test -f "$$tgz"; prefix=$$(mktemp -d); npm install -g "./$$tgz" --prefix "$$prefix"; "$$prefix/bin/$(NAME)" --help; node scripts/smoke-binary.mjs "$$prefix/bin/$(NAME)"'
 
 npm-tarball: npm-package
 
@@ -201,7 +203,7 @@ publish-npm: ## Match CI: npm publish (refuses unless NPM_PUBLISH=true)
 	  exit 1; \
 	fi; \
 	if [ "$${#tarballs[@]}" -eq 1 ]; then \
-	  npm publish "$${tarballs[0]}" --access public --provenance; \
+	  npm publish "./$${tarballs[0]}" --access public --provenance; \
 	else \
 	  npm ci; \
 	  npm publish --access public --provenance; \
