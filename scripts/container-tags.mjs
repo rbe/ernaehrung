@@ -10,7 +10,15 @@ export function containerfileNodeVersion(source) {
   return match[1]
 }
 
-export function resolveImageTags({ imageName, ref, refName, sha, version }) {
+function branchTag(refName) {
+  const cleaned = String(refName || 'manual')
+    .replace(/[^A-Za-z0-9_.-]+/g, '-')
+    .replace(/^[.-]+|[.-]+$/g, '')
+    .slice(0, 40)
+  return cleaned || 'manual'
+}
+
+export function resolveImageTags({ imageName, ref, refName, sha, version, manual = false }) {
   if (!imageName || !imageName.includes('/')) throw new Error('Missing image name')
   const parsed = VERSION.exec(version)
   if (!parsed) throw new Error(`Invalid package.json version: ${version}`)
@@ -18,26 +26,37 @@ export function resolveImageTags({ imageName, ref, refName, sha, version }) {
   const image = imageName.toLowerCase()
   const base = { version, image }
 
+  let result
   if (ref.startsWith('refs/tags/v')) {
     const tag = refName.startsWith('v') ? refName.slice(1) : refName
     if (tag !== version) throw new Error(`Tag v${tag} does not match package.json version ${version}`)
-    return {
+    result = {
       ...base,
       publish: true,
       tags: [`${image}:${version}`, `${image}:${major}.${minor}`, `${image}:${major}`, `${image}:latest`],
     }
-  }
-
-  if (ref === 'refs/heads/master') {
+  } else if (ref === 'refs/heads/master') {
     if (!sha || sha.length < 12) throw new Error('Missing commit SHA')
-    return {
+    result = {
       ...base,
       publish: true,
       tags: [`${image}:edge`, `${image}:sha-${sha.slice(0, 12)}`],
     }
+  } else {
+    result = { ...base, publish: false, tags: [] }
   }
 
-  return { ...base, publish: false, tags: [] }
+  // A manual publish of any other ref pushes a commit tag and a branch tag.
+  if (manual && !result.publish) {
+    if (!sha || sha.length < 12) throw new Error('Missing commit SHA')
+    result = {
+      ...base,
+      publish: true,
+      tags: [`${image}:sha-${sha.slice(0, 12)}`, `${image}:branch-${branchTag(refName)}`],
+    }
+  }
+
+  return result
 }
 
 export function formatGithubOutput(result) {
@@ -75,10 +94,11 @@ if (isMain) {
       refName: process.env.GITHUB_REF_NAME || '',
       sha: process.env.GITHUB_SHA || '',
       version: readVersion(),
+      manual: process.env.MANUAL_PUBLISH === 'true',
     })
     const output = formatGithubOutput(result)
     if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, output)
-    else process.stdout.write(output)
+    process.stdout.write(output)
   } catch (error) {
     console.error(error.message || error)
     process.exit(1)

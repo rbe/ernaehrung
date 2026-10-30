@@ -3,6 +3,18 @@ import { describe, expect, it } from 'vitest'
 
 const workflowDir = new URL('../.github/workflows/', import.meta.url)
 
+const jobNames = [
+  'setup',
+  'build',
+  'test',
+  'npm-package',
+  'macos-package',
+  'report',
+  'publish-npm',
+  'publish-container',
+  'publish-github',
+]
+
 function read(name) {
   return readFileSync(new URL(name, workflowDir), 'utf8')
 }
@@ -37,10 +49,6 @@ function triggers(source) {
   }
 }
 
-function calls(source) {
-  return [...source.matchAll(/^\s*uses:\s*(\.\/\.github\/workflows\/[\w.-]+)/gm)].map((match) => match[1])
-}
-
 function jobs(source) {
   const lines = block(source, 'jobs').split('\n')
   const chunks = []
@@ -55,151 +63,124 @@ function jobs(source) {
   return Object.fromEntries(chunks.map((chunk) => [chunk[0].trim().replace(/:$/, ''), chunk.join('\n')]))
 }
 
-const entryPoints = ['ci.yml', 'container.yml', 'release.yml']
+describe('workflow', () => {
+  const source = read('ci.yml')
+  const pipeline = jobs(source)
 
-describe('workflow entry points', () => {
-  it('keeps CI, Container, and Release as the only event entry points', () => {
-    expect(files()).toEqual([
-      'ci.yml',
-      'container-image.yml',
-      'container.yml',
-      'host-test.yml',
-      'release.yml',
-    ])
-    for (const name of ['host-test.yml', 'container-image.yml']) {
-      const on = triggers(read(name))
-      expect(on.workflow_call).toBe(true)
-      expect(on.pull_request).toBe(false)
-      expect(on.everyBranch).toBe(false)
-      expect(on.tags).toBe(false)
-      expect(on.workflow_dispatch).toBe(false)
-    }
+  it('is the only workflow and listens for branch pushes, tags, and a manual job', () => {
+    expect(files()).toEqual(['ci.yml'])
+    const on = triggers(source)
+    expect(on.workflow_call).toBe(false)
+    expect(on.pull_request).toBe(false)
+    expect(on.workflow_dispatch).toBe(true)
+    expect(on.everyBranch).toBe(true)
+    expect(on.masterOnly).toBe(false)
+    expect(on.tags).toBe(true)
+    expect(source).toContain('type: choice')
+    for (const name of jobNames) expect(source).toContain(`- ${name}`)
   })
 
-  it('runs host npm ci and npm test from one caller per event', () => {
-    const callers = entryPoints.filter((name) => calls(read(name)).includes('./.github/workflows/host-test.yml'))
-    expect(callers).toEqual(['ci.yml', 'release.yml'])
-
-    const ci = triggers(read('ci.yml'))
-    expect(ci.pull_request).toBe(false)
-    expect(ci.everyBranch).toBe(true)
-    expect(ci.masterOnly).toBe(false)
-    expect(ci.tags).toBe(false)
-    expect(ci.workflow_dispatch).toBe(true)
-
-    const release = triggers(read('release.yml'))
-    expect(release.tags).toBe(true)
-    expect(release.workflow_dispatch).toBe(true)
-    expect(release.pull_request).toBe(false)
-    expect(release.everyBranch).toBe(false)
-    expect(release.masterOnly).toBe(false)
-
-    expect(calls(read('container.yml'))).not.toContain('./.github/workflows/host-test.yml')
-    expect(read('ci.yml')).not.toMatch(/npm ci|npm test|npm run package:binary/)
-    expect(read('release.yml')).not.toMatch(/npm test|npm run package:binary/)
-  })
-
-  it('builds the container image from the Container workflow only', () => {
-    const callers = entryPoints.filter((name) => calls(read(name)).includes('./.github/workflows/container-image.yml'))
-    expect(callers).toEqual(['container.yml'])
-
-    const container = triggers(read('container.yml'))
-    expect(container.pull_request).toBe(false)
-    expect(container.everyBranch).toBe(true)
-    expect(container.masterOnly).toBe(false)
-    expect(container.tags).toBe(true)
-    expect(container.workflow_dispatch).toBe(true)
-    expect(read('container.yml')).not.toMatch(/npm ci|npm test/)
-    for (const name of files()) {
-      expect(read(name), name).not.toMatch(/docker/i)
-      expect(read(name), name).not.toMatch(/\b(dashboard|ernaehrung)\b/)
-    }
-    expect(jobs(read('container.yml')).image).toContain('packages: write')
-    expect(calls(read('ci.yml'))).not.toContain('./.github/workflows/container-image.yml')
-    expect(calls(read('release.yml'))).not.toContain('./.github/workflows/container-image.yml')
-  })
-})
-
-describe('host test workflow', () => {
-  const source = read('host-test.yml')
-
-  it('runs the Linux host checks once on Node 24 via make', () => {
-    expect(source).toContain('NODE_VERSION: "24"')
-    expect(source).toContain('runs-on: ubuntu-26.04')
-    expect(source).toContain('actions/checkout@v7')
-    expect(source.match(/^\s*run: make host-checks\s*$/m)).toHaveLength(1)
+  it('runs the jobs in order and each job calls make with its own name', () => {
+    expect(Object.keys(pipeline)).toEqual(jobNames)
+    const makes = [...source.matchAll(/^\s*run: make (\S+)\s*$/gm)].map((match) => match[1])
+    expect(makes).toEqual(jobNames)
+    expect(source).not.toMatch(/make host-checks|make ci\b|make npm-tarball|make npm-publish|make macos-binary|make ci-image|make release-assets/)
+    expect(source).not.toMatch(/\bnpm ci\b|\bnpm test\b|\bnpm pack\b|\bnpm publish\b/)
     expect(source).not.toMatch(/docker/i)
-    expect(source).not.toContain('actions/setup-node')
-    expect(source).not.toMatch(/npm ci|npm test|npm run package:binary|npm pack/)
-  })
-})
-
-describe('container image workflow', () => {
-  const source = read('container-image.yml')
-  const imageJobs = jobs(source)
-
-  it('builds once, smokes that image, and pushes it only when publishing', () => {
-    expect(source).toContain('NODE_VERSION: "24"')
-    expect(source).not.toMatch(/docker/i)
-    expect(source).not.toContain('actions/setup-node')
-    expect(source).not.toMatch(/npm ci|npm test|npm run build/)
-    expect(source).toContain('github.event.repository.name')
-    expect(source.match(/^\s*run: make resolve-ghcr-tags\s*$/m)).toHaveLength(1)
-    expect(source.match(/^\s*run: make ci-image\s*$/m)).toHaveLength(1)
-    expect(imageJobs.build.match(/^\s*run: make ci-image\s*$/m)).toHaveLength(1)
-    expect(imageJobs.build).not.toContain('make resolve-ghcr-tags')
-    expect(imageJobs.build).not.toContain('make image\n')
-    expect(imageJobs.build).toContain('Build the image once and smoke it')
-    expect(imageJobs.build).toContain("success() && needs.resolve.outputs.publish == 'true'")
-    expect(imageJobs.build).toContain('run: make image-save')
-    expect(imageJobs.build).toContain('actions/upload-artifact@v7')
-    expect(imageJobs.publish).toContain("success() && needs.resolve.outputs.publish == 'true'")
-    expect(imageJobs.publish).toContain('actions/download-artifact@v8')
-    expect(imageJobs.publish).toContain('run: make image-load')
-    expect(imageJobs.publish).toContain('podman login')
-    expect(imageJobs.publish).toContain('--password-stdin')
-    expect(imageJobs.publish).toContain('run: make image-push')
-    expect(imageJobs.publish).not.toContain('make ci-image')
+    expect(source).not.toMatch(/workflow_call/)
   })
 
-  it('grants packages: write only on the publish job', () => {
-    expect(imageJobs.resolve).not.toContain('packages: write')
-    expect(imageJobs.build).not.toContain('packages: write')
-    expect(imageJobs.publish).toContain('packages: write')
-    expect(imageJobs.resolve).toContain('runs-on: ubuntu-26.04')
-    expect(imageJobs.build).toContain('runs-on: ubuntu-26.04')
-    expect(imageJobs.publish).toContain('runs-on: ubuntu-26.04')
+  it('keeps the image name and the Node version in one place', () => {
+    const env = block(source, 'env')
+    expect(env).toContain('IMAGE_NAME: ghcr.io/rbe/ernaehrung')
+    expect(env).toContain('NODE_VERSION: "24"')
+    expect(source.match(/IMAGE_NAME:/g)).toEqual(['IMAGE_NAME:'])
+    expect(source.match(/NODE_VERSION:/g)).toEqual(['NODE_VERSION:'])
+    expect(source).toContain('${{ env.NODE_VERSION }}')
+    expect(source).toContain('${IMAGE_NAME%%/*}')
   })
-})
 
-describe('release workflow', () => {
-  const source = read('release.yml')
-  const releaseJobs = jobs(source)
+  it('uses the latest major versions of the GitHub actions it calls', () => {
+    const uses = [...source.matchAll(/uses: (actions\/[^\s]+)/g)].map((match) => match[1])
+    expect(uses.length).toBeGreaterThan(0)
+    for (const use of uses) {
+      expect(use, use).toMatch(/^actions\/(checkout@v7|setup-node@v7|upload-artifact@v7|download-artifact@v8)$/)
+    }
+    expect(source).not.toMatch(/actions\/checkout@v[1-6]\b/)
+    expect(source).not.toMatch(/actions\/setup-node@v[1-6]\b/)
+    expect(source).not.toMatch(/actions\/upload-artifact@v[1-6]\b/)
+    expect(source).not.toMatch(/actions\/download-artifact@v[1-7]\b/)
+  })
 
-  it('keeps the macOS binary, npm tarball, GitHub release, and optional npm publish', () => {
-    expect(source).toContain('NODE_VERSION: "24"')
-    expect(source).toContain('runs-on: macos-latest')
-    expect(source).toContain('github.event.repository.name')
-    expect(releaseJobs.macos).toContain('actions/setup-node@v7')
-    expect(releaseJobs.macos).toContain('make macos-binary')
-    expect(releaseJobs.macos).toContain('actions/upload-artifact@v7')
-    expect(releaseJobs['npm-package']).toContain('runs-on: ubuntu-26.04')
-    expect(releaseJobs['npm-package']).toContain('run: make npm-tarball')
-    expect(releaseJobs['npm-package']).not.toMatch(/docker/i)
-    expect(releaseJobs.release).toContain("startsWith(github.ref, 'refs/tags/v')")
-    expect(releaseJobs.release).toContain('run: make release-assets')
-    expect(releaseJobs.release).toContain('actions/download-artifact@v8')
-    expect(releaseJobs.release).toContain('gh release create')
-    expect(releaseJobs.release).toContain('gh release upload')
-    expect(releaseJobs.release).toContain('contents: write')
-    expect(releaseJobs.release).toContain('build/notes.md')
-    expect(releaseJobs.release).toContain('build/SHA256SUMS')
-    expect(releaseJobs['publish-npm']).toContain("vars.NPM_PUBLISH == 'true'")
-    expect(releaseJobs['publish-npm']).toContain('actions/setup-node@v7')
-    expect(releaseJobs['publish-npm']).toContain('registry-url: https://registry.npmjs.org')
-    expect(releaseJobs['publish-npm']).toContain('id-token: write')
-    expect(releaseJobs['publish-npm']).toContain('make npm-publish')
-    expect(source).not.toMatch(/\bnpm ci\b|\bnpm test\b|\bnpm pack\b|\bnpm publish\b|\bsha256sum\b|\bbuild-binary\b/)
+  it('passes artifacts forward and does not repeat an earlier job inside a later one', () => {
+    expect(pipeline.setup).toContain('name: node-modules')
+    expect(pipeline.setup).toContain('actions/upload-artifact@v7')
+    expect(pipeline.build).toContain('name: node-modules')
+    expect(pipeline.build).toContain('actions/download-artifact@v8')
+    expect(pipeline.build).toContain('name: dist')
+    expect(pipeline.build).toContain('name: container-image')
+    expect(pipeline.test).toContain('name: node-modules')
+    expect(pipeline.test).toContain('name: test-output')
+    expect(pipeline['npm-package']).toContain('name: dist')
+    expect(pipeline['npm-package']).toContain('name: npm-package')
+    expect(pipeline['npm-package']).not.toContain('name: node-modules')
+    expect(pipeline['macos-package']).toContain('name: macos-package')
+    expect(pipeline.report).toContain('name: test-output')
+    expect(pipeline['publish-npm']).toContain('name: npm-package')
+    expect(pipeline['publish-container']).toContain('name: container-image')
+    expect(pipeline['publish-github']).toContain('name: macos-package')
+    expect(pipeline['publish-github']).toContain('name: npm-package')
+  })
+
+  it('runs a branch push through report and publishes only a tag or a manual job', () => {
+    for (const name of ['setup', 'build', 'test', 'npm-package', 'macos-package', 'report']) {
+      expect(pipeline[name], name).toContain("github.event_name == 'push'")
+      expect(pipeline[name], name).toContain(`inputs.job == '${name}'`)
+      expect(pipeline[name], name).not.toContain('refs/tags/v')
+    }
+    for (const name of ['publish-npm', 'publish-container', 'publish-github']) {
+      expect(pipeline[name], name).toContain(`inputs.job == '${name}'`)
+      expect(pipeline[name], name).toContain("startsWith(github.ref, 'refs/tags/v')")
+      expect(pipeline[name], name).not.toContain("github.ref == 'refs/heads/master'")
+    }
+    expect(pipeline['publish-npm']).toContain("vars.NPM_PUBLISH == 'true'")
+    expect(pipeline['publish-npm']).toContain("github.event_name == 'workflow_dispatch' && 'true' || vars.NPM_PUBLISH")
+    expect(pipeline['publish-container']).toContain("needs.publish-npm.result == 'skipped'")
+    expect(pipeline['publish-container']).toContain("needs.publish-npm.result == 'failure'")
+    expect(pipeline['publish-github']).toContain("needs.publish-container.result == 'skipped'")
+    expect(pipeline['publish-github']).toContain("needs.publish-container.result == 'failure'")
+    expect(pipeline['publish-github']).toContain("needs.macos-package.result == 'success'")
+    expect(pipeline.report).toContain("needs.macos-package.result == 'failure'")
+  })
+
+  it('collects test output in report and skips a manual report that has none', () => {
+    expect(pipeline.test).toContain('reports: ${{ steps.reports.outputs.reports }}')
+    expect(pipeline.report).toContain("needs.test.outputs.reports == 'true'")
+    expect(pipeline.report).toContain('report skipped: no coverage or test output')
+    expect(pipeline.report).toContain('continue-on-error: true')
+  })
+
+  it('keeps publish permissions on the publish jobs', () => {
+    expect(pipeline.setup).not.toContain('packages: write')
+    expect(pipeline.build).not.toContain('packages: write')
+    expect(pipeline['publish-npm']).toContain('id-token: write')
+    expect(pipeline['publish-npm']).toContain('registry-url: https://registry.npmjs.org')
+    expect(pipeline['publish-npm']).toContain('actions/setup-node@v7')
+    expect(pipeline['publish-container']).toContain('packages: write')
+    expect(pipeline['publish-container']).toContain('podman login')
+    expect(pipeline['publish-container']).toContain('--password-stdin')
+    expect(pipeline['publish-container']).toContain('MANUAL_PUBLISH')
+    expect(pipeline['publish-container']).not.toContain('make build')
+    expect(pipeline['publish-github']).toContain('contents: write')
+    expect(pipeline['publish-github']).toContain('gh release create')
+    expect(pipeline['publish-github']).toContain('gh release upload')
+    expect(pipeline['publish-github']).toContain('build/notes.md')
+    expect(pipeline['publish-github']).toContain('build/SHA256SUMS')
+    expect(pipeline['macos-package']).toContain('runs-on: macos-latest')
+    expect(pipeline['macos-package']).toContain('actions/setup-node@v7')
+    for (const name of ['setup', 'build', 'test', 'npm-package', 'report', 'publish-npm', 'publish-container', 'publish-github']) {
+      expect(pipeline[name], name).toContain('runs-on: ubuntu-26.04')
+    }
   })
 })
 
@@ -231,6 +212,7 @@ describe('Makefile CI targets', () => {
     expect(source).not.toContain('CONTAINER')
     expect(targetChunk(source, 'help')).toContain('Match CI')
     expect(targetChunk(source, 'help')).toContain('Podman is the only container engine, on a laptop and in CI.')
+    expect(targetChunk(source, 'help')).toContain('make ci is a branch push through report. It does not publish.')
   })
 
   it('keeps the product block and uses it', () => {
@@ -245,62 +227,74 @@ describe('Makefile CI targets', () => {
     expect(smoke).toContain('$(SMOKE_NEEDLE)')
   })
 
-  it('keeps local build and run on Podman without host Node', () => {
-    expect(targetChunk(source, 'build')).toContain('podman build')
-    expect(targetChunk(source, 'build')).not.toContain('npm')
+  it('keeps local run on Podman without host Node', () => {
+    const image = targetChunk(source, 'image')
+    expect(image).toContain('podman build')
+    expect(image).toContain('-t "$(CI_IMAGE)"')
+    expect(image).toContain('-t "$(IMAGE)"')
+    expect(image).not.toContain('npm')
     expect(targetChunk(source, 'run')).toContain('podman run')
     expect(targetChunk(source, 'run')).not.toContain('npm')
-    expect(source).toContain('ci: host-checks ci-image')
+    expect(source).toContain('run: image')
+    expect(source).toContain('ci: host-checks')
+    expect(source).toContain('host-checks: setup build test npm-package report')
   })
 
-  it('runs the Linux host checks in one Node image', () => {
-    expect(source).toContain(
-      'host-checks: check-tag npm-ci test linux-binary smoke-linux-binary pack-smoke',
-    )
-    expect(targetChunk(source, 'check-tag')).toContain('refs/tags/v')
+  it('splits the branch pipeline into the job targets', () => {
+    for (const name of jobNames) {
+      expect(targetChunk(source, name), name).toContain('Match CI')
+    }
+    expect(targetChunk(source, 'setup')).toContain('$(MAKE) npm-ci')
+    expect(targetChunk(source, 'setup')).toContain('$(MAKE) audit')
+    expect(targetChunk(source, 'audit')).toContain('npm audit --audit-level=high')
+    expect(targetChunk(source, 'audit')).toContain('npm audit reported advisories; continuing')
     expect(targetChunk(source, 'npm-ci')).toContain('$(NODE_RUN) npm ci')
-    expect(targetChunk(source, 'test')).toContain('$(NODE_RUN) npm test')
-    expect(targetChunk(source, 'linux-binary')).toContain('$(NODE_RUN) npm run package:binary')
-    expect(targetChunk(source, 'smoke-linux-binary')).toContain(
-      '$(NODE_RUN) node scripts/smoke-binary.mjs build/$(NAME)',
-    )
-    const pack = targetChunk(source, 'pack-smoke')
-    expect(pack).toContain('npm pack --ignore-scripts --pack-destination')
-    expect(pack).toContain('node scripts/smoke-binary.mjs')
     expect(source.match(/\$\(NODE_RUN\) npm ci/g)).toHaveLength(1)
+    expect(targetChunk(source, 'build')).toContain('$(MAKE) smoke-linux-binary')
+    expect(targetChunk(source, 'build')).toContain('$(MAKE) smoke-image')
+    expect(targetChunk(source, 'build')).toContain('refs/tags/v*) $(MAKE) image-save')
+    expect(targetChunk(source, 'test')).toContain('$(NODE_RUN) npm test -- --coverage')
+    expect(targetChunk(source, 'linux-binary')).toContain('$(NODE_RUN) npm run package:binary')
+    expect(targetChunk(source, 'npm-package')).toContain('npm pack --ignore-scripts --pack-destination build')
+    expect(targetChunk(source, 'npm-package')).toContain('node scripts/smoke-binary.mjs')
+    expect(targetChunk(source, 'report')).toContain('report skipped: no coverage or test output')
   })
 
   it('builds the CI image once and smokes that image', () => {
     expect(source).toContain('ci-image: smoke-image')
     expect(source).toContain('smoke-image: image')
-    const image = targetChunk(source, 'image')
-    expect(image).toContain('podman build')
-    expect(image).toContain('-t "$(CI_IMAGE)"')
-    expect(image).not.toMatch(/\bpush\b/)
+    expect(targetChunk(source, 'image')).not.toMatch(/\bpush\b/)
     expect(targetChunk(source, 'smoke-image')).toContain('id="root"')
     expect(targetChunk(source, 'smoke-image')).toContain('podman run')
     expect(targetChunk(source, 'smoke-image')).not.toContain('podman build')
     expect(targetChunk(source, 'resolve-ghcr-tags')).toContain('node scripts/container-tags.mjs')
-    expect(targetChunk(source, 'image-save')).toContain('podman save -o $(NAME)-image.tar')
+    expect(targetChunk(source, 'image-save')).toContain('podman save -o $(IMAGE_TAR)')
     expect(targetChunk(source, 'image-load')).toContain('podman load -i')
     const push = targetChunk(source, 'image-push')
     expect(push).toContain('Refusing to push')
     expect(push).toContain('podman push')
+    expect(targetChunk(source, 'publish-container')).toContain('node scripts/container-tags.mjs')
+    expect(targetChunk(source, 'publish-container')).toContain('$(MAKE) image-push')
+    expect(targetChunk(source, 'publish-container')).toContain('$(MAKE) ci-image')
   })
 
   it('keeps release commands that can run locally, and gates publish', () => {
-    const macos = targetChunk(source, 'macos-binary')
+    const macos = targetChunk(source, 'macos-package')
     expect(macos).toContain('Darwin')
     expect(macos).toContain('node scripts/build-binary.mjs --macos')
     expect(macos).toContain('lipo -archs build/$(NAME)-macos')
     expect(macos).not.toContain('NODE_RUN')
-    const tarball = targetChunk(source, 'npm-tarball')
-    expect(tarball).toContain('npm pack --pack-destination build')
-    expect(tarball).not.toContain('ignore-scripts')
-    expect(targetChunk(source, 'release-assets')).toContain('node scripts/release-notes.mjs')
-    expect(targetChunk(source, 'release-assets')).toContain('SHA256SUMS')
-    const publish = targetChunk(source, 'npm-publish')
+    expect(source).toContain('macos-binary: macos-package')
+    const tarball = targetChunk(source, 'npm-package')
+    expect(tarball).toContain('npm pack --ignore-scripts --pack-destination build')
+    expect(tarball).not.toContain('npm publish')
+    expect(source).toContain('npm-tarball: npm-package')
+    expect(targetChunk(source, 'publish-github')).toContain('node scripts/release-notes.mjs')
+    expect(targetChunk(source, 'publish-github')).toContain('SHA256SUMS')
+    expect(source).toContain('release-assets: publish-github')
+    const publish = targetChunk(source, 'publish-npm')
     expect(publish).toContain('NPM_PUBLISH')
     expect(publish).toContain('npm publish --access public --provenance')
+    expect(source).toContain('npm-publish: publish-npm')
   })
 })
