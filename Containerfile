@@ -1,7 +1,7 @@
 # Mehrstufiges Image für das lokale Verträglichkeitstagebuch.
 # Die Build-Stufe installiert Abhängigkeiten und baut die Oberfläche.
 # Die Laufzeit-Stufe liefert diesen Build mit dem Node-Server des Projekts aus.
-# NODE_VERSION ist die Node-Hauptversion. Der Container-Workflow übergibt denselben Wert.
+# NODE_VERSION ist die Node-Hauptversion. Der Workflow übergibt denselben Wert.
 
 ARG NODE_VERSION=24
 

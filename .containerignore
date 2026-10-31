@@ -1,9 +1,16 @@
 .git
 .github
+.claude/
+.cursor/
+AGENTS.md
+CLAUDE.md
+docs/
 node_modules
 dist
 build
 artifact
 *.local
+.env
+.env.*
 .DS_Store
-data
+data/

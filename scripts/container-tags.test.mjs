@@ -49,6 +49,39 @@ describe('container image tags', () => {
     ])
   })
 
+  it('publishes a manual run of a branch that is not master', () => {
+    const result = resolveImageTags({
+      imageName: 'ghcr.io/rbe/ernaehrung',
+      ref: 'refs/heads/feature/pipeline-jobs',
+      refName: 'feature/pipeline-jobs',
+      sha,
+      version: '1.0.0',
+      manual: true,
+    })
+    expect(result.publish).toBe(true)
+    expect(result.tags).toEqual([
+      'ghcr.io/rbe/ernaehrung:sha-0123456789ab',
+      'ghcr.io/rbe/ernaehrung:branch-feature-pipeline-jobs',
+    ])
+  })
+
+  it('keeps the release tags when a manual run is already a version tag', () => {
+    const result = resolveImageTags({
+      imageName: 'ghcr.io/rbe/ernaehrung',
+      ref: 'refs/tags/v1.2.3',
+      refName: 'v1.2.3',
+      sha,
+      version: '1.2.3',
+      manual: true,
+    })
+    expect(result.tags).toEqual([
+      'ghcr.io/rbe/ernaehrung:1.2.3',
+      'ghcr.io/rbe/ernaehrung:1.2',
+      'ghcr.io/rbe/ernaehrung:1',
+      'ghcr.io/rbe/ernaehrung:latest',
+    ])
+  })
+
   it('does not publish pull requests', () => {
     const result = resolveImageTags({
       imageName: 'ghcr.io/rbe/ernaehrung',

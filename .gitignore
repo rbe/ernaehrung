@@ -3,3 +3,7 @@ dist
 build
 .DS_Store
 *.local
+.env
+.env.*
+.claude/
+.cursor/

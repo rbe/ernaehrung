@@ -1,0 +1,17 @@
+# The package is the built app. Instruction and private files stay out.
+.claude/
+.cursor/
+.github/
+AGENTS.md
+CLAUDE.md
+docs/
+data/
+artifact/
+src/
+build/
+node_modules/
+*.local
+.env
+.env.*
+**/*.test.mjs
+**/*.test.ts

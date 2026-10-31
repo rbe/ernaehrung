@@ -8,17 +8,9 @@ Das Tagebuch ersetzt keine ärztliche Untersuchung. Die Auswertung zeigt Zusamme
 
 ## Installieren
 
-### macOS-Binary
+### Container
 
-Die GitHub-Releases enthalten `ernaehrung-macos`, ein einzelnes Binary für Apple silicon. Node.js wird nicht gebraucht.
-
-```sh
-chmod +x ernaehrung-macos
-xattr -d com.apple.quarantine ernaehrung-macos
-./ernaehrung-macos
-```
-
-Danach https://127.0.0.1:4174 öffnen. Das Binary ist ad-hoc signiert. Beim ersten Start kann eine Freigabe unter Systemeinstellungen → Datenschutz & Sicherheit nötig sein. Das Server-Zertifikat ist self-signed. Der erste Start schreibt es nach `data/tls/cert.pem`, und der Browser fragt, ob er ihm vertrauen soll.
+Das Image ist `ghcr.io/rbe/ernaehrung` (linux/amd64). Start und Daten stehen unter Podman. Danach https://127.0.0.1:4174 öffnen. Das Server-Zertifikat ist self-signed. Der erste Start schreibt es nach `data/tls/cert.pem`, und der Browser fragt, ob er ihm vertrauen soll.
 
 ### npm
 
@@ -34,7 +26,7 @@ Oder aus einem Release-Tarball:
 npm install -g https://github.com/rbe/ernaehrung/releases/download/v1.0.0/ernaehrung-1.0.0.tgz
 ```
 
-Das Paket liegt nicht im öffentlichen npm-Registry. Die Veröffentlichung dort ist im Release-Workflow vorbereitet und bleibt aus, bis die Repository-Variable `NPM_PUBLISH` auf `true` steht und das Secret `NPM_TOKEN` gesetzt ist.
+Das Paket liegt nicht im öffentlichen npm-Registry, solange die Repository-Variable `NPM_PUBLISH` nicht auf `true` steht. Der Job `publish-npm` veröffentlicht es dann bei einem Tag `vX.Y.Z`, wenn das Secret `NPM_TOKEN` gesetzt ist. Ein manueller Lauf genau dieses Jobs veröffentlicht auch ohne die Variable.
 
 ## Aus einem Checkout starten
 
@@ -43,7 +35,7 @@ npm install
 npm start
 ```
 
-`make npm-ci` installiert dieselben Abhängigkeiten wie CI (`npm ci` im Node-24-Image). `make test` führt die Tests in diesem Image aus.
+`make setup` installiert dieselben Abhängigkeiten wie CI (`npm ci` im Node-24-Image) und lässt `npm audit` als Warnung laufen. `make test` führt die Tests in diesem Image aus und schreibt den Coverage-Bericht und die Testergebnisse nach `build/`.
 
 Der Entwicklungsserver läuft auf http://127.0.0.1:5174. `npm run preview` baut die Oberfläche und liefert sie über https://127.0.0.1:4174 aus. Dieser Server nutzt ein self-signed Zertifikat, `data/tls/cert.pem` und `data/tls/key.pem`, und legt das Paar an, wenn es fehlt. Ein abgelaufenes Paar wird ersetzt. `--cert` und `--key` (oder `ERNAEHRUNG_TLS_CERT` und `ERNAEHRUNG_TLS_KEY`) wählen andere Dateien.
 
@@ -68,44 +60,43 @@ Die Datei `data/tagebuch.json` lässt sich auch direkt sichern oder von Hand les
 Podman und make reichen. Node.js und TypeScript werden auf dem Rechner nicht gebraucht. Das Image installiert sie und baut die Oberfläche.
 
 ```sh
-make build
 make run
 ```
 
-Danach https://127.0.0.1:4174 öffnen. `make run` startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run PORT=9000` nutzt einen anderen Port.
+Danach https://127.0.0.1:4174 öffnen. `make run` baut das Image und startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run PORT=9000` nutzt einen anderen Port.
 
-`make help` listet die Targets. Eine Beschreibung, die mit "Match CI" beginnt, ist ein Schritt der GitHub-Workflows. Laptop und CI teilen sich denselben Befehl. Podman ist die einzige Container-Engine.
+`make help` listet die Targets. Eine Beschreibung, die mit "Match CI" beginnt, ist ein Schritt des GitHub-Workflows. Laptop und CI teilen sich denselben Befehl. Podman ist die einzige Container-Engine.
 
 ```sh
 make ci
 ```
 
-`make ci` ist ein Branch-Push: `make host-checks` (`npm ci`, `npm test`, das Linux-Binary und der Smoke-Test des gepackten CLI) und danach `make ci-image` (ein Image-Build, dann der Smoke-Test dieses Images). Die Host-Prüfungen laufen im Node-24-Image. `make macos-binary` ist das Apple-silicon-Binary. Es läuft auf macOS und nutzt Node 24, das schon auf PATH liegt. Es installiert Node nicht.
+`make ci` ist ein Branch-Push und veröffentlicht nichts: `setup`, `build`, `test`, `npm-package`, `report` und `docs`. `make build` baut das Linux-Binary und das Image und prüft beide. Die Prüfungen laufen im Node-24-Image. `make npm-package` packt die gebaute App aus diesem Build und baut die Oberfläche nicht noch einmal. `make docs` schreibt HTML nach `build/docs`.
 
-## GitHub Container Registry
+## GitHub
 
-CI, Container und Release sind getrennte Workflows. Die Linux-Prüfungen und der Image-Build sind wiederverwendbare Workflows, und jedes Ereignis ruft jeden davon genau einmal auf. Die Jobs rufen das Makefile auf. Trigger, Rechte, Runner, Checkout, GHCR-Login mit `podman login`, Artefakte und `gh release` bleiben in den Workflow-Dateien.
+Ein Workflow, `.github/workflows/ci.yml`, führt die Jobs in dieser Reihenfolge aus: `setup`, `build`, `test`, `npm-package`, `report`, `docs`, `publish-npm`, `publish-container`, `publish-github`. Ein Job ruft das Makefile-Target mit demselben Namen auf. `build` und `test` laufen nebeneinander, sobald `setup` fertig ist. `docs` rendert `docs/` nach HTML und hängt das Ergebnis nicht an Paket oder Image. `npm-package` wartet auf `build` und `test`, lädt das Artefakt `build` und packt nur die gebaute App. `report` folgt `test`. Die drei Publish-Jobs laufen nebeneinander. `publish-github` braucht `npm-package` und lädt dessen Artefakt. Ein manueller `publish-github` startet `build`, `test` und `npm-package` mit. Trigger, Rechte, Runner, Checkout, GHCR-Login mit `podman login`, Artefakte und `gh release` bleiben in der Workflow-Datei.
 
-Bei einem Push auf einen beliebigen Branch führt CI die Host-Prüfungen einmal aus (`npm ci`, `npm test`, das Linux-Binary und der Smoke-Test des gepackten CLI). Container löst die GHCR-Tags mit `make resolve-ghcr-tags` auf, baut das Image einmal und prüft genau dieses Image. Die Workflows lauschen nicht zusätzlich auf `pull_request`, damit ein Pull Request im selben Repository nicht zweimal läuft. CI, Container und Release lassen sich mit `workflow_dispatch` von Hand starten.
+Ein Push auf einen Branch läuft bis `report` und veröffentlicht nicht. Ein Tag `vX.Y.Z` läuft durch dieselben Jobs und veröffentlicht danach. `workflow_dispatch` startet genau einen Job auf dem gewählten Ref. Ein manuell gestarteter Publish-Job darf veröffentlichen. Der Workflow lauscht nicht auf `pull_request`, damit ein Pull Request im selben Repository nicht zweimal läuft.
 
-Ein Push auf `master` veröffentlicht dasselbe Image als `ghcr.io/rbe/ernaehrung:edge` und `ghcr.io/rbe/ernaehrung:sha-<commit>`. Jeder andere Branch wird gebaut und geprüft und nicht veröffentlicht.
+`publish-npm` schreibt ins npm-Registry bei einem Tag nur, wenn die Repository-Variable `NPM_PUBLISH` auf `true` steht. Ein manueller Lauf dieses Jobs ist die Ausnahme. Das Image heißt `ghcr.io/rbe/ernaehrung`.
 
-Ein Tag `vX.Y.Z`, der zu `package.json` passt, führt die Linux-Prüfungen einmal über Release aus, baut dann das macOS-Binary, den npm-Tarball und das GitHub-Release. Container baut das Image einmal und veröffentlicht `X.Y.Z`, `X.Y`, `X` und `latest`. Die Veröffentlichung auf npm bleibt aus, bis die Repository-Variable `NPM_PUBLISH` auf `true` steht.
+Ein Tag, der zu `package.json` passt, veröffentlicht das Image als `X.Y.Z`, `X.Y`, `X` und `latest`, und hängt den npm-Tarball an das GitHub-Release. Ein manueller `publish-container` auf `master` veröffentlicht `edge` und `sha-<commit>`. Ein manueller Lauf auf einem anderen Branch veröffentlicht `sha-<commit>` und `branch-<name>`.
 
 ```sh
 podman pull ghcr.io/rbe/ernaehrung:latest
 ```
 
-Das veröffentlichte Image ist `linux/amd64`. Prüfungen und Image nutzen Node 24. `make build` und `make ci-image` geben dieselbe Hauptversion ins Image. Podman und make brauchen auf dem Rechner kein Node.js.
+Das veröffentlichte Image ist `linux/amd64`. Prüfungen und Image nutzen Node 24. Dieselbe Hauptversion steht einmal im Workflow. Podman und make brauchen auf dem Rechner kein Node.js.
 
 ## Paketieren
 
 ```sh
 make test
-make linux-binary
+make build
 ```
 
-`make linux-binary` schreibt das Linux-Binary, das CI baut, nach `build/ernaehrung`. Unter macOS schreibt `make macos-binary` `build/ernaehrung-macos` für Apple silicon und nutzt Node 24, das schon auf PATH liegt. Ein Tag `vX.Y.Z` (passend zu `package.json`) baut dieses Binary und den npm-Tarball und hängt beide an das GitHub-Release. Derselbe Tag veröffentlicht das Container-Image. `make npm-tarball` baut den Tarball lokal.
+`make build` schreibt das Linux-Binary, das CI baut, nach `build/ernaehrung`, und die Oberfläche nach `dist`. `make npm-package` packt dieses `dist` in den Tarball und startet keinen zweiten Build. Ein Tag `vX.Y.Z` (passend zu `package.json`) hängt den Tarball an das GitHub-Release und veröffentlicht das Container-Image.
 
 ## Das ursprüngliche Artefakt
 

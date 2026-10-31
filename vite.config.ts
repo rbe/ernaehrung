@@ -30,5 +30,14 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
+    reporters: ['default', 'json'],
+    outputFile: {
+      json: 'build/test-results.json',
+    },
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json', 'html'],
+      reportsDirectory: 'build/coverage',
+    },
   },
 })

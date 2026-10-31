@@ -1,6 +1,11 @@
-# Every branch push, and manual runs. Calls the Linux host checks once.
-# There is no pull_request trigger: a same-repo branch push would run this twice.
-# Tags are Release's event, so a v* push does not run CI.
+# One workflow. A branch push runs through report and does not publish.
+# A v* tag runs the same jobs, then the publish jobs side by side.
+# workflow_dispatch starts the one selected job. A manual publish may push.
+# A manual publish-github also runs build, test, and npm-package.
+# npm-package waits for both and packs the built app. It does not rebuild dist.
+# docs renders docs/ to HTML. That output is not part of the package or image.
+# Jobs call the Makefile target with the same name and pass artifacts forward.
+# A job starts once its own inputs exist, beside the others.
 
 name: CI
 
@@ -8,7 +13,24 @@ on:
   push:
     branches:
       - '**'
+    tags:
+      - 'v*.*.*'
   workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        required: true
+        type: choice
+        options:
+          - setup
+          - build
+          - test
+          - npm-package
+          - report
+          - docs
+          - publish-npm
+          - publish-container
+          - publish-github
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -17,8 +39,358 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  IMAGE_NAME: ghcr.io/rbe/ernaehrung
+  NODE_VERSION: "24"
+
 jobs:
+  setup:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.job == 'setup')
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: make setup
+      - name: Pack dependencies
+        run: |
+          chmod -R a+rX node_modules
+          tar -cf node-modules.tar node_modules
+      - uses: actions/upload-artifact@v7
+        with:
+          name: node-modules
+          path: node-modules.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  build:
+    needs: setup
+    if: >-
+      always() && !cancelled() &&
+      (
+        (github.event_name == 'push' && needs.setup.result == 'success') ||
+        (
+          github.event_name == 'workflow_dispatch' &&
+          (
+            inputs.job == 'build' ||
+            inputs.job == 'npm-package' ||
+            inputs.job == 'publish-npm' ||
+            inputs.job == 'publish-github'
+          )
+        )
+      )
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        if: github.event_name == 'push'
+        with:
+          name: node-modules
+          path: node-modules-archive
+      - name: Restore dependencies
+        if: github.event_name == 'push'
+        run: |
+          archive=$(find node-modules-archive -name 'node-modules.tar' -print -quit)
+          test -n "$archive"
+          tar -xf "$archive"
+      - name: Build the binary and the image
+        run: make build
+      - name: Pack the build
+        run: |
+          set -euo pipefail
+          test -f dist/index.html
+          tar -cf build.tar dist
+          shopt -s nullglob
+          images=(build/*-image.tar)
+          if [ "${#images[@]}" -gt 0 ]; then
+            tar -rf build.tar "${images[@]}"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build
+          path: build.tar
+          retention-days: 1
+          if-no-files-found: error
+
   test:
+    needs: setup
+    if: >-
+      always() && !cancelled() &&
+      (
+        (github.event_name == 'push' && needs.setup.result == 'success') ||
+        (
+          github.event_name == 'workflow_dispatch' &&
+          (
+            inputs.job == 'test' ||
+            inputs.job == 'npm-package' ||
+            inputs.job == 'publish-npm' ||
+            inputs.job == 'publish-github'
+          )
+        )
+      )
+    runs-on: ubuntu-26.04
+    outputs:
+      reports: ${{ steps.reports.outputs.reports }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        if: github.event_name == 'push'
+        with:
+          name: node-modules
+          path: node-modules-archive
+      - name: Restore dependencies
+        if: github.event_name == 'push'
+        run: |
+          archive=$(find node-modules-archive -name 'node-modules.tar' -print -quit)
+          test -n "$archive"
+          tar -xf "$archive"
+      - name: Run tests
+        run: make test
+      - name: Pack coverage and test output
+        id: reports
+        run: |
+          files=()
+          if [ -f build/test-results.json ]; then files+=(test-results.json); fi
+          if [ -d build/coverage ]; then files+=(coverage); fi
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "reports=false" >> "$GITHUB_OUTPUT"
+          else
+            tar -cf test-output.tar -C build "${files[@]}"
+            echo "reports=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.reports.outputs.reports == 'true'
+        with:
+          name: test-output
+          path: test-output.tar
+          if-no-files-found: error
+
+  npm-package:
+    needs: [build, test]
+    if: >-
+      always() && !cancelled() &&
+      needs.build.result == 'success' &&
+      needs.test.result == 'success' &&
+      (
+        github.event_name == 'push' ||
+        (
+          github.event_name == 'workflow_dispatch' &&
+          (
+            inputs.job == 'npm-package' ||
+            inputs.job == 'publish-npm' ||
+            inputs.job == 'publish-github'
+          )
+        )
+      )
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: build
+          path: build-archive
+      - name: Restore the build
+        run: |
+          archive=$(find build-archive -name 'build.tar' -print -quit)
+          test -n "$archive"
+          tar -xf "$archive"
+      - name: Pack the npm tarball
+        run: make npm-package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: build/*.tgz
+          if-no-files-found: error
+
+  report:
+    needs: test
+    if: >-
+      always() && !cancelled() &&
+      (
+        (
+          github.event_name == 'push' &&
+          needs.test.result == 'success' &&
+          needs.test.outputs.reports == 'true'
+        ) ||
+        (github.event_name == 'workflow_dispatch' && inputs.job == 'report')
+      )
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        id: tests
+        continue-on-error: true
+        with:
+          name: test-output
+          path: test-archive
+      - name: Restore coverage and test output
+        if: steps.tests.outcome == 'success'
+        run: |
+          archive=$(find test-archive -name 'test-output.tar' -print -quit)
+          test -n "$archive"
+          mkdir -p build
+          tar -xf "$archive" -C build
+      - name: Collect the report
+        if: steps.tests.outcome == 'success'
+        run: make report
+      - name: Skip when a manual run has no test output
+        if: steps.tests.outcome != 'success' && github.event_name == 'workflow_dispatch'
+        run: |
+          echo "report skipped: no coverage or test output"
+      - name: Fail when the pushed run lost its test output
+        if: steps.tests.outcome != 'success' && github.event_name == 'push'
+        run: |
+          echo "test wrote a report, and report could not download it"
+          exit 1
+
+  docs:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.job == 'docs')
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Render the docs
+        run: make docs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs
+          path: build/docs
+          retention-days: 1
+          if-no-files-found: error
+
+  publish-npm:
+    needs: [npm-package, report]
+    if: >-
+      always() && !cancelled() &&
+      needs.npm-package.result == 'success' &&
+      (
+        (github.event_name == 'workflow_dispatch' && inputs.job == 'publish-npm') ||
+        (
+          github.event_name == 'push' &&
+          startsWith(github.ref, 'refs/tags/v') &&
+          vars.NPM_PUBLISH == 'true' &&
+          needs.report.result == 'success'
+        )
+      )
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
-    uses: ./.github/workflows/host-test.yml
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+          path: npm-archive
+      - name: Place the npm tarball
+        run: |
+          mkdir -p build
+          archive=$(find npm-archive -name '*.tgz' -print -quit)
+          test -n "$archive"
+          cp "$archive" "build/${archive##*/}"
+      - name: Publish the npm package
+        run: make publish-npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && 'true' || vars.NPM_PUBLISH }}
+
+  publish-container:
+    needs: [build, report]
+    if: >-
+      always() && !cancelled() &&
+      (
+        (github.event_name == 'workflow_dispatch' && inputs.job == 'publish-container') ||
+        (
+          github.event_name == 'push' &&
+          startsWith(github.ref, 'refs/tags/v') &&
+          needs.build.result == 'success' &&
+          needs.report.result == 'success'
+        )
+      )
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        if: needs.build.result == 'success'
+        with:
+          name: build
+          path: build-archive
+      - name: Place the image archive
+        if: needs.build.result == 'success'
+        run: |
+          archive=$(find build-archive -name 'build.tar' -print -quit)
+          test -n "$archive"
+          tar -xf "$archive"
+          image=$(echo build/*-image.tar)
+          test -f "$image"
+      - name: Log in to GHCR
+        env:
+          REGISTRY_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          registry="${IMAGE_NAME%%/*}"
+          printf '%s\n' "$GHCR_TOKEN" | podman login "$registry" --username "$REGISTRY_USER" --password-stdin
+      - name: Push the image
+        run: make publish-container
+        env:
+          MANUAL_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
+
+  publish-github:
+    needs: [npm-package, report]
+    if: >-
+      always() && !cancelled() &&
+      needs.npm-package.result == 'success' &&
+      (
+        (github.event_name == 'workflow_dispatch' && inputs.job == 'publish-github') ||
+        (
+          github.event_name == 'push' &&
+          startsWith(github.ref, 'refs/tags/v') &&
+          needs.report.result == 'success'
+        )
+      )
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+          path: release-npm
+      - name: Place the npm tarball
+        run: |
+          set -euo pipefail
+          mkdir -p release-npm "release/npm-package"
+          tarball=$(find release-npm -name '*.tgz' -print -quit)
+          test -n "$tarball"
+          cp "$tarball" "release/npm-package/${tarball##*/}"
+      - name: Write checksums and release notes
+        run: make publish-github
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/tags/v*) ;;
+            *)
+              echo "publish-github attaches assets to a v* tag."
+              exit 1
+              ;;
+          esac
+          name="${{ github.event.repository.name }}"
+          tgz=$(echo release/npm-package/${name}-*.tgz)
+          test -f "$tgz"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$tgz" build/SHA256SUMS --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$tgz" build/SHA256SUMS \
+              --title "$GITHUB_REF_NAME" \
+              --notes-file build/notes.md
+          fi
