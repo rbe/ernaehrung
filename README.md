@@ -71,7 +71,7 @@ Danach https://127.0.0.1:4174 öffnen. `make run` baut das Image und startet den
 make ci
 ```
 
-`make ci` ist ein Branch-Push und läuft bis `report`: `setup`, `build`, `test`, `npm-package` und `report`. Er veröffentlicht nichts. `make build` baut das Linux-Binary und das Image und prüft beide. Die Prüfungen laufen im Node-24-Image. `make npm-package` packt `dist` aus diesem Build und baut die Oberfläche nicht noch einmal.
+`make ci` ist ein Branch-Push und veröffentlicht nichts: `setup`, `build`, `test`, `npm-package`, `report` und `docs`. `make build` baut das Linux-Binary und das Image und prüft beide. Die Prüfungen laufen im Node-24-Image. `make npm-package` packt die gebaute App aus diesem Build und baut die Oberfläche nicht noch einmal. `make docs` schreibt HTML nach `build/docs`.
 
 ## GitHub
 

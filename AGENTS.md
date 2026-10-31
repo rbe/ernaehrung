@@ -22,7 +22,7 @@ The Makefile is the interface. A laptop and CI run the same targets. Podman is t
 - `npm start` is the Vite dev server.
 - `make run` and `make stop` are the Podman HTTPS server. `make run` builds the image.
 - `make build` is the CI build: the Linux binary, the image, and both smokes.
-- `make ci` is a branch push through `report`: `setup`, `build`, `test`, `npm-package`, and `report`. It does not publish.
+- `make ci` is a branch push through `report` and `docs`: `setup`, `build`, `test`, `npm-package`, `report`, and `docs`. It does not publish.
 - `make setup` checks a `v*` tag, runs `npm ci`, and runs `npm audit`. Audit prints advisories and does not fail the target.
 - `make test` runs the tests with a coverage report and test output.
 - `make npm-package` packs the built app from `dist` plus the runtime scripts. It does not run `npm run build` again.
