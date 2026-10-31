@@ -6,10 +6,8 @@
 # Targets whose descriptions start with "Match CI" are the steps the
 # GitHub workflow runs. Podman is the only container engine.
 #
-# Host jobs run through Podman, so macOS and Linux run the same Linux
+# Host jobs run through Podman, so a laptop and CI run the same Linux
 # steps. Node 24 stays in the image.
-# macos-package is the job that codesigns on macOS. It uses Node 24
-# already on PATH and does not install Node.
 # publish-npm runs on the host because npm provenance uses the runner token.
 
 SHELL := /bin/bash
@@ -50,7 +48,7 @@ NODE_RUN_OPTS = --rm -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache -e npm_conf
 NODE_RUN = podman run $(NODE_RUN_OPTS) $(NODE_IMAGE)
 
 .DEFAULT_GOAL := help
-.PHONY: help image run stop ci host-checks setup check-tag npm-ci audit build test linux-binary smoke-linux-binary npm-package resolve-ghcr-tags ci-image smoke-image macos-package macos-binary report publish-npm publish-container publish-github npm-tarball release-assets image-save image-load image-push npm-publish
+.PHONY: help image run stop ci host-checks setup check-tag npm-ci audit build test linux-binary smoke-linux-binary npm-package resolve-ghcr-tags ci-image smoke-image report publish-npm publish-container publish-github npm-tarball release-assets image-save image-load image-push npm-publish
 
 help: ## Show this help
 	@echo "Host requirements for build, run, and stop: Podman and make."
@@ -138,38 +136,13 @@ smoke-linux-binary: linux-binary ## Match CI: smoke the Linux binary
 
 # "build/ernaehrung-1.0.0.tgz" is a GitHub shorthand to npm, so install and publish use "./".
 # A leading ./ keeps the tarball a local file. The Node image then needs no git.
+# dist comes from the build job. Packing does not compile the app again.
 npm-package: ## Match CI: pack the npm tarball and smoke the packed CLI
-	@if [ ! -d dist ]; then if [ ! -d node_modules ]; then $(MAKE) npm-ci; fi; $(NODE_RUN) npm run build; fi
+	@test -f dist/index.html || { echo "npm-package packs dist from the build job. It does not rebuild it."; exit 1; }
 	$(NODE_RUN) sh -eu -c 'mkdir -p build && rm -f build/$(NAME)-*.tgz && npm pack --ignore-scripts --pack-destination build'
 	$(NODE_RUN) sh -eu -c 'tgz=$$(echo build/$(NAME)-*.tgz); test -f "$$tgz"; prefix=$$(mktemp -d); npm install -g "./$$tgz" --prefix "$$prefix"; "$$prefix/bin/$(NAME)" --help; node scripts/smoke-binary.mjs "$$prefix/bin/$(NAME)"'
 
 npm-tarball: npm-package
-
-macos-package: ## Match CI: build the Apple silicon binary (macOS only; Node 24 on PATH)
-	@set -euo pipefail; \
-	if [ "$$(uname -s)" != "Darwin" ]; then \
-	  echo "macos-package matches the macOS job and runs on macOS."; \
-	  exit 1; \
-	fi; \
-	if ! command -v npm >/dev/null || ! command -v node >/dev/null; then \
-	  echo "macos-package uses Node 24 already on PATH. It does not install Node."; \
-	  exit 1; \
-	fi; \
-	major=$$(node -p 'process.versions.node.split(".")[0]'); \
-	if [ "$$major" -lt 24 ]; then \
-	  echo "macos-package matches CI and needs Node 24 on PATH. It does not install Node."; \
-	  exit 1; \
-	fi; \
-	npm ci; \
-	npm run build; \
-	node scripts/build-binary.mjs --macos; \
-	archs=$$(lipo -archs build/$(NAME)-macos); \
-	echo "$$archs"; \
-	test "$$archs" = "arm64"; \
-	file build/$(NAME)-macos; \
-	node scripts/smoke-binary.mjs build/$(NAME)-macos
-
-macos-binary: macos-package
 
 report: ## Match CI: collect coverage and test output; skip when none exist
 	@set -euo pipefail; \
@@ -198,16 +171,11 @@ publish-npm: ## Match CI: npm publish (refuses unless NPM_PUBLISH=true)
 	fi; \
 	shopt -s nullglob; \
 	tarballs=(build/$(NAME)-*.tgz); \
-	if [ "$${#tarballs[@]}" -gt 1 ]; then \
-	  echo "publish-npm expected one tarball in build/"; \
+	if [ "$${#tarballs[@]}" -ne 1 ]; then \
+	  echo "publish-npm publishes the tarball from npm-package. It does not pack again."; \
 	  exit 1; \
 	fi; \
-	if [ "$${#tarballs[@]}" -eq 1 ]; then \
-	  npm publish "./$${tarballs[0]}" --access public --provenance; \
-	else \
-	  npm ci; \
-	  npm publish --access public --provenance; \
-	fi
+	npm publish "./$${tarballs[0]}" --access public --provenance
 
 npm-publish: publish-npm
 
@@ -231,17 +199,12 @@ publish-container: ## Match CI: push the container image
 
 publish-github: ## Match CI: write build/SHA256SUMS and build/notes.md
 	@set -euo pipefail; \
-	binary="$(RELEASE_DIR)/macos-package/$(NAME)-macos"; \
 	tgz=$$(echo "$(RELEASE_DIR)"/npm-package/$(NAME)-*.tgz); \
-	test -f "$$binary"; \
 	test -f "$$tgz"; \
 	tgz_name=$$(basename "$$tgz"); \
 	mkdir -p build; \
 	sum() { $(SHA256) "$$1" | awk '{print $$1}'; }; \
-	{ \
-	  printf '%s  %s\n' "$$(sum "$$binary")" $(NAME)-macos; \
-	  printf '%s  %s\n' "$$(sum "$$tgz")" "$$tgz_name"; \
-	} > build/SHA256SUMS; \
+	printf '%s  %s\n' "$$(sum "$$tgz")" "$$tgz_name" > build/SHA256SUMS; \
 	TGZ_NAME="$$tgz_name" $(NODE_RUN) node scripts/release-notes.mjs > build/notes.md; \
 	test -s build/notes.md; \
 	echo "Wrote build/SHA256SUMS and build/notes.md"

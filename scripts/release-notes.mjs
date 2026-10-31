@@ -10,22 +10,6 @@ if (!tgz || !repo || !tag) {
 
 process.stdout.write(`# ${tag}
 
-## macOS-Binary
-
-\`ernaehrung-macos\` ist ein einzelnes Binary für Apple silicon. Node.js wird nicht gebraucht.
-
-\`\`\`sh
-chmod +x ernaehrung-macos
-xattr -d com.apple.quarantine ernaehrung-macos
-./ernaehrung-macos
-\`\`\`
-
-Danach https://127.0.0.1:4174 öffnen.
-
-Das Zertifikat ist self-signed. Der erste Start schreibt es nach data/tls/cert.pem.
-
-Das Binary ist ad-hoc signiert. Beim ersten Start kann eine Freigabe unter Systemeinstellungen → Datenschutz & Sicherheit nötig sein.
-
 ## Container
 
 Das Image ist \`${image}\` (linux/amd64).
@@ -33,6 +17,10 @@ Das Image ist \`${image}\` (linux/amd64).
 \`\`\`sh
 podman pull ${image}
 \`\`\`
+
+Danach https://127.0.0.1:4174 öffnen.
+
+Das Zertifikat ist self-signed. Der erste Start schreibt es nach data/tls/cert.pem.
 
 ## npm
 

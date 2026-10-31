@@ -8,7 +8,6 @@ const jobNames = [
   'build',
   'test',
   'npm-package',
-  'macos-package',
   'report',
   'publish-npm',
   'publish-container',
@@ -117,23 +116,34 @@ describe('workflow', () => {
     expect(pipeline.setup).toContain('actions/upload-artifact@v7')
     expect(pipeline.build).toContain('name: node-modules')
     expect(pipeline.build).toContain('actions/download-artifact@v8')
-    expect(pipeline.build).toContain('name: dist')
-    expect(pipeline.build).toContain('name: container-image')
+    expect(pipeline.build).toContain('name: build')
+    expect(pipeline.build).not.toContain('name: dist')
+    expect(pipeline.test).toContain('needs: setup')
     expect(pipeline.test).toContain('name: node-modules')
     expect(pipeline.test).toContain('name: test-output')
-    expect(pipeline['npm-package']).toContain('name: dist')
+    expect(pipeline['npm-package']).toContain('needs: build')
+    expect(pipeline['npm-package']).toContain('name: build')
     expect(pipeline['npm-package']).toContain('name: npm-package')
     expect(pipeline['npm-package']).not.toContain('name: node-modules')
-    expect(pipeline['macos-package']).toContain('name: macos-package')
+    expect(pipeline['npm-package']).not.toContain('npm run build')
+    expect(pipeline.report).toContain('needs: test')
     expect(pipeline.report).toContain('name: test-output')
+    expect(pipeline['publish-npm']).toContain('needs: [npm-package, report]')
     expect(pipeline['publish-npm']).toContain('name: npm-package')
-    expect(pipeline['publish-container']).toContain('name: container-image')
-    expect(pipeline['publish-github']).toContain('name: macos-package')
+    expect(pipeline['publish-container']).toContain('needs: [build, report]')
+    expect(pipeline['publish-container']).toContain('name: build')
+    expect(pipeline['publish-github']).toContain('needs: [npm-package, report]')
     expect(pipeline['publish-github']).toContain('name: npm-package')
+    expect(source).not.toContain('macos-package')
+    for (const name of ['publish-npm', 'publish-container', 'publish-github']) {
+      expect(pipeline[name], name).not.toContain('needs.publish-npm')
+      expect(pipeline[name], name).not.toContain('needs.publish-container')
+      expect(pipeline[name], name).not.toContain('needs.publish-github')
+    }
   })
 
   it('runs a branch push through report and publishes only a tag or a manual job', () => {
-    for (const name of ['setup', 'build', 'test', 'npm-package', 'macos-package', 'report']) {
+    for (const name of ['setup', 'build', 'test', 'npm-package', 'report']) {
       expect(pipeline[name], name).toContain("github.event_name == 'push'")
       expect(pipeline[name], name).toContain(`inputs.job == '${name}'`)
       expect(pipeline[name], name).not.toContain('refs/tags/v')
@@ -145,12 +155,14 @@ describe('workflow', () => {
     }
     expect(pipeline['publish-npm']).toContain("vars.NPM_PUBLISH == 'true'")
     expect(pipeline['publish-npm']).toContain("github.event_name == 'workflow_dispatch' && 'true' || vars.NPM_PUBLISH")
-    expect(pipeline['publish-container']).toContain("needs.publish-npm.result == 'skipped'")
-    expect(pipeline['publish-container']).toContain("needs.publish-npm.result == 'failure'")
-    expect(pipeline['publish-github']).toContain("needs.publish-container.result == 'skipped'")
-    expect(pipeline['publish-github']).toContain("needs.publish-container.result == 'failure'")
-    expect(pipeline['publish-github']).toContain("needs.macos-package.result == 'success'")
-    expect(pipeline.report).toContain("needs.macos-package.result == 'failure'")
+    expect(pipeline.build).toContain("inputs.job == 'publish-github'")
+    expect(pipeline.build).toContain("inputs.job == 'publish-npm'")
+    expect(pipeline['npm-package']).toContain("inputs.job == 'publish-github'")
+    expect(pipeline['npm-package']).toContain("inputs.job == 'publish-npm'")
+    expect(pipeline['publish-github']).toContain("needs.npm-package.result == 'success'")
+    expect(pipeline['publish-npm']).toContain("needs.npm-package.result == 'success'")
+    expect(pipeline['publish-container']).toContain("needs.build.result == 'success'")
+    expect(pipeline['publish-container']).toContain("needs.report.result == 'success'")
   })
 
   it('collects test output in report and skips a manual report that has none', () => {
@@ -176,8 +188,7 @@ describe('workflow', () => {
     expect(pipeline['publish-github']).toContain('gh release upload')
     expect(pipeline['publish-github']).toContain('build/notes.md')
     expect(pipeline['publish-github']).toContain('build/SHA256SUMS')
-    expect(pipeline['macos-package']).toContain('runs-on: macos-latest')
-    expect(pipeline['macos-package']).toContain('actions/setup-node@v7')
+    expect(source).not.toContain('macos-latest')
     for (const name of ['setup', 'build', 'test', 'npm-package', 'report', 'publish-npm', 'publish-container', 'publish-github']) {
       expect(pipeline[name], name).toContain('runs-on: ubuntu-26.04')
     }
@@ -258,6 +269,8 @@ describe('Makefile CI targets', () => {
     expect(targetChunk(source, 'npm-package')).toContain('npm pack --ignore-scripts --pack-destination build')
     expect(targetChunk(source, 'npm-package')).toContain('npm install -g "./$$tgz"')
     expect(targetChunk(source, 'npm-package')).toContain('node scripts/smoke-binary.mjs')
+    expect(targetChunk(source, 'npm-package')).not.toContain('npm run build')
+    expect(targetChunk(source, 'npm-package')).toContain('does not rebuild it')
     expect(targetChunk(source, 'report')).toContain('report skipped: no coverage or test output')
   })
 
@@ -280,23 +293,21 @@ describe('Makefile CI targets', () => {
   })
 
   it('keeps release commands that can run locally, and gates publish', () => {
-    const macos = targetChunk(source, 'macos-package')
-    expect(macos).toContain('Darwin')
-    expect(macos).toContain('node scripts/build-binary.mjs --macos')
-    expect(macos).toContain('lipo -archs build/$(NAME)-macos')
-    expect(macos).not.toContain('NODE_RUN')
-    expect(source).toContain('macos-binary: macos-package')
+    expect(source).not.toContain('macos-package')
     const tarball = targetChunk(source, 'npm-package')
     expect(tarball).toContain('npm pack --ignore-scripts --pack-destination build')
     expect(tarball).not.toContain('npm publish')
+    expect(tarball).not.toContain('npm run build')
     expect(source).toContain('npm-tarball: npm-package')
     expect(targetChunk(source, 'publish-github')).toContain('node scripts/release-notes.mjs')
     expect(targetChunk(source, 'publish-github')).toContain('SHA256SUMS')
+    expect(targetChunk(source, 'publish-github')).not.toContain('macos')
     expect(source).toContain('release-assets: publish-github')
     const publish = targetChunk(source, 'publish-npm')
     expect(publish).toContain('NPM_PUBLISH')
     expect(publish).toContain('npm publish "./$${tarballs[0]}" --access public --provenance')
-    expect(publish).toContain('npm publish --access public --provenance')
+    expect(publish).toContain('does not pack again')
+    expect(publish).not.toContain('npm ci')
     expect(source).toContain('npm-publish: publish-npm')
   })
 })
