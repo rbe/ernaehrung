@@ -48,7 +48,7 @@ NODE_RUN_OPTS = --rm -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache -e npm_conf
 NODE_RUN = podman run $(NODE_RUN_OPTS) $(NODE_IMAGE)
 
 .DEFAULT_GOAL := help
-.PHONY: help image run stop ci host-checks setup check-tag npm-ci audit build test linux-binary smoke-linux-binary npm-package resolve-ghcr-tags ci-image smoke-image report publish-npm publish-container publish-github npm-tarball release-assets image-save image-load image-push npm-publish
+.PHONY: help image run stop ci host-checks setup check-tag npm-ci audit build test linux-binary smoke-linux-binary npm-package resolve-ghcr-tags ci-image smoke-image report docs publish-npm publish-container publish-github npm-tarball release-assets image-save image-load image-push npm-publish
 
 help: ## Show this help
 	@echo "Host requirements for build, run, and stop: Podman and make."
@@ -95,7 +95,7 @@ stop: ## Stop and remove the detached container
 # Branch push. The workflow calls the jobs below and does not call this target.
 ci: host-checks ## Branch push through report; does not publish
 
-host-checks: setup build test npm-package report
+host-checks: setup build test npm-package report docs
 
 setup: ## Match CI: tag check, npm ci, and npm audit
 	$(MAKE) check-tag
@@ -162,6 +162,10 @@ report: ## Match CI: collect coverage and test output; skip when none exist
 	  exit 0; \
 	fi; \
 	echo "Collected coverage and test output in build/report"
+
+docs: ## Match CI: render docs/ to HTML outside the app package
+	mkdir -p build/docs
+	$(NODE_RUN) node scripts/render-docs.mjs
 
 publish-npm: ## Match CI: npm publish (refuses unless NPM_PUBLISH=true)
 	@set -euo pipefail; \

@@ -1,8 +1,9 @@
 # One workflow. A branch push runs through report and does not publish.
 # A v* tag runs the same jobs, then the publish jobs side by side.
 # workflow_dispatch starts the one selected job. A manual publish may push.
-# A manual publish-github also runs npm-package. That job downloads the
-# build artifact and packs the tarball. It does not rebuild dist.
+# A manual publish-github also runs build, test, and npm-package.
+# npm-package waits for both and packs the built app. It does not rebuild dist.
+# docs renders docs/ to HTML. That output is not part of the package or image.
 # Jobs call the Makefile target with the same name and pass artifacts forward.
 # A job starts once its own inputs exist, beside the others.
 
@@ -26,6 +27,7 @@ on:
           - test
           - npm-package
           - report
+          - docs
           - publish-npm
           - publish-container
           - publish-github
@@ -115,7 +117,15 @@ jobs:
       always() && !cancelled() &&
       (
         (github.event_name == 'push' && needs.setup.result == 'success') ||
-        (github.event_name == 'workflow_dispatch' && inputs.job == 'test')
+        (
+          github.event_name == 'workflow_dispatch' &&
+          (
+            inputs.job == 'test' ||
+            inputs.job == 'npm-package' ||
+            inputs.job == 'publish-npm' ||
+            inputs.job == 'publish-github'
+          )
+        )
       )
     runs-on: ubuntu-26.04
     outputs:
@@ -155,10 +165,11 @@ jobs:
           if-no-files-found: error
 
   npm-package:
-    needs: build
+    needs: [build, test]
     if: >-
       always() && !cancelled() &&
       needs.build.result == 'success' &&
+      needs.test.result == 'success' &&
       (
         github.event_name == 'push' ||
         (
@@ -230,6 +241,20 @@ jobs:
         run: |
           echo "test wrote a report, and report could not download it"
           exit 1
+
+  docs:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.job == 'docs')
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Render the docs
+        run: make docs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docs
+          path: build/docs
+          retention-days: 1
+          if-no-files-found: error
 
   publish-npm:
     needs: [npm-package, report]
