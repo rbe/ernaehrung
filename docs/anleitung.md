@@ -4,10 +4,17 @@ Lokales Tagebuch für Mahlzeiten, Beschwerden und den Tagesrückblick. Die Auswe
 
 ## Start
 
-Das Image ist `ghcr.io/rbe/ernaehrung` (linux/amd64).
+Die App wird als Image `ghcr.io/rbe/ernaehrung` (linux/amd64) ausgeliefert.
 
 ```sh
 podman pull ghcr.io/rbe/ernaehrung:latest
+mkdir -p data
+podman run -d --name ernaehrung \
+  -p 127.0.0.1:4174:4174 \
+  -e PORT=4174 \
+  -e ERNAEHRUNG_FILE=/app/data/tagebuch.json \
+  -v "$PWD/data:/app/data:Z" \
+  ghcr.io/rbe/ernaehrung:latest
 ```
 
 Danach https://127.0.0.1:4174 öffnen. Das Zertifikat ist self-signed. Der erste Start schreibt es nach `data/tls/cert.pem`.

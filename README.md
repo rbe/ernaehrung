@@ -10,7 +10,20 @@ Das Tagebuch ersetzt keine ärztliche Untersuchung. Die Auswertung zeigt Zusamme
 
 ### Container
 
-Das Image ist `ghcr.io/rbe/ernaehrung` (linux/amd64). Start und Daten stehen unter Podman. Danach https://127.0.0.1:4174 öffnen. Das Server-Zertifikat ist self-signed. Der erste Start schreibt es nach `data/tls/cert.pem`, und der Browser fragt, ob er ihm vertrauen soll.
+Die App wird als Image `ghcr.io/rbe/ernaehrung` (linux/amd64) ausgeliefert.
+
+```sh
+podman pull ghcr.io/rbe/ernaehrung:latest
+mkdir -p data
+podman run -d --name ernaehrung \
+  -p 127.0.0.1:4174:4174 \
+  -e PORT=4174 \
+  -e ERNAEHRUNG_FILE=/app/data/tagebuch.json \
+  -v "$PWD/data:/app/data:Z" \
+  ghcr.io/rbe/ernaehrung:latest
+```
+
+Danach https://127.0.0.1:4174 öffnen. Das Server-Zertifikat ist self-signed. Der erste Start schreibt es nach `data/tls/cert.pem`, und der Browser fragt, ob er ihm vertrauen soll.
 
 ### npm
 
@@ -35,7 +48,7 @@ npm install
 npm start
 ```
 
-`make setup` installiert dieselben Abhängigkeiten wie CI (`npm ci` im Node-24-Image) und lässt `npm audit` als Warnung laufen. `make test` führt die Tests in diesem Image aus und schreibt den Coverage-Bericht und die Testergebnisse nach `build/`.
+`make setup` prüft einen Tag `v*` gegen `package.json`, installiert mit `npm ci` im Node-24-Image und lässt `npm audit` als Warnung laufen. `make test` führt die Tests in diesem Image aus und schreibt den Coverage-Bericht und die Testergebnisse nach `build/`.
 
 Der Entwicklungsserver läuft auf http://127.0.0.1:5174. `npm run preview` baut die Oberfläche und liefert sie über https://127.0.0.1:4174 aus. Dieser Server nutzt ein self-signed Zertifikat, `data/tls/cert.pem` und `data/tls/key.pem`, und legt das Paar an, wenn es fehlt. Ein abgelaufenes Paar wird ersetzt. `--cert` und `--key` (oder `ERNAEHRUNG_TLS_CERT` und `ERNAEHRUNG_TLS_KEY`) wählen andere Dateien.
 
@@ -71,32 +84,41 @@ Danach https://127.0.0.1:4174 öffnen. `make run` baut das Image und startet den
 make ci
 ```
 
-`make ci` ist ein Branch-Push und veröffentlicht nichts: `setup`, `build`, `test`, `npm-package`, `report` und `docs`. `make build` baut das Linux-Binary und das Image und prüft beide. Die Prüfungen laufen im Node-24-Image. `make npm-package` packt die gebaute App aus diesem Build und baut die Oberfläche nicht noch einmal. `make docs` schreibt HTML nach `build/docs`.
+`make ci` führt lokal `setup`, `build`, `test`, `npm-package`, `report` und `docs` aus und veröffentlicht nichts. Die Abhängigkeiten stehen unter Pipeline. `make npm-package` packt die gebaute App aus dem Artefakt von `build`. `make docs` schreibt HTML nach `build/docs`.
 
-## GitHub
+## Pipeline
 
-Ein Workflow, `.github/workflows/ci.yml`, führt die Jobs in dieser Reihenfolge aus: `setup`, `build`, `test`, `npm-package`, `report`, `docs`, `publish-npm`, `publish-container`, `publish-github`. Ein Job ruft das Makefile-Target mit demselben Namen auf. `build` und `test` laufen nebeneinander, sobald `setup` fertig ist. `docs` rendert `docs/` nach HTML und hängt das Ergebnis nicht an Paket oder Image. `npm-package` wartet auf `build` und `test`, lädt das Artefakt `build` und packt nur die gebaute App. `report` folgt `test`. Die drei Publish-Jobs laufen nebeneinander. `publish-github` braucht `npm-package` und lädt dessen Artefakt. Ein manueller `publish-github` startet `build`, `test` und `npm-package` mit. Trigger, Rechte, Runner, Checkout, GHCR-Login mit `podman login`, Artefakte und `gh release` bleiben in der Workflow-Datei.
+Ein Workflow, `.github/workflows/ci.yml`. Jeder Job ruft das Makefile-Target mit demselben Namen auf. Dieselbe Beschreibung steht in `docs/pipeline.md`. Der Job `docs` rendert sie nach HTML.
 
-Ein Push auf einen Branch läuft bis `report` und veröffentlicht nicht. Ein Tag `vX.Y.Z` läuft durch dieselben Jobs und veröffentlicht danach. `workflow_dispatch` startet genau einen Job auf dem gewählten Ref. Ein manuell gestarteter Publish-Job darf veröffentlichen. Der Workflow lauscht nicht auf `pull_request`, damit ein Pull Request im selben Repository nicht zweimal läuft.
+`setup` prüft bei einem Tag `v*`, ob er zur Version in `package.json` passt, installiert die Abhängigkeiten mit `npm ci` im Image Node 24 und führt `npm audit` aus. Meldungen von `npm audit` bleiben eine Warnung. Der Job gibt `node_modules` als Artefakt weiter. Bei einem Push laden `build` und `test` dieses Archiv. Ein manueller `build` oder `test` installiert die Abhängigkeiten im eigenen Lauf, wenn `node_modules` fehlt.
 
-`publish-npm` schreibt ins npm-Registry bei einem Tag nur, wenn die Repository-Variable `NPM_PUBLISH` auf `true` steht. Ein manueller Lauf dieses Jobs ist die Ausnahme. Das Image heißt `ghcr.io/rbe/ernaehrung`.
-
-Ein Tag, der zu `package.json` passt, veröffentlicht das Image als `X.Y.Z`, `X.Y`, `X` und `latest`, und hängt den npm-Tarball an das GitHub-Release. Ein manueller `publish-container` auf `master` veröffentlicht `edge` und `sha-<commit>`. Ein manueller Lauf auf einem anderen Branch veröffentlicht `sha-<commit>` und `branch-<name>`.
-
-```sh
-podman pull ghcr.io/rbe/ernaehrung:latest
+```mermaid
+flowchart LR
+  setup --> build
+  setup --> test
+  docsJob[docs]
+  build --> npmPackage[npm-package]
+  test --> npmPackage
+  test --> report
+  npmPackage --> publishNpm[publish-npm]
+  report --> publishNpm
+  build --> publishContainer[publish-container]
+  report --> publishContainer
+  npmPackage --> publishGithub[publish-github]
+  report --> publishGithub
 ```
 
-Das veröffentlichte Image ist `linux/amd64`. Prüfungen und Image nutzen Node 24. Dieselbe Hauptversion steht einmal im Workflow. Podman und make brauchen auf dem Rechner kein Node.js.
+Die Linien sind die `needs`-Einträge. `build` und `test` laufen nebeneinander, sobald `setup` fertig ist. `build` baut das Image, prüft es mit Podman und prüft das Linux-Binary `build/ernaehrung` im Node-24-Image. `test` schreibt Coverage und Testergebnis nach `build/`. `docs` startet ohne Abhängigkeit und schreibt HTML aus `docs/` nach `build/docs`, neben den anderen Jobs. `npm-package` wartet auf `build` und `test`, lädt das Artefakt `build` und packt die gebaute App. `report` startet nach einem erfolgreichen `test` und läuft neben `build` und `npm-package`. Der Job sammelt Coverage und Testergebnis. Auf einem Push startet `report` nur, wenn `test` solche Dateien geschrieben hat. Ein manueller `report` ohne diese Dateien meldet, dass nichts zu sammeln ist. `publish-npm`, `publish-container` und `publish-github` starten nebeneinander, sobald `report` und der Job mit ihrer Datei fertig sind. `publish-npm` und `publish-github` laden den Tarball aus `npm-package`. `publish-container` lädt das Image-Archiv aus `build`, wenn dieser Job es abgelegt hat.
 
-## Paketieren
+Ein Branch-Push führt `setup`, `build`, `test`, `npm-package`, `report` und `docs` aus und veröffentlicht nichts. Ein Tag `vX.Y.Z` führt dieselben Jobs aus und startet danach die Publish-Jobs entlang der Linien. `workflow_dispatch` startet den gewählten Job auf dem gewählten Ref. `npm-package`, `publish-npm` und `publish-github` starten dabei auch `build` und `test`. `publish-npm` und `publish-github` starten zusätzlich `npm-package`. Ein manueller `publish-container` lädt das Image-Archiv, wenn `build` in diesem Lauf erfolgreich war. Fehlt das Archiv, baut `make publish-container` das Image. Ein manuell gewählter Publish-Job läuft auch, wenn `report` in diesem Lauf übersprungen wurde. CI startet bei einem Branch-Push, einem Tag `v*.*.*` und bei `workflow_dispatch`. Der Push auf den Branch ist der Lauf für einen Pull Request im selben Repository.
 
-```sh
-make test
-make build
-```
+`publish-npm` schreibt bei einem Tag ins npm-Registry, wenn die Repository-Variable `NPM_PUBLISH` auf `true` steht und das Secret `NPM_TOKEN` gesetzt ist. Ein manueller Lauf von `publish-npm` setzt `NPM_PUBLISH` für diesen Lauf. Das Image heißt `ghcr.io/rbe/ernaehrung`. Ein Tag, der zu `package.json` passt, veröffentlicht es als `X.Y.Z`, `X.Y`, `X` und `latest`. `publish-github` hängt den npm-Tarball und `build/SHA256SUMS` an einen Tag `v*`. Ein manueller `publish-container` auf `master` veröffentlicht `edge` und `sha-<commit>`. Ein manueller Lauf auf einem anderen Branch veröffentlicht `sha-<commit>` und `branch-<name>`.
 
-`make build` schreibt das Linux-Binary, das CI baut, nach `build/ernaehrung`, und die Oberfläche nach `dist`. `make npm-package` packt dieses `dist` in den Tarball und startet keinen zweiten Build. Ein Tag `vX.Y.Z` (passend zu `package.json`) hängt den Tarball an das GitHub-Release und veröffentlicht das Container-Image.
+Node 24 steht einmal als `NODE_VERSION` im Workflow. GHCR-Login, Rechte und `gh release` stehen in der Workflow-Datei.
+
+## Auslieferung
+
+Die App wird als Container-Image `ghcr.io/rbe/ernaehrung` (linux/amd64) ausgeliefert. `npm-package` packt die gebaute Oberfläche in den npm-Tarball. Ein Tag `vX.Y.Z`, der zu `package.json` passt, veröffentlicht das Image und hängt den Tarball an das GitHub-Release.
 
 ## Das ursprüngliche Artefakt
 
