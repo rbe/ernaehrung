@@ -18,7 +18,14 @@ function branchTag(refName) {
   return cleaned || 'manual'
 }
 
-export function resolveImageTags({ imageName, ref, refName, sha, version, manual = false }) {
+function isEdgeBranch(ref, defaultBranch) {
+  if (!ref.startsWith('refs/heads/')) return false
+  const name = ref.slice('refs/heads/'.length)
+  if (defaultBranch) return name === defaultBranch
+  return name === 'master' || name === 'main'
+}
+
+export function resolveImageTags({ imageName, ref, refName, sha, version, manual = false, defaultBranch = '' }) {
   if (!imageName || !imageName.includes('/')) throw new Error('Missing image name')
   const parsed = VERSION.exec(version)
   if (!parsed) throw new Error(`Invalid package.json version: ${version}`)
@@ -35,7 +42,7 @@ export function resolveImageTags({ imageName, ref, refName, sha, version, manual
       publish: true,
       tags: [`${image}:${version}`, `${image}:${major}.${minor}`, `${image}:${major}`, `${image}:latest`],
     }
-  } else if (ref === 'refs/heads/master') {
+  } else if (isEdgeBranch(ref, defaultBranch)) {
     if (!sha || sha.length < 12) throw new Error('Missing commit SHA')
     result = {
       ...base,
@@ -95,6 +102,7 @@ if (isMain) {
       sha: process.env.GITHUB_SHA || '',
       version: readVersion(),
       manual: process.env.MANUAL_PUBLISH === 'true',
+      defaultBranch: process.env.DEFAULT_BRANCH || '',
     })
     const output = formatGithubOutput(result)
     if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, output)

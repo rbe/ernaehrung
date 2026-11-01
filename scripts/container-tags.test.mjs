@@ -34,6 +34,51 @@ describe('container image tags', () => {
     ).toThrow(/does not match/)
   })
 
+  it('publishes edge from master when that is the default branch', () => {
+    const result = resolveImageTags({
+      imageName: 'ghcr.io/rbe/ernaehrung',
+      ref: 'refs/heads/master',
+      refName: 'master',
+      sha,
+      version: '1.0.0',
+      defaultBranch: 'master',
+    })
+    expect(result.publish).toBe(true)
+    expect(result.tags).toEqual([
+      'ghcr.io/rbe/ernaehrung:edge',
+      'ghcr.io/rbe/ernaehrung:sha-0123456789ab',
+    ])
+  })
+
+  it('publishes edge and a commit tag from main when main is the default branch', () => {
+    const result = resolveImageTags({
+      imageName: 'ghcr.io/rbe/ernaehrung',
+      ref: 'refs/heads/main',
+      refName: 'main',
+      sha,
+      version: '1.0.0',
+      defaultBranch: 'main',
+    })
+    expect(result.publish).toBe(true)
+    expect(result.tags).toEqual([
+      'ghcr.io/rbe/ernaehrung:edge',
+      'ghcr.io/rbe/ernaehrung:sha-0123456789ab',
+    ])
+  })
+
+  it('does not publish main when the default branch is master', () => {
+    const result = resolveImageTags({
+      imageName: 'ghcr.io/rbe/ernaehrung',
+      ref: 'refs/heads/main',
+      refName: 'main',
+      sha,
+      version: '1.0.0',
+      defaultBranch: 'master',
+    })
+    expect(result.publish).toBe(false)
+    expect(result.tags).toEqual([])
+  })
+
   it('publishes edge and a commit tag from master', () => {
     const result = resolveImageTags({
       imageName: 'ghcr.io/rbe/ernaehrung',
