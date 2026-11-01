@@ -44,7 +44,7 @@ SHA256 = shasum -a 256
 endif
 
 # Single line so the expanded command stays in one shell invocation.
-NODE_RUN_OPTS = --rm -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache -e npm_config_update_notifier=false -e NODE_VERSION="$(NODE_VERSION)" -e IMAGE_NAME="$(IMAGE_NAME)" -e GITHUB_REF -e GITHUB_REF_NAME -e GITHUB_SHA -e GITHUB_REPOSITORY -e GITHUB_SERVER_URL -e GITHUB_OUTPUT -e TGZ_NAME -e CI -e MANUAL_PUBLISH -v "$(CURDIR)":/work:Z -w /work
+NODE_RUN_OPTS = --rm -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache -e npm_config_update_notifier=false -e NODE_VERSION="$(NODE_VERSION)" -e IMAGE_NAME="$(IMAGE_NAME)" -e GITHUB_REF -e GITHUB_REF_NAME -e GITHUB_SHA -e GITHUB_REPOSITORY -e GITHUB_SERVER_URL -e GITHUB_OUTPUT -e TGZ_NAME -e CI -e MANUAL_PUBLISH -e DEFAULT_BRANCH -v "$(CURDIR)":/work:Z -w /work
 NODE_RUN = podman run $(NODE_RUN_OPTS) $(NODE_IMAGE)
 
 .DEFAULT_GOAL := help
@@ -120,7 +120,22 @@ audit: ## Match CI: npm audit (a warning, not a failure)
 build: ## Match CI: Linux binary, image, and smokes
 	$(MAKE) smoke-linux-binary
 	$(MAKE) smoke-image
-	@case "$${GITHUB_REF:-}" in refs/tags/v*) $(MAKE) image-save ;; esac
+	@set -euo pipefail; \
+	ref="$${GITHUB_REF:-}"; \
+	default="$${DEFAULT_BRANCH:-}"; \
+	save=0; \
+	case "$$ref" in \
+	  refs/tags/v*) save=1 ;; \
+	esac; \
+	if [ -n "$$default" ] && [ "$$ref" = "refs/heads/$$default" ]; then \
+	  save=1; \
+	elif [ -z "$$default" ]; then \
+	  case "$$ref" in \
+	    refs/heads/master|refs/heads/main) save=1 ;; \
+	  esac; \
+	fi; \
+	if [ "$${SAVE_IMAGE:-}" = "true" ]; then save=1; fi; \
+	if [ "$$save" = 1 ]; then $(MAKE) image-save; fi
 
 test: ## Match CI: npm test with coverage and test output
 	@if [ ! -d node_modules ]; then $(MAKE) npm-ci; fi
@@ -201,7 +216,7 @@ publish-container: ## Match CI: push the container image
 	fi; \
 	TAGS="$$tags" $(MAKE) image-push
 
-publish-github: ## Match CI: write build/SHA256SUMS and build/notes.md
+publish-github: ## Match CI: write build/SHA256SUMS, build/notes.md, and the release tag
 	@set -euo pipefail; \
 	tgz=$$(echo "$(RELEASE_DIR)"/npm-package/$(NAME)-*.tgz); \
 	test -f "$$tgz"; \
@@ -211,7 +226,8 @@ publish-github: ## Match CI: write build/SHA256SUMS and build/notes.md
 	printf '%s  %s\n' "$$(sum "$$tgz")" "$$tgz_name" > build/SHA256SUMS; \
 	TGZ_NAME="$$tgz_name" $(NODE_RUN) node scripts/release-notes.mjs > build/notes.md; \
 	test -s build/notes.md; \
-	echo "Wrote build/SHA256SUMS and build/notes.md"
+	test -s build/release-tag; \
+	echo "Wrote build/SHA256SUMS, build/notes.md, and build/release-tag"
 
 release-assets: publish-github
 
