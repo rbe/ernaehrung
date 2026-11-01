@@ -1,6 +1,6 @@
 # Agent notes
 
-The Makefile is the interface. A laptop and CI run the same targets. Podman is the only container engine.
+The Makefile is the interface. A laptop and CI run the same targets. Podman is the only container engine. Pipeline rules: [docs/pipeline-rules.md](docs/pipeline-rules.md).
 
 ## Product
 
