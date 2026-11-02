@@ -245,6 +245,8 @@ describe('Makefile CI targets', () => {
     expect(targetChunk(source, 'help')).toContain('Match CI')
     expect(targetChunk(source, 'help')).toContain('Podman is the only container engine, on a laptop and in CI.')
     expect(targetChunk(source, 'help')).toContain('make ci is a branch push through report. It does not publish.')
+    expect(targetChunk(source, 'help')).toContain('A push to master or main runs the publish jobs. Any other branch stops before publish.')
+    expect(targetChunk(source, 'help')).toContain('workflow_dispatch can start one publish job.')
   })
 
   it('keeps the product block and uses it', () => {
@@ -316,6 +318,8 @@ describe('Makefile CI targets', () => {
     expect(push).toContain('Refusing to push')
     expect(push).toContain('podman push')
     expect(targetChunk(source, 'publish-container')).toContain('node scripts/container-tags.mjs')
+    expect(targetChunk(source, 'publish-container')).toContain('-v $${GITHUB_OUTPUT}:$${GITHUB_OUTPUT}')
+    expect(targetChunk(source, 'resolve-ghcr-tags')).toContain('-v $${GITHUB_OUTPUT}:$${GITHUB_OUTPUT}')
     expect(targetChunk(source, 'publish-container')).toContain('$(MAKE) image-push')
     expect(targetChunk(source, 'publish-container')).toContain('$(MAKE) ci-image')
   })

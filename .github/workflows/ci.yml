@@ -1,9 +1,8 @@
-# One workflow. A push to the default branch (master or main) runs the
-# publish jobs after the jobs they need. Any other branch runs through
-# report and does not publish. A v* tag publishes too.
-# workflow_dispatch starts the one selected job, including a publish job.
-# That manual publish may push. Choosing a publish job also runs the jobs
-# that produce its artifact.
+# One workflow. A push to master or main runs the publish jobs after the
+# jobs they need. Any other branch stops before publish. A v* tag
+# publishes too. workflow_dispatch can start one publish job. That manual
+# publish may push. Choosing a publish job also runs the jobs that
+# produce its artifact.
 # npm-package waits for both and packs the built app. It does not rebuild dist.
 # docs renders docs/ to HTML. That output is not part of the package or image.
 # Jobs call the Makefile target with the same name and pass artifacts forward.

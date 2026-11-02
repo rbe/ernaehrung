@@ -13,7 +13,7 @@ One GitHub workflow file. Jobs, in order, using these names:
 - `report`
 - `publish-npm` when the repo publishes to the npm registry
 - `publish-container` when the repo pushes a container image
-- `publish-github` when the repo attaches an artifact to a GitHub release. `erechnung` uses this, not npm or a container.
+- `publish-github` when the repo attaches an artifact to a GitHub release. `erechnung` uses this, not npm or a container. `finanzdesk` does not: its only publish job is `publish-container`.
 
 A job calls the Makefile target with the same name. Do not call `host-checks` from the workflow. Split that into the separate targets the jobs run.
 
@@ -27,7 +27,7 @@ Packages and images contain the tested build only. `.gitignore`, `.npmignore`, `
 
 ## Runs
 
-A push to the default branch (`master` or `main`) runs the `publish-*` jobs after the jobs they need. Any other branch push runs through `report` and does not publish. `workflow_dispatch` can start one job on the chosen branch, including a publish job, and that manual publish is allowed to push. Choosing a publish job still runs the jobs that produce its artifact. Latest major versions of GitHub Actions.
+A push to `master` or `main` runs the publish jobs after the jobs they need. Any other branch stops before publish. `workflow_dispatch` can start one publish job, and that manual publish is allowed to push. Choosing a publish job still runs the jobs that produce its artifact. Latest major versions of GitHub Actions.
 
 ## Report and test
 
