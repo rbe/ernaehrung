@@ -43,6 +43,7 @@ export function resolveImageTags({ imageName, ref, refName, sha, version, manual
       tags: [`${image}:${version}`, `${image}:${major}.${minor}`, `${image}:${major}`, `${image}:latest`],
     }
   } else if (isEdgeBranch(ref, defaultBranch)) {
+    // Image tags for the default branch. `edge` is not a GitHub release.
     if (!sha || sha.length < 12) throw new Error('Missing commit SHA')
     result = {
       ...base,
