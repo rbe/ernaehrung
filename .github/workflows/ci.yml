@@ -1,13 +1,13 @@
-# One workflow. A push to master or main runs publish-container after the
-# jobs it needs. publish-npm runs on that push only when NPM_PUBLISH is
-# true. Any other branch stops before publish. A v* tag publishes the
-# image too. workflow_dispatch can start publish-container, and that run
-# publishes. It can also start one other job. Choosing a publish job
-# still runs the jobs that produce its artifact.
-# report is the last job. It still runs when publish is skipped.
-# This repository does not publish a GitHub release.
-# npm-package waits for build and test and packs the built app.
-# docs renders docs/ to HTML. That output is not part of the package or image.
+# One workflow. Jobs, in order: setup, then build, test, and docs beside
+# each other after setup, then publish-container after build and test,
+# then report.
+# A push to master or main runs publish-container after build and test.
+# A v* tag publishes the image too. Any other branch skips publish.
+# workflow_dispatch can start publish-container, and that run publishes.
+# Choosing publish-container also runs setup, build, and test.
+# report is the last job. It still runs when publish is skipped or fails.
+# This repository does not publish an npm package or a GitHub release.
+# docs renders docs/ to HTML. That output is not part of the image.
 # Jobs call the Makefile target with the same name and pass artifacts forward.
 # A job starts once its own inputs exist, beside the others.
 
@@ -29,11 +29,9 @@ on:
           - setup
           - build
           - test
-          - npm-package
-          - report
           - docs
-          - publish-npm
           - publish-container
+          - report
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -49,7 +47,18 @@ env:
 
 jobs:
   setup:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.job == 'setup')
+    if: >-
+      github.event_name == 'push' ||
+      (
+        github.event_name == 'workflow_dispatch' &&
+        (
+          inputs.job == 'setup' ||
+          inputs.job == 'build' ||
+          inputs.job == 'test' ||
+          inputs.job == 'docs' ||
+          inputs.job == 'publish-container'
+        )
+      )
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -78,14 +87,13 @@ jobs:
     needs: setup
     if: >-
       always() && !cancelled() &&
+      needs.setup.result == 'success' &&
       (
-        (github.event_name == 'push' && needs.setup.result == 'success') ||
+        github.event_name == 'push' ||
         (
           github.event_name == 'workflow_dispatch' &&
           (
             inputs.job == 'build' ||
-            inputs.job == 'npm-package' ||
-            inputs.job == 'publish-npm' ||
             inputs.job == 'publish-container'
           )
         )
@@ -94,12 +102,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        if: github.event_name == 'push'
         with:
           name: node-modules
           path: node-modules-archive
       - name: Restore dependencies
-        if: github.event_name == 'push'
         run: |
           archive=$(find node-modules-archive -name 'node-modules.tar' -print -quit)
           test -n "$archive"
@@ -137,14 +143,14 @@ jobs:
     needs: setup
     if: >-
       always() && !cancelled() &&
+      needs.setup.result == 'success' &&
       (
-        (github.event_name == 'push' && needs.setup.result == 'success') ||
+        github.event_name == 'push' ||
         (
           github.event_name == 'workflow_dispatch' &&
           (
             inputs.job == 'test' ||
-            inputs.job == 'npm-package' ||
-            inputs.job == 'publish-npm'
+            inputs.job == 'publish-container'
           )
         )
       )
@@ -154,12 +160,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        if: github.event_name == 'push'
         with:
           name: node-modules
           path: node-modules-archive
       - name: Restore dependencies
-        if: github.event_name == 'push'
         run: |
           archive=$(find node-modules-archive -name 'node-modules.tar' -print -quit)
           test -n "$archive"
@@ -193,52 +197,15 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-  npm-package:
-    needs: [build, test]
+  docs:
+    needs: setup
     if: >-
       always() && !cancelled() &&
-      needs.build.result == 'success' &&
-      needs.test.result == 'success' &&
+      needs.setup.result == 'success' &&
       (
         github.event_name == 'push' ||
-        (
-          github.event_name == 'workflow_dispatch' &&
-          (
-            inputs.job == 'npm-package' ||
-            inputs.job == 'publish-npm'
-          )
-        )
+        (github.event_name == 'workflow_dispatch' && inputs.job == 'docs')
       )
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: build
-          path: build-archive
-      - name: Restore the build
-        run: |
-          archive=$(find build-archive -name 'build.tar' -print -quit)
-          test -n "$archive"
-          tar -xf "$archive"
-      - name: Pack the npm tarball
-        run: make npm-package
-      - uses: actions/upload-artifact@v7
-        with:
-          name: npm-package
-          path: build/*.tgz
-          if-no-files-found: error
-      - name: Upload the npm-package trace
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: trace-npm-package
-          path: build/trace
-          retention-days: 1
-          if-no-files-found: ignore
-
-  docs:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.job == 'docs')
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -259,78 +226,26 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
 
-  publish-npm:
-    needs: [npm-package]
-    if: >-
-      always() && !cancelled() &&
-      needs.npm-package.result == 'success' &&
-      (
-        (github.event_name == 'workflow_dispatch' && inputs.job == 'publish-npm') ||
-        (
-          github.event_name == 'push' &&
-          (
-            github.ref == format('refs/heads/{0}', github.event.repository.default_branch) ||
-            startsWith(github.ref, 'refs/tags/v')
-          ) &&
-          vars.NPM_PUBLISH == 'true'
-        )
-      )
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          registry-url: https://registry.npmjs.org
-      - uses: actions/download-artifact@v8
-        with:
-          name: npm-package
-          path: npm-archive
-      - name: Place the npm tarball
-        run: |
-          mkdir -p build
-          archive=$(find npm-archive -name '*.tgz' -print -quit)
-          test -n "$archive"
-          cp "$archive" "build/${archive##*/}"
-      - name: Publish the npm package
-        run: make publish-npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && 'true' || vars.NPM_PUBLISH }}
-      - name: Upload the publish-npm trace
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: trace-publish-npm
-          path: build/trace
-          retention-days: 1
-          if-no-files-found: ignore
-
   publish-container:
     needs: [build, test]
-    # A push publishes only after build and test succeed.
-    # workflow_dispatch of this job publishes after build and does not run test.
-    # report is not a need. It runs after this job, including when this job is skipped.
+    # A push to the default branch or a v* tag publishes only after build and test succeed.
+    # workflow_dispatch of this job does the same, on the chosen branch.
+    # report is not a need. It runs after this job, including when this job is skipped or fails.
     if: >-
       always() && !cancelled() &&
+      needs.build.result == 'success' &&
+      needs.test.result == 'success' &&
       (
         (
           github.event_name == 'workflow_dispatch' &&
-          inputs.job == 'publish-container' &&
-          needs.build.result == 'success'
+          inputs.job == 'publish-container'
         ) ||
         (
           github.event_name == 'push' &&
           (
             github.ref == format('refs/heads/{0}', github.event.repository.default_branch) ||
             startsWith(github.ref, 'refs/tags/v')
-          ) &&
-          needs.build.result == 'success' &&
-          needs.test.result == 'success'
+          )
         )
       )
     runs-on: ubuntu-26.04
@@ -384,7 +299,7 @@ jobs:
           if-no-files-found: ignore
 
   report:
-    needs: [setup, build, test, npm-package, docs, publish-npm, publish-container]
+    needs: [setup, build, test, docs, publish-container]
     if: >-
       always() && !cancelled() &&
       (
@@ -423,7 +338,6 @@ jobs:
           SHA: ${{ github.sha }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           INPUT_JOB: ${{ inputs.job }}
-          NPM_PUBLISH: ${{ vars.NPM_PUBLISH }}
           REPOSITORY: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
@@ -432,9 +346,7 @@ jobs:
           RESULT_SETUP: ${{ needs.setup.result }}
           RESULT_BUILD: ${{ needs.build.result }}
           RESULT_TEST: ${{ needs.test.result }}
-          RESULT_NPM_PACKAGE: ${{ needs.npm-package.result }}
           RESULT_DOCS: ${{ needs.docs.result }}
-          RESULT_PUBLISH_NPM: ${{ needs.publish-npm.result }}
           RESULT_PUBLISH_CONTAINER: ${{ needs.publish-container.result }}
           TEST_REPORTS: ${{ needs.test.outputs.reports }}
         run: |
@@ -446,7 +358,6 @@ jobs:
             printf 'SHA=%s\n' "$SHA"
             printf 'DEFAULT_BRANCH=%s\n' "$DEFAULT_BRANCH"
             printf 'INPUT_JOB=%s\n' "$INPUT_JOB"
-            printf 'NPM_PUBLISH=%s\n' "$NPM_PUBLISH"
             printf 'IMAGE_NAME=%s\n' "$IMAGE_NAME"
             printf 'NODE_VERSION=%s\n' "$NODE_VERSION"
             printf 'REPOSITORY=%s\n' "$REPOSITORY"
@@ -457,9 +368,7 @@ jobs:
             printf 'RESULT_SETUP=%s\n' "$RESULT_SETUP"
             printf 'RESULT_BUILD=%s\n' "$RESULT_BUILD"
             printf 'RESULT_TEST=%s\n' "$RESULT_TEST"
-            printf 'RESULT_NPM_PACKAGE=%s\n' "$RESULT_NPM_PACKAGE"
             printf 'RESULT_DOCS=%s\n' "$RESULT_DOCS"
-            printf 'RESULT_PUBLISH_NPM=%s\n' "$RESULT_PUBLISH_NPM"
             printf 'RESULT_PUBLISH_CONTAINER=%s\n' "$RESULT_PUBLISH_CONTAINER"
             printf 'TEST_REPORTS=%s\n' "$TEST_REPORTS"
           } > build/incoming/context.env
