@@ -8,6 +8,8 @@ Do not commit `data/`.
 
 Do not weaken the workflow contract test to make a one-off pass.
 
+A push to `master` or `main` runs the publish jobs. Any other branch stops before publish. `workflow_dispatch` can start one publish job.
+
 Packages and images leave out `.claude/`, `AGENTS.md`, and `docs/`.
 
 See [docs/pipeline-rules.md](docs/pipeline-rules.md), [BUGS.md](BUGS.md), [WAVES.md](WAVES.md), and [FEATURES.md](FEATURES.md).

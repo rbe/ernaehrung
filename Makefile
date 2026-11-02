@@ -61,6 +61,8 @@ help: ## Show this help
 	@echo "Descriptions that start with \"Match CI\" are the steps the GitHub workflow runs."
 	@echo "Podman is the only container engine, on a laptop and in CI."
 	@echo "make ci is a branch push through report. It does not publish."
+	@echo "A push to master or main runs the publish jobs. Any other branch stops before publish."
+	@echo "workflow_dispatch can start one publish job."
 	@echo "make run is detached and listens on https://127.0.0.1:$(PORT)."
 	@echo "The data file is ./$(DATA_FILE) (mounted into the container)."
 	@echo "The self-signed certificate is ./data/tls/cert.pem."
@@ -198,9 +200,17 @@ publish-npm: ## Match CI: npm publish (refuses unless NPM_PUBLISH=true)
 
 npm-publish: publish-npm
 
+# container-tags.mjs appends to GITHUB_OUTPUT when Actions sets it.
+# NODE_RUN forwards that host path into the image, where the runner file
+# is missing, so the script exits before it prints the tags. Mount the
+# file the same way resolve-ghcr-tags does.
 publish-container: ## Match CI: push the container image
 	@set -euo pipefail; \
-	out=$$($(NODE_RUN) node scripts/container-tags.mjs); \
+	extra=""; \
+	if [ -n "$${GITHUB_OUTPUT:-}" ]; then \
+	  extra="-v $${GITHUB_OUTPUT}:$${GITHUB_OUTPUT}"; \
+	fi; \
+	out=$$(podman run $(NODE_RUN_OPTS) $$extra $(NODE_IMAGE) node scripts/container-tags.mjs); \
 	tags=$$(printf '%s\n' "$$out" | sed -n 's/^tags=//p'); \
 	publish=$$(printf '%s\n' "$$out" | sed -n 's/^publish=//p'); \
 	if [ "$$publish" != "true" ]; then \
