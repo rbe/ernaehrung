@@ -25,7 +25,7 @@ podman run -d --name ernaehrung \
 
 Danach https://127.0.0.1:4174 öffnen. Das Server-Zertifikat ist self-signed. Der erste Start schreibt es nach `data/tls/cert.pem`, und der Browser fragt, ob er ihm vertrauen soll.
 
-### npm
+### Checkout
 
 Der Befehl heißt `ernaehrung`. Installation aus einem Checkout:
 
@@ -33,7 +33,7 @@ Der Befehl heißt `ernaehrung`. Installation aus einem Checkout:
 npm install -g .
 ```
 
-Die Pipeline veröffentlicht kein GitHub-Release. Das Paket liegt nicht im öffentlichen npm-Registry, solange die Repository-Variable `NPM_PUBLISH` nicht auf `true` steht. Der Job `publish-npm` veröffentlicht es dann auf `master` oder `main` und bei einem Tag `vX.Y.Z`, wenn das Secret `NPM_TOKEN` gesetzt ist. Ein manueller Lauf genau dieses Jobs veröffentlicht auch ohne die Variable.
+Die Pipeline veröffentlicht das Container-Image. Sie legt kein GitHub-Release an.
 
 ## Aus einem Checkout starten
 
@@ -78,46 +78,43 @@ Danach https://127.0.0.1:4174 öffnen. `make run` baut das Image und startet den
 make ci
 ```
 
-`make ci` führt lokal `setup`, `build`, `test`, `npm-package`, `docs` und `report` aus und veröffentlicht nichts. Die Abhängigkeiten stehen unter Pipeline. `make npm-package` packt die gebaute App aus dem Artefakt von `build`. `make docs` schreibt HTML nach `build/docs`.
+`make ci` führt lokal `setup`, `build`, `test`, `docs` und `report` aus und veröffentlicht nichts. Die Abhängigkeiten stehen unter Pipeline. `make docs` schreibt HTML nach `build/docs`.
 
 ## Pipeline
 
 Ein Workflow, `.github/workflows/ci.yml`. Jeder Job ruft das Makefile-Target mit demselben Namen auf. Dieselbe Beschreibung steht in `docs/pipeline.md`. Der Job `docs` rendert sie nach HTML.
 
-`setup` prüft bei einem Tag `v*`, ob er zur Version in `package.json` passt, installiert die Abhängigkeiten mit `npm ci` im Image Node 24 und führt `npm audit` aus. Meldungen von `npm audit` bleiben eine Warnung. Der Job gibt `node_modules` als Artefakt weiter. Bei einem Push laden `build` und `test` dieses Archiv. Ein manueller `build` oder `test` installiert die Abhängigkeiten im eigenen Lauf, wenn `node_modules` fehlt.
+Die Jobs, in dieser Reihenfolge: `setup`, dann `build`, `test` und `docs` nebeneinander, dann `publish-container`, dann `report`.
+
+`setup` prüft bei einem Tag `v*`, ob er zur Version in `package.json` passt, installiert die Abhängigkeiten mit `npm ci` im Image Node 24 und führt `npm audit` aus. Meldungen von `npm audit` bleiben eine Warnung. Der Job gibt `node_modules` als Artefakt weiter. `build` und `test` laden dieses Archiv, auf einem Push und wenn `workflow_dispatch` sie oder `publish-container` auswählt. `make build` auf dem Laptop installiert die Abhängigkeiten im eigenen Lauf, wenn `node_modules` fehlt.
 
 ```mermaid
 flowchart LR
   setup --> build
   setup --> test
-  docsJob[docs]
-  build --> npmPackage[npm-package]
-  test --> npmPackage
-  npmPackage --> publishNpm[publish-npm]
+  setup --> docsJob[docs]
   build --> publishContainer[publish-container]
   test --> publishContainer
   setup --> report
   build --> report
   test --> report
-  npmPackage --> report
   docsJob --> report
-  publishNpm --> report
   publishContainer --> report
 ```
 
-Die Linien sind die `needs`-Einträge. `build` und `test` laufen nebeneinander, sobald `setup` fertig ist. `build` baut das Image, prüft es mit Podman und prüft das Linux-Binary `build/ernaehrung` im Node-24-Image. `test` schreibt Coverage und Testergebnis nach `build/`. `docs` startet ohne Abhängigkeit und schreibt HTML aus `docs/` nach `build/docs`, neben den anderen Jobs. `npm-package` wartet auf `build` und `test`, lädt das Artefakt `build` und packt die gebaute App. `publish-npm` und `publish-container` starten nebeneinander, sobald der Job mit ihrer Datei fertig ist. Sie warten nicht auf `report`. `publish-npm` lädt den Tarball aus `npm-package`. Auf einem Push wartet `publish-container` auf `build` und `test` und lädt das Image-Archiv aus `build`, wenn dieser Job es abgelegt hat. Ein manueller `publish-container` startet `build`, aber nicht `test`.
+Die Linien sind die `needs`-Einträge. `build`, `test` und `docs` laufen nebeneinander, sobald `setup` fertig ist. `docs` braucht nur `setup`. `build` baut das Image, prüft es mit Podman und prüft das Linux-Binary `build/ernaehrung` im Node-24-Image. `test` schreibt Coverage und Testergebnis nach `build/`. `docs` schreibt HTML aus `docs/` nach `build/docs`. Diese HTML-Dateien sind nicht Teil des Images.
 
-`report` ist der letzte Job. Er läuft nach dem Publish und auch dann, wenn das Publish übersprungen wurde. Er sammelt Make- und Skript-Logs, Testergebnis, Coverage und das Publish-Ergebnis in das Artefakt `report`. Darin stehen die Image-Tags, ob gepusht oder übersprungen wurde, und der Grund. Fehlen Coverage und Testergebnis, steht das im Report, und der übrige Lauf wird trotzdem gesammelt. Hat `test` Dateien geschrieben und `report` kann sie nicht laden, schlägt `report` fehl, nachdem es aufgeschrieben hat, was da ist.
+`publish-container` wartet auf `build` und `test` und lädt das Image-Archiv aus `build`. Es baut das Image nicht erneut. Ein Push auf `master` oder `main` startet `publish-container`, nachdem `build` und `test` erfolgreich waren. Ein Tag `vX.Y.Z`, der zu `package.json` passt, veröffentlicht das Image ebenfalls. Jeder andere Branch überspringt `publish-container`. `workflow_dispatch` kann `publish-container` auswählen, und dieser Lauf veröffentlicht. Dabei laufen `setup`, `build` und `test` mit. Fehlt das Archiv, baut `make publish-container` das Image.
 
-Ein Push auf `master` oder `main` startet `publish-container`, nachdem `build` und `test` erfolgreich waren. Jeder andere Branch stoppt vor dem Veröffentlichen. Ein Tag `vX.Y.Z` veröffentlicht das Image ebenfalls. `workflow_dispatch` kann `publish-container` starten, und dieser Lauf veröffentlicht. Dabei läuft `build` mit. Ein manueller `publish-container` lädt das Image-Archiv, wenn `build` in diesem Lauf erfolgreich war. Fehlt das Archiv, baut `make publish-container` das Image. `report` läuft danach auch, wenn das Publish übersprungen wurde. CI startet bei einem Branch-Push, einem Tag `v*.*.*` und bei `workflow_dispatch`. Der Push auf den Branch ist der Lauf für einen Pull Request im selben Repository.
+`report` ist der letzte Job. Er läuft nach `publish-container` und auch dann, wenn `publish-container` übersprungen wurde oder fehlschlägt. Er sammelt Make- und Skript-Logs, Testergebnis, Coverage und das Publish-Ergebnis in das Artefakt `report`. Darin stehen die Image-Tags, ob gepusht, übersprungen oder fehlgeschlagen wurde, und der Grund. Fehlen Coverage und Testergebnis, steht das im Report, und der übrige Lauf wird trotzdem gesammelt. Hat `test` Dateien geschrieben und `report` kann sie nicht laden, schlägt `report` fehl, nachdem es aufgeschrieben hat, was da ist.
 
-`publish-npm` schreibt auf `master` oder `main` und bei einem Tag ins npm-Registry, wenn die Repository-Variable `NPM_PUBLISH` auf `true` steht und das Secret `NPM_TOKEN` gesetzt ist. Ein manueller Lauf von `publish-npm` setzt `NPM_PUBLISH` für diesen Lauf. Automatisches npm-Publish bleibt an `NPM_PUBLISH` gebunden. Das Image heißt `ghcr.io/rbe/ernaehrung`. Ein Tag, der zu `package.json` passt, veröffentlicht es als `X.Y.Z`, `X.Y`, `X` und `latest`. `master` oder `main` veröffentlicht das Image als `edge` und `sha-<commit>`. Ein manueller Lauf auf einem anderen Branch veröffentlicht `sha-<commit>` und `branch-<name>`. Die Pipeline legt kein GitHub-Release an und aktualisiert kein Release, auch nicht `edge`. `edge` ist nur ein Image-Tag.
+Das Image heißt `ghcr.io/rbe/ernaehrung`. Ein Tag, der zu `package.json` passt, veröffentlicht es als `X.Y.Z`, `X.Y`, `X` und `latest`. `master` oder `main` veröffentlicht `edge` und `sha-<commit>`. Ein manueller Lauf auf einem anderen Branch veröffentlicht `sha-<commit>` und `branch-<name>`. Die Pipeline legt kein GitHub-Release an. `edge` ist nur ein Image-Tag.
 
-Node 24 steht einmal als `NODE_VERSION` im Workflow. GHCR-Login und Rechte stehen in der Workflow-Datei.
+Node 24 steht einmal als `NODE_VERSION` im Workflow. GHCR-Login und das Recht `packages: write` stehen in der Workflow-Datei. CI startet bei einem Branch-Push, einem Tag `v*.*.*` und bei `workflow_dispatch`. Der Push auf den Branch ist der Lauf für einen Pull Request im selben Repository.
 
 ## Auslieferung
 
-Die App wird als Container-Image `ghcr.io/rbe/ernaehrung` (linux/amd64) ausgeliefert. `npm-package` packt die gebaute Oberfläche in den npm-Tarball. Ein Tag `vX.Y.Z`, der zu `package.json` passt, veröffentlicht das Image. Ein Push auf `master` oder `main` veröffentlicht das Image als `edge`. Es gibt kein GitHub-Release.
+Die App wird als Container-Image `ghcr.io/rbe/ernaehrung` (linux/amd64) ausgeliefert. Ein Tag `vX.Y.Z`, der zu `package.json` passt, veröffentlicht das Image. Ein Push auf `master` oder `main` veröffentlicht das Image als `edge`. Es gibt kein GitHub-Release.
 
 ## Das ursprüngliche Artefakt
 

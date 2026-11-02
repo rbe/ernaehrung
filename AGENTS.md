@@ -8,11 +8,13 @@ Do not commit `data/`.
 
 Do not weaken the workflow contract test to make a one-off pass.
 
-A push to `master` or `main` runs `publish-container`. Any other branch stops before publish. `workflow_dispatch` can start `publish-container`, and that run publishes. `publish-npm` runs only when `NPM_PUBLISH` is true.
+A push to `master` or `main` runs `publish-container`. Any other branch stops before publish. `workflow_dispatch` can start `publish-container`, and that run publishes.
+
+The jobs are `setup`, `build`, `test`, `docs`, `publish-container`, and `report`. `build`, `test`, and `docs` run beside each other after `setup`. `docs` needs only `setup`. `publish-container` needs `build` and `test`.
 
 The pipeline does not publish a GitHub release. Delivery is the container image.
 
-`report` is the last job. It still runs when publish is skipped.
+`report` is the last job. It still runs when `publish-container` is skipped or fails.
 
 Packages and images leave out `.claude/`, `AGENTS.md`, and `docs/`.
 

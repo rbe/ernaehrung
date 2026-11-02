@@ -10,9 +10,7 @@ const JOBS = [
   ['setup', 'RESULT_SETUP'],
   ['build', 'RESULT_BUILD'],
   ['test', 'RESULT_TEST'],
-  ['npm-package', 'RESULT_NPM_PACKAGE'],
   ['docs', 'RESULT_DOCS'],
-  ['publish-npm', 'RESULT_PUBLISH_NPM'],
   ['publish-container', 'RESULT_PUBLISH_CONTAINER'],
 ]
 
@@ -79,43 +77,12 @@ export function explainContainerPublish(ctx, record = {}) {
     reason = `workflow_dispatch selected ${ctx.INPUT_JOB || 'another job'}, not publish-container.`
   } else if (ctx.RESULT_BUILD && ctx.RESULT_BUILD !== 'success') {
     reason = `build result was ${ctx.RESULT_BUILD}.`
-  } else if (ctx.EVENT_NAME === 'push' && ctx.RESULT_TEST && ctx.RESULT_TEST !== 'success') {
+  } else if (ctx.RESULT_TEST && ctx.RESULT_TEST !== 'success') {
     reason = `test result was ${ctx.RESULT_TEST}.`
   } else {
     reason = `result was ${result || 'unknown'}.`
   }
   return { state: 'skipped', text: `Skipped. ${reason}` }
-}
-
-export function explainNpmPublish(ctx, record = {}) {
-  const result = ctx.RESULT_PUBLISH_NPM || ''
-  if (!ctx.EVENT_NAME && !result) {
-    return {
-      state: 'not-run',
-      text: 'publish-npm did not run. Automatic npm publish runs only when NPM_PUBLISH is true. make ci does not publish.',
-    }
-  }
-  if (result === 'success') {
-    return { state: 'pushed', text: `Published ${record.tarball || 'the tarball from npm-package'} to the npm registry.` }
-  }
-  if (result === 'failure') {
-    return { state: 'failure', text: `publish-npm failed. ${record.reason || 'See logs/publish-npm.log.'}` }
-  }
-  const reasons = []
-  const onRef = isPublishRef(refContext(ctx))
-  const manualNpm = ctx.EVENT_NAME === 'workflow_dispatch' && ctx.INPUT_JOB === 'publish-npm'
-  if (ctx.EVENT_NAME === 'push' && !onRef) reasons.push(`${ctx.REF_NAME || ctx.REF || 'This ref'} stops before publish.`)
-  if (ctx.EVENT_NAME === 'workflow_dispatch' && !manualNpm) {
-    reasons.push(`workflow_dispatch selected ${ctx.INPUT_JOB || 'another job'}, not publish-npm.`)
-  }
-  if (ctx.NPM_PUBLISH !== 'true' && !manualNpm) reasons.push('Automatic npm publish runs only when NPM_PUBLISH is true.')
-  if ((onRef && ctx.NPM_PUBLISH === 'true') || manualNpm) {
-    if (ctx.RESULT_NPM_PACKAGE && ctx.RESULT_NPM_PACKAGE !== 'success') {
-      reasons.push(`npm-package result was ${ctx.RESULT_NPM_PACKAGE}.`)
-    }
-  }
-  if (reasons.length === 0) reasons.push(`result was ${result || 'unknown'}.`)
-  return { state: 'skipped', text: `Skipped. ${reasons.join(' ')}` }
 }
 
 export function summarizeTests(json) {
@@ -294,7 +261,7 @@ function renderIndex(model) {
   const skipped = model.jobs.filter((job) => job.result === 'skipped').map((job) => job.name)
   lines.push(`Failed: ${failed.length ? failed.join(', ') : 'none'}.`)
   lines.push(`Skipped: ${skipped.length ? skipped.join(', ') : 'none'}.`, '')
-  lines.push('`report` is the last job. It still runs when publish is skipped.', '')
+  lines.push('`report` is the last job. It still runs when publish is skipped or fails.', '')
 
   lines.push('## Jobs', '', '| Job | Result |', '| --- | --- |')
   for (const job of model.jobs) lines.push(`| ${job.name} | ${job.result} |`)
@@ -346,7 +313,6 @@ function renderIndex(model) {
   if (model.build.revision) lines.push(`- Revision: ${model.build.revision}`)
   if (model.build.image_saved) lines.push(`- Image archive saved: ${model.build.image_saved}`)
   if (model.build.linux_binary) lines.push(`- Linux binary: ${model.build.linux_binary}`)
-  if (model.npmPackage.tarball) lines.push(`- npm tarball: ${model.npmPackage.tarball}`)
   if (model.setup.audit) lines.push(`- npm audit: ${model.setup.audit}`)
   if (model.tagCheck) lines.push(`- ${model.tagCheck}`)
   if (model.docsLine) lines.push(`- Docs: ${model.docsLine}`)
@@ -364,10 +330,6 @@ function renderIndex(model) {
     lines.push(`Tag resolution failed: ${model.imageDecisionError}`)
   }
   lines.push('`edge` on the default branch is a container tag, not a GitHub release.', '')
-
-  lines.push('## npm', '')
-  lines.push(model.npm.text)
-  lines.push(`Repository variable NPM_PUBLISH: ${model.npmPublish ? model.npmPublish : 'unset'}.`, '')
 
   lines.push('## GitHub release', '')
   lines.push('This pipeline does not create or update a GitHub release. Delivery is the container image. An existing release, including `edge`, is left as it is.', '')
@@ -444,9 +406,7 @@ export function collectReport(root, override = {}) {
   for (const [name, file] of status) records[name] = parseEnvFile(fs.readFileSync(file, 'utf8'))
   const build = records['build.txt'] || {}
   const setup = records['setup.txt'] || {}
-  const npmPackage = records['npm-package.txt'] || {}
   const containerRecord = records['container.txt'] || {}
-  const npmRecord = records['npm.txt'] || {}
   const pkg = readPackage(root)
   const version = pkg.version || build.version || 'unknown'
   const imageName = ctx.IMAGE_NAME || build.image || 'ghcr.io/rbe/ernaehrung'
@@ -496,8 +456,6 @@ export function collectReport(root, override = {}) {
     coverage,
     lostTestOutput,
     container: explainContainerPublish(ctx, containerRecord),
-    npm: explainNpmPublish(ctx, npmRecord),
-    npmPublish: ctx.NPM_PUBLISH || '',
     imageDecision: decision,
     imageDecisionError: error,
     imageName,
@@ -505,7 +463,6 @@ export function collectReport(root, override = {}) {
     containerNode,
     build,
     setup,
-    npmPackage,
     tagCheck,
     docsLine,
     logNames: [...logs.keys()].sort(),
@@ -526,7 +483,6 @@ export function collectReport(root, override = {}) {
     tests: model.tests,
     coverage: model.coverage,
     container: { ...model.container, record: containerRecord, resolved: decision },
-    npm: { ...model.npm, record: npmRecord, npmPublish: model.npmPublish },
     githubRelease: 'not published',
     lostTestOutput: model.lostTestOutput,
     build: model.build,

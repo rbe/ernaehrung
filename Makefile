@@ -8,7 +8,6 @@
 #
 # Host jobs run through Podman, so a laptop and CI run the same Linux
 # steps. Node 24 stays in the image.
-# publish-npm runs on the host because npm provenance uses the runner token.
 
 SHELL := /bin/bash
 
@@ -41,7 +40,7 @@ NODE_RUN_OPTS = --rm -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache -e npm_conf
 NODE_RUN = podman run $(NODE_RUN_OPTS) $(NODE_IMAGE)
 
 .DEFAULT_GOAL := help
-.PHONY: help image run stop ci host-checks setup check-tag npm-ci audit build test linux-binary smoke-linux-binary npm-package resolve-ghcr-tags ci-image smoke-image report docs publish-npm publish-container npm-tarball image-save image-load image-push npm-publish
+.PHONY: help image run stop ci host-checks setup check-tag npm-ci audit build test linux-binary smoke-linux-binary resolve-ghcr-tags ci-image smoke-image report docs publish-container image-save image-load image-push
 
 help: ## Show this help
 	@echo "Host requirements for build, run, and stop: Podman and make."
@@ -56,8 +55,7 @@ help: ## Show this help
 	@echo "make ci is a branch push through report. It does not publish."
 	@echo "A push to master or main runs publish-container. Any other branch stops before publish."
 	@echo "workflow_dispatch can start publish-container, and that run publishes."
-	@echo "publish-npm runs only when NPM_PUBLISH is true."
-	@echo "report is the last step. It still runs when publish is skipped."
+	@echo "report is the last step. It still runs when publish is skipped or fails."
 	@echo "The pipeline does not publish a GitHub release."
 	@echo "make run is detached and listens on https://127.0.0.1:$(PORT)."
 	@echo "The data file is ./$(DATA_FILE) (mounted into the container)."
@@ -93,7 +91,7 @@ stop: ## Stop and remove the detached container
 # Branch push. The workflow calls the jobs below and does not call this target.
 ci: host-checks ## Branch push through report; does not publish
 
-host-checks: setup build test npm-package docs report
+host-checks: setup build test docs report
 
 setup: ## Match CI: tag check, npm ci, and npm audit
 	@mkdir -p build/logs build/status build/trace
@@ -180,26 +178,6 @@ linux-binary: ## Match CI: build the Linux binary
 smoke-linux-binary: linux-binary ## Match CI: smoke the Linux binary
 	$(NODE_RUN) node scripts/smoke-binary.mjs build/$(NAME)
 
-# "build/ernaehrung-1.0.0.tgz" is a GitHub shorthand to npm, so install and publish use "./".
-# A leading ./ keeps the tarball a local file. The Node image then needs no git.
-# dist comes from the build job. Packing does not compile the app again.
-npm-package: ## Match CI: pack the npm tarball and smoke the packed CLI
-	@mkdir -p build/logs build/status build/trace
-	@set -o pipefail; { \
-	  set -euo pipefail; \
-	  test -f dist/index.html || { echo "npm-package packs dist from the build job. It does not rebuild it."; exit 1; }; \
-	  $(NODE_RUN) sh -eu -c 'mkdir -p build && rm -f build/$(NAME)-*.tgz && npm pack --ignore-scripts --pack-destination build'; \
-	  $(NODE_RUN) sh -eu -c 'tgz=$$(echo build/$(NAME)-*.tgz); test -f "$$tgz"; prefix=$$(mktemp -d); npm install -g "./$$tgz" --prefix "$$prefix"; "$$prefix/bin/$(NAME)" --help; node scripts/smoke-binary.mjs "$$prefix/bin/$(NAME)"'; \
-	  tgz=$$(echo build/$(NAME)-*.tgz); \
-	  printf '%s\n' "tarball=$$(basename "$$tgz")" > build/status/npm-package.txt; \
-	} 2>&1 | tee build/logs/npm-package.log; \
-	status=$$?; \
-	cp build/logs/npm-package.log build/trace/npm-package.log; \
-	if [ -f build/status/npm-package.txt ]; then cp build/status/npm-package.txt build/trace/npm-package.txt; fi; \
-	exit $$status
-
-npm-tarball: npm-package
-
 report: ## Match CI: collect logs, tests, coverage, and publish results
 	@mkdir -p build/logs build/report/logs build/trace
 	@set -o pipefail; $(NODE_RUN) node scripts/collect-report.mjs 2>&1 | tee build/logs/report.log; \
@@ -217,32 +195,6 @@ docs: ## Match CI: render docs/ to HTML outside the app package
 	status=$$?; \
 	cp build/logs/docs.log build/trace/docs.log; \
 	exit $$status
-
-publish-npm: ## Match CI: npm publish (refuses unless NPM_PUBLISH=true)
-	@mkdir -p build/logs build/publish build/trace
-	@set -o pipefail; { \
-	  set -euo pipefail; \
-	  if [ "$(NPM_PUBLISH)" != "true" ]; then \
-	    printf '%s\n' "outcome=skipped" "reason=NPM_PUBLISH is not true" > build/publish/npm.txt; \
-	    echo "publish-npm is the CI npm job. It does not run locally."; \
-	    exit 1; \
-	  fi; \
-	  shopt -s nullglob; \
-	  tarballs=(build/$(NAME)-*.tgz); \
-	  if [ "$${#tarballs[@]}" -ne 1 ]; then \
-	    printf '%s\n' "outcome=skipped" "reason=publish-npm publishes the tarball from npm-package. It does not pack again." > build/publish/npm.txt; \
-	    echo "publish-npm publishes the tarball from npm-package. It does not pack again."; \
-	    exit 1; \
-	  fi; \
-	  npm publish "./$${tarballs[0]}" --access public --provenance; \
-	  printf '%s\n' "outcome=pushed" "tarball=$$(basename "$${tarballs[0]}")" > build/publish/npm.txt; \
-	} 2>&1 | tee build/logs/publish-npm.log; \
-	status=$$?; \
-	cp build/logs/publish-npm.log build/trace/publish-npm.log; \
-	if [ -f build/publish/npm.txt ]; then cp build/publish/npm.txt build/trace/npm.txt; fi; \
-	exit $$status
-
-npm-publish: publish-npm
 
 # container-tags.mjs appends to GITHUB_OUTPUT when Actions sets it.
 # NODE_RUN forwards that host path into the image, where the runner file

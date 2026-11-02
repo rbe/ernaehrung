@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { collectReport, explainContainerPublish, explainNpmPublish, MISSING_QUALITY, LOST_TEST_OUTPUT } from './collect-report.mjs'
+import { collectReport, explainContainerPublish, MISSING_QUALITY, LOST_TEST_OUTPUT } from './collect-report.mjs'
 
 const roots = []
 const sha = '0123456789abcdef0123456789abcdef01234567'
@@ -48,17 +48,36 @@ describe('publish explanations', () => {
     expect(text).toContain('stops before publish')
   })
 
-  it('explains npm staying off unless NPM_PUBLISH is true', () => {
-    const text = explainNpmPublish({
-      EVENT_NAME: 'push',
-      REF: 'refs/heads/master',
-      REF_NAME: 'master',
+  it('explains a failed container publish', () => {
+    const text = explainContainerPublish(
+      {
+        EVENT_NAME: 'push',
+        REF: 'refs/heads/master',
+        REF_NAME: 'master',
+        DEFAULT_BRANCH: 'master',
+        RESULT_BUILD: 'success',
+        RESULT_TEST: 'success',
+        RESULT_PUBLISH_CONTAINER: 'failure',
+      },
+      { reason: 'podman push failed' },
+    ).text
+    expect(text).toContain('publish-container failed')
+    expect(text).toContain('podman push failed')
+  })
+
+  it('explains a manual publish skipped when test did not succeed', () => {
+    const text = explainContainerPublish({
+      EVENT_NAME: 'workflow_dispatch',
+      INPUT_JOB: 'publish-container',
+      REF: 'refs/heads/feature/pipeline',
+      REF_NAME: 'feature/pipeline',
       DEFAULT_BRANCH: 'master',
-      NPM_PUBLISH: '',
-      RESULT_NPM_PACKAGE: 'success',
-      RESULT_PUBLISH_NPM: 'skipped',
+      RESULT_BUILD: 'success',
+      RESULT_TEST: 'failure',
+      RESULT_PUBLISH_CONTAINER: 'skipped',
     }).text
-    expect(text).toContain('Automatic npm publish runs only when NPM_PUBLISH is true.')
+    expect(text).toContain('Skipped.')
+    expect(text).toContain('test result was failure')
   })
 })
 
@@ -74,15 +93,12 @@ describe('collectReport', () => {
         REF_NAME: 'feature/container-only',
         SHA: sha,
         DEFAULT_BRANCH: 'master',
-        NPM_PUBLISH: '',
         NODE_VERSION: '24',
         IMAGE_NAME: 'ghcr.io/rbe/ernaehrung',
         RESULT_SETUP: 'success',
         RESULT_BUILD: 'success',
         RESULT_TEST: 'success',
-        RESULT_NPM_PACKAGE: 'success',
         RESULT_DOCS: 'success',
-        RESULT_PUBLISH_NPM: 'skipped',
         RESULT_PUBLISH_CONTAINER: 'skipped',
         SERVER_URL: 'https://github.com',
         REPOSITORY: 'rbe/ernaehrung',
@@ -91,7 +107,6 @@ describe('collectReport', () => {
     )
     write(root, 'build/logs/build.log', 'smoke-linux-binary\nImage smoke passed\n')
     write(root, 'build/status/build.txt', 'node=24\nimage=ghcr.io/rbe/ernaehrung\nimage_saved=false\nlinux_binary=present\n')
-    write(root, 'build/status/npm-package.txt', 'tarball=ernaehrung-1.0.0.tgz\n')
     write(root, 'build/logs/docs.log', 'Rendered 2 docs page(s) to build/docs\n')
     write(
       root,
@@ -122,15 +137,15 @@ describe('collectReport', () => {
     const index = readFileSync(result.index, 'utf8')
     expect(result.exitCode).toBe(0)
     expect(index).toContain('Failed: none.')
-    expect(index).toContain('publish-npm')
     expect(index).toContain('publish-container')
+    expect(index).not.toContain('npm-package')
+    expect(index).not.toContain('publish-npm')
     expect(index).toContain('stops before publish')
-    expect(index).toContain('Automatic npm publish runs only when NPM_PUBLISH is true.')
+    expect(index).toContain('skipped or fails')
     expect(index).toContain('Tests: 3 passed, 1 failed, 0 pending, 4 total.')
     expect(index).toContain('api keeps entries')
     expect(index).toContain('expected 1 to be 2')
     expect(index).toContain('lines 80% (8/10)')
-    expect(index).toContain('ernaehrung-1.0.0.tgz')
     expect(index).toContain('Image archive saved: false')
     expect(index).toContain('Linux binary: present')
     expect(index).toContain('Rendered 2 docs page(s)')
@@ -144,10 +159,11 @@ describe('collectReport', () => {
     const summary = JSON.parse(readFileSync(path.join(root, 'build/report/summary.json'), 'utf8'))
     expect(summary.githubRelease).toBe('not published')
     expect(summary.container.state).toBe('skipped')
-    expect(summary.npm.state).toBe('skipped')
+    expect(summary.npm).toBeUndefined()
+    expect(summary.jobs.map((job) => job.name)).toEqual(['setup', 'build', 'test', 'docs', 'publish-container'])
   })
 
-  it('records pushed image tags and leaves npm gated on a default-branch push', () => {
+  it('records pushed image tags on a default-branch push', () => {
     const root = fixture()
     write(
       root,
@@ -158,15 +174,12 @@ describe('collectReport', () => {
         REF_NAME: 'master',
         SHA: sha,
         DEFAULT_BRANCH: 'master',
-        NPM_PUBLISH: '',
         NODE_VERSION: '24',
         IMAGE_NAME: 'ghcr.io/rbe/ernaehrung',
         RESULT_SETUP: 'success',
         RESULT_BUILD: 'success',
         RESULT_TEST: 'success',
-        RESULT_NPM_PACKAGE: 'success',
         RESULT_DOCS: 'success',
-        RESULT_PUBLISH_NPM: 'skipped',
         RESULT_PUBLISH_CONTAINER: 'success',
       }),
     )
@@ -181,17 +194,12 @@ describe('collectReport', () => {
     const index = readFileSync(result.index, 'utf8')
     expect(index).toContain('Pushed ghcr.io/rbe/ernaehrung:edge, ghcr.io/rbe/ernaehrung:sha-0123456789ab.')
     expect(index).toContain('container tag, not a GitHub release')
-    expect(index).toContain('Automatic npm publish runs only when NPM_PUBLISH is true.')
+    expect(index).not.toContain('publish-npm')
     expect(index).not.toContain('gh release')
   })
 
-  it('records an npm publish and a manual container publish', () => {
+  it('records a manual container publish', () => {
     const root = fixture()
-    write(
-      root,
-      'build/publish/npm.txt',
-      'outcome=pushed\ntarball=ernaehrung-1.0.0.tgz\n',
-    )
     write(
       root,
       'build/publish/container.txt',
@@ -204,14 +212,13 @@ describe('collectReport', () => {
       REF_NAME: 'feature/pipeline',
       SHA: sha,
       DEFAULT_BRANCH: 'master',
-      NPM_PUBLISH: '',
       RESULT_BUILD: 'success',
-      RESULT_PUBLISH_NPM: 'success',
+      RESULT_TEST: 'success',
       RESULT_PUBLISH_CONTAINER: 'success',
     })
     const index = readFileSync(result.index, 'utf8')
-    expect(index).toContain('Published ernaehrung-1.0.0.tgz')
     expect(index).toContain('Pushed ghcr.io/rbe/ernaehrung:sha-0123456789ab, ghcr.io/rbe/ernaehrung:branch-feature-pipeline.')
+    expect(index).not.toContain('publish-npm')
   })
 
   it('still writes a report when coverage and test output are missing', () => {
@@ -258,7 +265,6 @@ describe('collectReport', () => {
       RESULT_BUILD: 'failure',
       RESULT_TEST: 'skipped',
       RESULT_PUBLISH_CONTAINER: 'skipped',
-      RESULT_PUBLISH_NPM: 'skipped',
     })
     const index = readFileSync(result.index, 'utf8')
     expect(index).toContain('linux binary smoke failed')
