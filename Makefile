@@ -40,7 +40,7 @@ NODE_RUN_OPTS = --rm -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache -e npm_conf
 NODE_RUN = podman run $(NODE_RUN_OPTS) $(NODE_IMAGE)
 
 .DEFAULT_GOAL := help
-.PHONY: help image run stop ci host-checks setup check-tag npm-ci audit build test linux-binary smoke-linux-binary resolve-ghcr-tags ci-image smoke-image report docs publish-container image-save image-load image-push
+.PHONY: help image run stop ci host-checks setup check-tag npm-ci audit build test linux-binary smoke-linux-binary version-tags resolve-ghcr-tags ci-image smoke-image report docs publish-container prune-container-versions image-save image-load image-push
 
 help: ## Show this help
 	@echo "Host requirements for build, run, and stop: Podman and make."
@@ -57,6 +57,11 @@ help: ## Show this help
 	@echo "workflow_dispatch can start publish-container, and that run publishes."
 	@echo "report is the last step. It still runs when publish is skipped or fails."
 	@echo "The pipeline does not publish a GitHub release."
+	@echo "A published image is tagged <version>-<run> from the nearest v* tag, and latest moves to that image."
+	@echo "The run number is the GitHub run number. There is no edge tag, no sha tag, and no bare version tag."
+	@echo "If the commit has no reachable v* tag, publish fails instead of inventing a version."
+	@echo "prune-container-versions keeps that published version and one former package version."
+	@echo "If publish is skipped or fails, prune-container-versions does not delete package versions."
 	@echo "make run is detached and listens on https://127.0.0.1:$(PORT)."
 	@echo "The data file is ./$(DATA_FILE) (mounted into the container)."
 	@echo "The self-signed certificate is ./data/tls/cert.pem."
@@ -196,11 +201,24 @@ docs: ## Match CI: render docs/ to HTML outside the app package
 	cp build/logs/docs.log build/trace/docs.log; \
 	exit $$status
 
+version-tags: ## List reachable v* tags and their distance from HEAD
+	@set -euo pipefail; \
+	mkdir -p build/publish; \
+	git rev-parse --is-inside-work-tree >/dev/null; \
+	tmp=build/publish/version-tags.txt; \
+	: > "$$tmp"; \
+	tags=$$(git tag --merged HEAD --list 'v*'); \
+	while IFS= read -r tag; do \
+	  [ -n "$$tag" ] || continue; \
+	  dist=$$(git rev-list --count "$$tag..HEAD"); \
+	  printf '%s %s\n' "$$tag" "$$dist" >> "$$tmp"; \
+	done <<< "$$tags"
+
 # container-tags.mjs appends to GITHUB_OUTPUT when Actions sets it.
 # NODE_RUN forwards that host path into the image, where the runner file
 # is missing, so the script exits before it prints the tags. Mount the
 # file the same way resolve-ghcr-tags does.
-publish-container: ## Match CI: push the container image
+publish-container: version-tags ## Match CI: push the container image
 	@mkdir -p build/logs build/publish build/trace
 	@set -o pipefail; { \
 	  set -euo pipefail; \
@@ -208,7 +226,7 @@ publish-container: ## Match CI: push the container image
 	  if [ -n "$${GITHUB_OUTPUT:-}" ]; then \
 	    extra="-v $${GITHUB_OUTPUT}:$${GITHUB_OUTPUT}"; \
 	  fi; \
-	  out=$$(podman run $(NODE_RUN_OPTS) $$extra $(NODE_IMAGE) node scripts/container-tags.mjs); \
+	  out=$$(podman run $(NODE_RUN_OPTS) -e GITHUB_RUN_NUMBER -e VERSION_TAGS_FILE=/work/build/publish/version-tags.txt $$extra $(NODE_IMAGE) node scripts/container-tags.mjs); \
 	  printf '%s\n' "$$out" > build/publish/container.txt; \
 	  tags=$$(printf '%s\n' "$$out" | sed -n 's/^tags=//p'); \
 	  publish=$$(printf '%s\n' "$$out" | sed -n 's/^publish=//p'); \
@@ -232,13 +250,28 @@ publish-container: ## Match CI: push the container image
 	if [ -f build/publish/container.txt ]; then cp build/publish/container.txt build/trace/container.txt; fi; \
 	exit $$status
 
-resolve-ghcr-tags: ## Match CI: resolve GHCR tags from the git ref
+prune-container-versions: ## Match CI: keep the published package version and one former
+	@mkdir -p build/logs build/publish build/trace
+	@set -o pipefail; { \
+	  set -euo pipefail; \
+	  if [ -z "$${GHCR_TOKEN:-}" ] && [ -z "$${GITHUB_TOKEN:-}" ]; then \
+	    echo "prune-container-versions needs the GitHub token"; \
+	    exit 1; \
+	  fi; \
+	  podman run $(NODE_RUN_OPTS) -e GHCR_TOKEN -e GITHUB_TOKEN -e GITHUB_API_URL $(NODE_IMAGE) node scripts/prune-container-versions.mjs; \
+	} 2>&1 | tee build/logs/prune-container-versions.log; \
+	status=$$?; \
+	cp build/logs/prune-container-versions.log build/trace/prune-container-versions.log; \
+	if [ -f build/publish/prune.txt ]; then cp build/publish/prune.txt build/trace/prune.txt; fi; \
+	exit $$status
+
+resolve-ghcr-tags: version-tags ## Match CI: resolve GHCR tags from the git ref
 	@set -euo pipefail; \
 	extra=""; \
 	if [ -n "$${GITHUB_OUTPUT:-}" ]; then \
 	  extra="-v $${GITHUB_OUTPUT}:$${GITHUB_OUTPUT}"; \
 	fi; \
-	podman run $(NODE_RUN_OPTS) $$extra $(NODE_IMAGE) node scripts/container-tags.mjs
+	podman run $(NODE_RUN_OPTS) -e GITHUB_RUN_NUMBER -e VERSION_TAGS_FILE=/work/build/publish/version-tags.txt $$extra $(NODE_IMAGE) node scripts/container-tags.mjs
 
 ci-image: smoke-image ## Match CI: build the image once, then smoke it
 

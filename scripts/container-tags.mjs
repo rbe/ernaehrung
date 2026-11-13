@@ -2,7 +2,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const VERSION = /^(\d+)\.(\d+)\.(\d+)$/
+const SEMVER_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+const BUILD_NUMBER = /^[1-9]\d*$/
 
 export function containerfileNodeVersion(source) {
   const match = source.match(/^ARG NODE_VERSION=(\d+)\s*$/m)
@@ -10,76 +11,104 @@ export function containerfileNodeVersion(source) {
   return match[1]
 }
 
-function branchTag(refName) {
-  const cleaned = String(refName || 'manual')
-    .replace(/[^A-Za-z0-9_.-]+/g, '-')
-    .replace(/^[.-]+|[.-]+$/g, '')
-    .slice(0, 40)
-  return cleaned || 'manual'
+export function semverFromTag(name) {
+  const match = SEMVER_TAG.exec(String(name || '').trim())
+  if (!match) return ''
+  return `${match[1]}.${match[2]}.${match[3]}`
 }
 
-function isEdgeBranch(ref, defaultBranch) {
-  if (!ref.startsWith('refs/heads/')) return false
-  const name = ref.slice('refs/heads/'.length)
+export function parseVersionTagList(text) {
+  const tags = []
+  for (const line of String(text || '').split('\n')) {
+    const match = /^(\S+)\s+(\d+)$/.exec(line.trim())
+    if (!match) continue
+    const version = semverFromTag(match[1])
+    if (!version) continue
+    tags.push({ name: match[1], version, distance: Number(match[2]) })
+  }
+  return tags
+}
+
+function compareSemver(left, right) {
+  const a = left.split('.').map(Number)
+  const b = right.split('.').map(Number)
+  for (let i = 0; i < 3; i += 1) {
+    if (a[i] !== b[i]) return a[i] - b[i]
+  }
+  return 0
+}
+
+export function selectNearestVersionTag(tags, { prefer = '' } = {}) {
+  const valid = (tags || []).filter(
+    (tag) => tag && semverFromTag(tag.name) && Number.isInteger(tag.distance) && tag.distance >= 0,
+  )
+  if (valid.length === 0) return null
+  const nearest = Math.min(...valid.map((tag) => tag.distance))
+  const tied = valid.filter((tag) => tag.distance === nearest)
+  const preferred = String(prefer || '').trim()
+  const match = tied.find((tag) => tag.name === preferred || tag.version === preferred)
+  if (match) return match
+  tied.sort((a, b) => compareSemver(b.version, a.version) || a.name.localeCompare(b.name))
+  return tied[0]
+}
+
+function isDefaultBranch(ref, defaultBranch) {
+  if (!String(ref || '').startsWith('refs/heads/')) return false
+  const name = String(ref).slice('refs/heads/'.length)
   if (defaultBranch) return name === defaultBranch
   return name === 'master' || name === 'main'
 }
 
-export function resolveImageTags({ imageName, ref, refName, sha, version, manual = false, defaultBranch = '' }) {
+function shouldPublish({ ref, manual, defaultBranch }) {
+  if (String(ref || '').startsWith('refs/tags/v')) return true
+  if (isDefaultBranch(ref, defaultBranch)) return true
+  return Boolean(manual)
+}
+
+export function resolveImageTags({
+  imageName,
+  ref = '',
+  manual = false,
+  defaultBranch = '',
+  versionTag = '',
+  build = '',
+} = {}) {
   if (!imageName || !imageName.includes('/')) throw new Error('Missing image name')
-  const parsed = VERSION.exec(version)
-  if (!parsed) throw new Error(`Invalid package.json version: ${version}`)
-  const [, major, minor] = parsed
   const image = imageName.toLowerCase()
-  const base = { version, image }
-
-  let result
-  if (ref.startsWith('refs/tags/v')) {
-    const tag = refName.startsWith('v') ? refName.slice(1) : refName
-    if (tag !== version) throw new Error(`Tag v${tag} does not match package.json version ${version}`)
-    result = {
-      ...base,
-      publish: true,
-      tags: [`${image}:${version}`, `${image}:${major}.${minor}`, `${image}:${major}`, `${image}:latest`],
-    }
-  } else if (isEdgeBranch(ref, defaultBranch)) {
-    // Image tags for the default branch. `edge` is not a GitHub release.
-    if (!sha || sha.length < 12) throw new Error('Missing commit SHA')
-    result = {
-      ...base,
-      publish: true,
-      tags: [`${image}:edge`, `${image}:sha-${sha.slice(0, 12)}`],
-    }
-  } else {
-    result = { ...base, publish: false, tags: [] }
+  if (!shouldPublish({ ref, manual, defaultBranch })) {
+    return { version: '', gitTag: '', build: '', publish: false, image, tags: [] }
   }
-
-  // A manual publish of any other ref pushes a commit tag and a branch tag.
-  if (manual && !result.publish) {
-    if (!sha || sha.length < 12) throw new Error('Missing commit SHA')
-    result = {
-      ...base,
-      publish: true,
-      tags: [`${image}:sha-${sha.slice(0, 12)}`, `${image}:branch-${branchTag(refName)}`],
-    }
+  const gitTag = semverFromTag(versionTag) ? String(versionTag).trim() : ''
+  if (!gitTag) throw new Error('no v* tag; refusing to invent a version')
+  const releaseBuild = BUILD_NUMBER.test(String(build ?? '').trim()) ? String(build).trim() : ''
+  if (!releaseBuild) throw new Error('Missing GitHub run number')
+  const version = `${semverFromTag(gitTag)}-${releaseBuild}`
+  return {
+    version,
+    gitTag,
+    build: releaseBuild,
+    publish: true,
+    image,
+    tags: [`${image}:${version}`, `${image}:latest`],
   }
-
-  return result
 }
 
 export function formatGithubOutput(result) {
-  return [
+  const lines = [
     `version=${result.version}`,
     `publish=${result.publish ? 'true' : 'false'}`,
     `image=${result.image}`,
     `tags=${result.tags.join(',')}`,
-    '',
-  ].join('\n')
+  ]
+  if (result.gitTag) lines.push(`git_tag=${result.gitTag}`)
+  if (result.build) lines.push(`build=${result.build}`)
+  return `${lines.join('\n')}\n`
 }
 
-function readVersion() {
-  const file = fileURLToPath(new URL('../package.json', import.meta.url))
-  return JSON.parse(fs.readFileSync(file, 'utf8')).version
+function readListedTags() {
+  const file = process.env.VERSION_TAGS_FILE
+  if (!file) return []
+  return parseVersionTagList(fs.readFileSync(file, 'utf8'))
 }
 
 function assertNodeVersion(expected) {
@@ -96,14 +125,14 @@ if (isMain) {
   try {
     assertNodeVersion(process.env.NODE_VERSION)
     const imageName = process.env.IMAGE_NAME || (process.env.GITHUB_REPOSITORY ? `ghcr.io/${process.env.GITHUB_REPOSITORY}` : '')
+    const selected = selectNearestVersionTag(readListedTags(), { prefer: process.env.GITHUB_REF_NAME || '' })
     const result = resolveImageTags({
       imageName,
       ref: process.env.GITHUB_REF || '',
-      refName: process.env.GITHUB_REF_NAME || '',
-      sha: process.env.GITHUB_SHA || '',
-      version: readVersion(),
       manual: process.env.MANUAL_PUBLISH === 'true',
       defaultBranch: process.env.DEFAULT_BRANCH || '',
+      versionTag: selected?.name || '',
+      build: process.env.GITHUB_RUN_NUMBER || '',
     })
     const output = formatGithubOutput(result)
     if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, output)

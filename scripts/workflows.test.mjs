@@ -80,7 +80,10 @@ describe('workflow', () => {
   it('runs the jobs in order and each job calls make with its own name', () => {
     expect(Object.keys(pipeline)).toEqual(jobNames)
     const makes = [...source.matchAll(/^\s*run: make (\S+)\s*$/gm)].map((match) => match[1])
-    expect(makes).toEqual(jobNames)
+    expect(makes).toEqual([...jobNames.slice(0, -1), 'prune-container-versions', 'report'])
+    for (const name of jobNames) {
+      expect(pipeline[name], name).toMatch(new RegExp(`^\\s*run: make ${name}\\s*$`, 'm'))
+    }
     expect(source).not.toMatch(/make host-checks|make ci\b|make npm-tarball|make npm-publish|make macos-binary|make ci-image|make release-assets/)
     expect(source).not.toContain('npm-package')
     expect(source).not.toContain('publish-npm')
@@ -231,6 +234,29 @@ describe('workflow', () => {
       expect(pipeline[name], name).toContain('runs-on: ubuntu-26.04')
     }
   })
+
+  it('prunes older package versions after a successful push and not otherwise', () => {
+    expect(Object.keys(pipeline)).toEqual(jobNames)
+    const publish = pipeline['publish-container']
+    const pushAt = publish.indexOf('run: make publish-container')
+    const pruneAt = publish.indexOf('run: make prune-container-versions')
+    expect(pushAt).toBeGreaterThan(-1)
+    expect(pruneAt).toBeGreaterThan(pushAt)
+    const pruneStep = publish.split('name: Delete older package versions')[1].split('name: Keep the GHCR login log')[0]
+    expect(pruneStep).toContain('run: make prune-container-versions')
+    expect(pruneStep).toContain('GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}')
+    expect(pruneStep).not.toContain('if:')
+    expect(publish).toContain('github.run_number')
+    expect(publish).toContain('fetch-depth: 0')
+    expect(publish).toContain('fetch-tags: true')
+    expect(publish).not.toContain('github.run_id')
+    expect(publish).toContain("startsWith(github.ref, 'refs/tags/v')")
+    for (const name of jobNames) {
+      if (name === 'publish-container') continue
+      expect(pipeline[name], name).not.toContain('prune-container-versions')
+      expect(pipeline[name], name).not.toContain('fetch-depth:')
+    }
+  })
 })
 
 function makefile() {
@@ -266,6 +292,11 @@ describe('Makefile CI targets', () => {
     expect(targetChunk(source, 'help')).toContain('workflow_dispatch can start publish-container, and that run publishes.')
     expect(targetChunk(source, 'help')).toContain('report is the last step. It still runs when publish is skipped or fails.')
     expect(targetChunk(source, 'help')).toContain('The pipeline does not publish a GitHub release.')
+    expect(targetChunk(source, 'help')).toContain('A published image is tagged <version>-<run> from the nearest v* tag, and latest moves to that image.')
+    expect(targetChunk(source, 'help')).toContain('The run number is the GitHub run number. There is no edge tag, no sha tag, and no bare version tag.')
+    expect(targetChunk(source, 'help')).toContain('If the commit has no reachable v* tag, publish fails instead of inventing a version.')
+    expect(targetChunk(source, 'help')).toContain('prune-container-versions keeps that published version and one former package version.')
+    expect(targetChunk(source, 'help')).toContain('If publish is skipped or fails, prune-container-versions does not delete package versions.')
   })
 
   it('keeps the product block and uses it', () => {
@@ -339,6 +370,13 @@ describe('Makefile CI targets', () => {
     expect(targetChunk(source, 'resolve-ghcr-tags')).toContain('-v $${GITHUB_OUTPUT}:$${GITHUB_OUTPUT}')
     expect(targetChunk(source, 'publish-container')).toContain('$(MAKE) image-push')
     expect(targetChunk(source, 'publish-container')).toContain('$(MAKE) ci-image')
+    expect(targetChunk(source, 'publish-container').split('\n')[0]).toContain('version-tags')
+    expect(targetChunk(source, 'resolve-ghcr-tags').split('\n')[0]).toContain('version-tags')
+    expect(targetChunk(source, 'version-tags')).toContain("git tag --merged HEAD --list 'v*'")
+    expect(targetChunk(source, 'publish-container')).toContain('GITHUB_RUN_NUMBER')
+    expect(targetChunk(source, 'publish-container')).toContain('VERSION_TAGS_FILE=/work/build/publish/version-tags.txt')
+    expect(targetChunk(source, 'publish-container')).not.toContain('edge')
+    expect(targetChunk(source, 'publish-container')).not.toContain('sha-')
   })
 
   it('publishes the container and does not publish a GitHub release', () => {
@@ -355,5 +393,10 @@ describe('Makefile CI targets', () => {
     const container = targetChunk(source, 'publish-container')
     expect(container).toContain('build/publish/container.txt')
     expect(container).toContain('outcome=pushed')
+    const prune = targetChunk(source, 'prune-container-versions')
+    expect(prune).toContain('scripts/prune-container-versions.mjs')
+    expect(prune).toContain('prune-container-versions needs the GitHub token')
+    expect(prune).toContain('GHCR_TOKEN')
+    expect(source).not.toContain('edge:')
   })
 })
