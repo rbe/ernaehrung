@@ -18,8 +18,6 @@ The pipeline does not publish a GitHub release. Delivery is the container image.
 
 Packages and images leave out `.claude/`, `AGENTS.md`, and `docs/`.
 
-See [docs/pipeline-rules.md](docs/pipeline-rules.md), [BUGS.md](BUGS.md), [WAVES.md](WAVES.md), and [FEATURES.md](FEATURES.md).
-
 ## Product
 
 | | |
@@ -34,3 +32,10 @@ See [docs/pipeline-rules.md](docs/pipeline-rules.md), [BUGS.md](BUGS.md), [WAVES
 | Image | `ghcr.io/rbe/ernaehrung` |
 
 `NAME` in the Makefile is the npm package name and the GitHub repository name.
+
+## Notes
+
+- [Waves](docs/WAVES.md)
+- [Features](docs/FEATURES.md)
+- [Bugs](docs/BUGS.md)
+- [Pipeline rules](docs/pipeline-rules.md)
