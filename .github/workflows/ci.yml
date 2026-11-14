@@ -1,45 +1,31 @@
-# One workflow. Jobs, in order: setup, then build, test, and docs beside
-# each other after setup, then publish-container after build and test,
-# then report.
-# A push to master or main runs publish-container after build and test.
-# A v* tag publishes the image too, with the same <version>-<run> tag.
-# Any other branch skips publish.
-# workflow_dispatch can start publish-container, and that run publishes.
-# Choosing publish-container also runs setup, build, and test.
-# After a successful push, publish-container deletes older package versions.
-# It keeps the published version and one former. A skipped or failed publish deletes nothing.
-# report is the last job. It still runs when publish is skipped or fails.
-# This workflow does not publish an npm package or a GitHub release.
-# The client package is published by publish-client.yml, not by this pipeline.
-# docs renders docs/ to HTML. That output is not part of the image.
-# Jobs call the Makefile target with the same name and pass artifacts forward.
-# A job starts once its own inputs exist, beside the others.
+# One pipeline. Delivery is the container image.
+# Jobs: setup, then build, test, and docs beside each other, then
+# publish-container (needs build and test), then report.
+# publish-container runs on a push to the default branch and when
+# workflow_dispatch selects it. A tag push does not start a run; after
+# tagging vX.Y.Z, dispatch publish-container. Any other branch skips it.
+# The push tags <X.Y.Z>-<run> and latest, then keeps that package version
+# and one former. A skipped or failed publish deletes nothing.
+# report is last and still runs when an earlier job fails or is skipped.
+# Every step is checkout, artifact transfer, or make. Registry login is make login.
+# The TypeScript client uses publish-client.yml, which is not this pipeline.
 
 name: CI
 
 on:
   push:
-    branches:
-      - '**'
-    tags:
-      - 'v*.*.*'
+    branches: ['**']
   workflow_dispatch:
     inputs:
       job:
-        description: Job to run
+        description: Job to run (with the jobs it needs, then report)
         required: true
         type: choice
-        options:
-          - setup
-          - build
-          - test
-          - docs
-          - publish-container
-          - report
+        options: [setup, build, test, docs, publish-container, report]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' && github.ref_type == 'branch' }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
 
 permissions:
   contents: read
@@ -47,213 +33,115 @@ permissions:
 env:
   IMAGE_NAME: ghcr.io/rbe/ernaehrung
   NODE_VERSION: "24"
-  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 
 jobs:
   setup:
-    if: >-
-      github.event_name == 'push' ||
-      (
-        github.event_name == 'workflow_dispatch' &&
-        (
-          inputs.job == 'setup' ||
-          inputs.job == 'build' ||
-          inputs.job == 'test' ||
-          inputs.job == 'docs' ||
-          inputs.job == 'publish-container'
-        )
-      )
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      actions: write
     steps:
       - uses: actions/checkout@v7
-      - name: Install dependencies
-        run: make setup
-      - name: Pack dependencies
-        run: |
-          chmod -R a+rX node_modules
-          tar -cf node-modules.tar node_modules
+      - name: Free artifact storage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make cleanup-actions-artifacts
+      - run: make setup
       - uses: actions/upload-artifact@v7
         with:
-          name: node-modules
-          path: node-modules.tar
-          retention-days: 1
+          name: deps
+          path: build/deps/node_modules.tar
           if-no-files-found: error
-      - name: Upload the setup trace
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: trace-setup
-          path: build/trace
           retention-days: 1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-setup
+          path: |
+            build/logs
+            build/summaries
           if-no-files-found: ignore
+          retention-days: 1
 
   build:
     needs: setup
-    if: >-
-      always() && !cancelled() &&
-      needs.setup.result == 'success' &&
-      (
-        github.event_name == 'push' ||
-        (
-          github.event_name == 'workflow_dispatch' &&
-          (
-            inputs.job == 'build' ||
-            inputs.job == 'publish-container'
-          )
-        )
-      )
+    if: github.event_name == 'push' || contains(fromJSON('["build","publish-container","report"]'), inputs.job)
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: node-modules
-          path: node-modules-archive
-      - name: Restore dependencies
-        run: |
-          archive=$(find node-modules-archive -name 'node-modules.tar' -print -quit)
-          test -n "$archive"
-          tar -xf "$archive"
-      - name: Build the binary and the image
-        env:
-          SAVE_IMAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.job == 'publish-container' && 'true' || 'false' }}
-        run: make build
-      - name: Pack the build
-        run: |
-          set -euo pipefail
-          test -f dist/index.html
-          tar -cf build.tar dist
-          shopt -s nullglob
-          images=(build/*-image.tar)
-          if [ "${#images[@]}" -gt 0 ]; then
-            tar -rf build.tar "${images[@]}"
-          fi
+          name: deps
+          path: build/deps
+      - run: make build
       - uses: actions/upload-artifact@v7
         with:
-          name: build
-          path: build.tar
-          retention-days: 1
+          name: image
+          path: build/image
           if-no-files-found: error
-      - name: Upload the build trace
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: trace-build
-          path: build/trace
+          compression-level: 0
           retention-days: 1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-build
+          path: |
+            build/logs
+            build/summaries
           if-no-files-found: ignore
+          retention-days: 1
 
   test:
     needs: setup
-    if: >-
-      always() && !cancelled() &&
-      needs.setup.result == 'success' &&
-      (
-        github.event_name == 'push' ||
-        (
-          github.event_name == 'workflow_dispatch' &&
-          (
-            inputs.job == 'test' ||
-            inputs.job == 'publish-container'
-          )
-        )
-      )
+    if: github.event_name == 'push' || contains(fromJSON('["test","publish-container","report"]'), inputs.job)
     runs-on: ubuntu-26.04
-    outputs:
-      reports: ${{ steps.reports.outputs.reports }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: node-modules
-          path: node-modules-archive
-      - name: Restore dependencies
-        run: |
-          archive=$(find node-modules-archive -name 'node-modules.tar' -print -quit)
-          test -n "$archive"
-          tar -xf "$archive"
-      - name: Run tests
-        run: make test
-      - name: Pack coverage and test output
-        id: reports
-        run: |
-          files=()
-          if [ -f build/test-results.json ]; then files+=(test-results.json); fi
-          if [ -d build/coverage ]; then files+=(coverage); fi
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "reports=false" >> "$GITHUB_OUTPUT"
-          else
-            tar -cf test-output.tar -C build "${files[@]}"
-            echo "reports=true" >> "$GITHUB_OUTPUT"
-          fi
+          name: deps
+          path: build/deps
+      - run: make test
       - uses: actions/upload-artifact@v7
-        if: steps.reports.outputs.reports == 'true'
-        with:
-          name: test-output
-          path: test-output.tar
-          if-no-files-found: error
-      - name: Upload the test trace
         if: always()
-        uses: actions/upload-artifact@v7
         with:
-          name: trace-test
-          path: build/trace
-          retention-days: 1
+          name: report-test
+          path: |
+            build/logs
+            build/summaries
+            build/test-results
+            build/coverage
           if-no-files-found: ignore
+          retention-days: 1
 
   docs:
     needs: setup
-    if: >-
-      always() && !cancelled() &&
-      needs.setup.result == 'success' &&
-      (
-        github.event_name == 'push' ||
-        (github.event_name == 'workflow_dispatch' && inputs.job == 'docs')
-      )
+    if: github.event_name == 'push' || contains(fromJSON('["docs","report"]'), inputs.job)
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - name: Render the docs
-        run: make docs
+      - run: make docs
       - uses: actions/upload-artifact@v7
         with:
           name: docs
           path: build/docs
-          retention-days: 1
-          if-no-files-found: error
-      - name: Upload the docs trace
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: trace-docs
-          path: build/trace
-          retention-days: 1
           if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-docs
+          path: |
+            build/logs
+            build/summaries
+          if-no-files-found: ignore
+          retention-days: 1
 
   publish-container:
     needs: [build, test]
-    # A push to the default branch or a v* tag publishes only after build and test succeed.
-    # The image tag is <version>-<run> from the nearest v* tag, plus latest.
-    # A v* tag push uses that same tag. It does not publish the bare version.
-    # workflow_dispatch of this job does the same, on the chosen branch.
-    # report is not a need. It runs after this job, including when this job is skipped or fails.
     if: >-
-      always() && !cancelled() &&
-      needs.build.result == 'success' &&
-      needs.test.result == 'success' &&
-      (
-        (
-          github.event_name == 'workflow_dispatch' &&
-          inputs.job == 'publish-container'
-        ) ||
-        (
-          github.event_name == 'push' &&
-          (
-            github.ref == format('refs/heads/{0}', github.event.repository.default_branch) ||
-            startsWith(github.ref, 'refs/tags/v')
-          )
-        )
-      )
+      (github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) ||
+      inputs.job == 'publish-container'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -264,135 +152,53 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - uses: actions/download-artifact@v8
-        if: needs.build.result == 'success'
         with:
-          name: build
-          path: build-archive
-      - name: Place the image archive
-        if: needs.build.result == 'success'
-        run: |
-          archive=$(find build-archive -name 'build.tar' -print -quit)
-          test -n "$archive"
-          tar -xf "$archive"
-          image=$(echo build/*-image.tar)
-          test -f "$image"
+          name: image
+          path: build/image
       - name: Log in to GHCR
         env:
           REGISTRY_USER: ${{ github.actor }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir -p build/logs
-          set -o pipefail
-          {
-            registry="${IMAGE_NAME%%/*}"
-            printf '%s\n' "$GHCR_TOKEN" | podman login "$registry" --username "$REGISTRY_USER" --password-stdin
-          } 2>&1 | tee build/logs/ghcr-login.log
-      - name: Push the image
-        run: make publish-container
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: make login
+      - run: make publish-container
         env:
-          MANUAL_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
-      - name: Delete older package versions
-        run: make prune-container-versions
+      - run: make cleanup-container-versions
         env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Keep the GHCR login log
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
         if: always()
-        run: |
-          mkdir -p build/trace
-          if [ -f build/logs/ghcr-login.log ]; then
-            cp build/logs/ghcr-login.log build/trace/ghcr-login.log
-          fi
-      - name: Upload the publish-container trace
-        if: always()
-        uses: actions/upload-artifact@v7
         with:
-          name: trace-publish-container
-          path: build/trace
-          retention-days: 1
+          name: report-publish-container
+          path: |
+            build/logs
+            build/summaries
           if-no-files-found: ignore
+          retention-days: 1
 
   report:
     needs: [setup, build, test, docs, publish-container]
-    if: >-
-      always() && !cancelled() &&
-      (
-        github.event_name == 'push' ||
-        github.event_name == 'workflow_dispatch'
-      )
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - name: Download job traces
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
-          pattern: trace-*
-          path: build/incoming/traces
-      - name: Download test output
-        id: tests
-        continue-on-error: true
-        uses: actions/download-artifact@v8
-        with:
-          name: test-output
-          path: build/incoming/test-output
-      - name: Restore test output
-        if: steps.tests.outcome == 'success'
-        run: |
-          archive=$(find build/incoming/test-output -name 'test-output.tar' -print -quit)
-          if [ -n "$archive" ]; then
-            mkdir -p build
-            tar -xf "$archive" -C build
-          fi
-      - name: Write the run context
+          pattern: report-*
+          path: build/inputs
+      - run: make report
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          REF_NAME: ${{ github.ref_name }}
-          SHA: ${{ github.sha }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          INPUT_JOB: ${{ inputs.job }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_ATTEMPT: ${{ github.run_attempt }}
-          SERVER_URL: ${{ github.server_url }}
-          WORKFLOW: ${{ github.workflow }}
-          RESULT_SETUP: ${{ needs.setup.result }}
-          RESULT_BUILD: ${{ needs.build.result }}
-          RESULT_TEST: ${{ needs.test.result }}
-          RESULT_DOCS: ${{ needs.docs.result }}
-          RESULT_PUBLISH_CONTAINER: ${{ needs.publish-container.result }}
-          TEST_REPORTS: ${{ needs.test.outputs.reports }}
-        run: |
-          mkdir -p build/incoming
-          {
-            printf 'EVENT_NAME=%s\n' "$EVENT_NAME"
-            printf 'REF=%s\n' "$REF"
-            printf 'REF_NAME=%s\n' "$REF_NAME"
-            printf 'SHA=%s\n' "$SHA"
-            printf 'DEFAULT_BRANCH=%s\n' "$DEFAULT_BRANCH"
-            printf 'INPUT_JOB=%s\n' "$INPUT_JOB"
-            printf 'IMAGE_NAME=%s\n' "$IMAGE_NAME"
-            printf 'NODE_VERSION=%s\n' "$NODE_VERSION"
-            printf 'REPOSITORY=%s\n' "$REPOSITORY"
-            printf 'RUN_ID=%s\n' "$RUN_ID"
-            printf 'RUN_ATTEMPT=%s\n' "$RUN_ATTEMPT"
-            printf 'SERVER_URL=%s\n' "$SERVER_URL"
-            printf 'WORKFLOW=%s\n' "$WORKFLOW"
-            printf 'RESULT_SETUP=%s\n' "$RESULT_SETUP"
-            printf 'RESULT_BUILD=%s\n' "$RESULT_BUILD"
-            printf 'RESULT_TEST=%s\n' "$RESULT_TEST"
-            printf 'RESULT_DOCS=%s\n' "$RESULT_DOCS"
-            printf 'RESULT_PUBLISH_CONTAINER=%s\n' "$RESULT_PUBLISH_CONTAINER"
-            printf 'TEST_REPORTS=%s\n' "$TEST_REPORTS"
-          } > build/incoming/context.env
-      - name: Collect the report
-        run: make report
-      - name: Upload the report
+          DISPATCH_JOB: ${{ inputs.job }}
+          JOB_RESULT_SETUP: ${{ needs.setup.result }}
+          JOB_RESULT_BUILD: ${{ needs.build.result }}
+          JOB_RESULT_TEST: ${{ needs.test.result }}
+          JOB_RESULT_DOCS: ${{ needs.docs.result }}
+          JOB_RESULT_PUBLISH_CONTAINER: ${{ needs.publish-container.result }}
+      - uses: actions/upload-artifact@v7
         if: always()
-        uses: actions/upload-artifact@v7
         with:
           name: report
           path: build/report
-          retention-days: 14
           if-no-files-found: error
+          retention-days: 14

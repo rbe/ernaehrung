@@ -1,45 +1,42 @@
 # Pipeline rules
 
-Locked 30 Oct 2026. This file is the workflow contract for `ernaehrung`.
+The shared part is the same in every repository. Change it everywhere or nowhere. This repository's facts go under "This repository" and "Divergences".
 
-## One workflow
+## Shared rules
 
-The app pipeline is one GitHub workflow file, `.github/workflows/ci.yml`. Jobs, in order, using these names:
+The Makefile is the interface. A laptop and CI run the same targets, and a target does the same thing in both places. The workflow calls `make` and moves artifacts. It holds no other logic. Podman is the only container engine. The toolchain runs in a pinned image, so the host needs make, Podman, git, and gh.
 
-- `setup`
-- `build` and `test` beside each other, both after `setup`
-- `docs` beside `build` and `test`, needing only `setup`
-- `publish-container` after `build` and `test`
-- `report` last, after `publish-container`, including when `publish-container` is skipped or fails
+`sdlc.mk` at the repository root is the shared makefile. It is byte-identical to the canonical copy. The project Makefile sets `IMAGE`, `PACKAGE`, and `KEEP_VERSIONS`, includes `sdlc.mk`, and defines the project targets.
 
-Delivery is the container image `ghcr.io/rbe/ernaehrung`. The workflow does not publish a GitHub release.
+There is one workflow, `.github/workflows/ci.yml`. Jobs, in order: `setup`, then `build`, `test`, and `docs` beside each other, then `publish-container` (needs `build` and `test`), then `report`. A repository that ships a release asset adds `publish-github`, which also needs `build` and `test`. Each job runs the make target with its name.
 
-A job calls the Makefile target with the same name. Do not call `host-checks` from the workflow. Split that into the separate targets the jobs run.
+`publish-*` runs on a push to the default branch and when `workflow_dispatch` selects it. A tag push does not start a run. Any other branch runs through `report` and does not publish. A manual publish runs `build` and `test` first. In-progress runs are cancelled only off the default branch.
 
-## Artifacts
+The published version is the nearest `vMAJOR.MINOR.PATCH` tag, without the `v`, plus `-` and the GitHub run number. The image also gets `latest`. There is no `edge`, `sha-*`, or bare version tag. No such tag, or a nearer pre-release tag, fails the publish. After a successful publish the same job keeps that version and one former. A skipped or failed publish deletes nothing.
 
-Pass artifacts between jobs. Do not repeat a job’s work in a later job. A job that can run once its own inputs exist runs beside the others. Web apps do not build an OS-specific package.
+Every upload sets `retention-days`: 1 for intermediates, 14 for `report` and rendered docs. `setup` starts with `cleanup-actions-artifacts`, which deletes this repository's other artifacts once they are an hour old. The current run's artifacts stay, and so do `report` and `docs`.
 
-`publish-container` needs `build` and `test`, and runs only after both succeed. It downloads the image archive from `build`. It does not build the image again. A manual run of `publish-container` still runs `setup`, `build`, and `test`.
+`report` is last. It still runs when an earlier job fails or is skipped. It writes `build/report/index.md`.
 
-The image contains the tested build only. `.gitignore`, `.npmignore`, `.dockerignore`, or `.containerignore` keep out `.claude/`, `AGENTS.md`, `docs/`, and any other instruction or private files. `docs` renders `docs/` as HTML. That output is not part of the image.
+Packages and images contain the tested build only. `.containerignore` keeps out `.claude/`, `.cursor/`, `AGENTS.md`, `CLAUDE.md`, and `docs/`.
 
-## Runs
+## This repository
 
-A push to `master` or `main` runs `publish-container` after the jobs it needs. A `v*` tag publishes the image too. Any other branch stops before publish and still runs `report`. `workflow_dispatch` can start `publish-container`, and that manual publish is allowed to push. Choosing it still runs the jobs that produce its artifact. Latest major versions of GitHub Actions.
+| | |
+| --- | --- |
+| Image | `ghcr.io/rbe/ernaehrung` |
+| Default branch | `master` |
+| Toolchain | Node 24 in the image |
+| Smoke | `/api/tagebuch` contains `eintraege` |
+| Delivery | container image only |
 
-The published image tags are `ghcr.io/rbe/ernaehrung:<version>-<run>` and `ghcr.io/rbe/ernaehrung:latest`. `<version>` is the nearest reachable `vX.Y.Z` tag on the commit, without the leading `v`. `<run>` is the GitHub run number for that workflow run. `latest` moves to the image just pushed and is not a separate package version. The workflow does not publish `edge`, a `sha-*` tag, or the bare version (`1.0.0`, `1.0`, or `1`). A `v*` tag push uses that same `<version>-<run>` tag. It does not publish the bare `v*` tag as a second version. If the commit has no reachable `vX.Y.Z` tag, publish fails instead of inventing a version.
+`cleanup-container-versions` keeps the published package version of `ghcr.io/rbe/ernaehrung` and one former. The pipeline does not publish a GitHub release.
 
-After the push succeeds, the same `publish-container` job runs `make prune-container-versions`. That keeps the package version just published and exactly one former, and deletes every older package version of `ghcr.io/rbe/ernaehrung`. When only one version exists, it deletes nothing. It uses the GitHub token already used to publish. If `publish-container` is skipped or the push fails, that step does not run and nothing is deleted.
+## Divergences
 
-## Report and test
+Each entry names the shared rule, what differs, and why.
 
-`test` writes a coverage report and test output when the tool can generate them. `report` is the last job. It runs after `publish-container` and still runs when that job is skipped or fails. It collects make output, script output, test results, coverage, and the publish result into one artifact: image tags, what was pushed, skipped, or failed, and why. It records that this repo does not publish a GitHub release. When coverage and test output are both missing, the report says so and still collects the rest of the run. When `test` wrote those files and `report` cannot download them, `report` fails after writing what it has.
-
-## Names
-
-Workflow-level variables hold the container image name and the Node version, so a rename happens in one place. The image is `ghcr.io/rbe/ernaehrung`. `npm audit` stays a warning, not a failure.
-
-## Client package
-
-`@rbe/ernaehrung-client` is published by `.github/workflows/publish-client.yml` on `workflow_dispatch` and tags `client-v*`. That workflow packs the client, creates a GitHub Release, and publishes the package to GitHub Packages. It is not part of the app pipeline and does not push the container image.
+- Rule: `build` produces the app and saves the image tar on every run. Here: `build` also builds and smokes the Linux binary `build/ernaehrung`. Why: `npm run package:binary` is part of this repository's build. The image still runs the Node server.
+- Rule: `setup` installs dependencies, audits them, and packs `node_modules`. Here: when `GITHUB_REF` is a `v*` tag, `setup` also checks that the tag matches `package.json`. Why: a checkout of a version tag should agree with the package version. The workflow does not run on a tag push.
+- Rule: the image smoke checks one URL. Here: the smoke also requires `id="root"` on `/`. Why: the API needle does not prove the app shell was the document that was served.
+- Rule: there is one workflow, `.github/workflows/ci.yml`. Here: `.github/workflows/publish-client.yml` also publishes `@rbe/ernaehrung-client` on `workflow_dispatch` and tags `client-v*`. Why: a depending app needs that TypeScript client, and that release is separate from the container image.
