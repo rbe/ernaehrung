@@ -112,7 +112,7 @@ Das Image heißt `ghcr.io/rbe/ernaehrung`. Jede Veröffentlichung trägt `<versi
 
 Nach einem erfolgreichen Push behält `cleanup-container-versions` die gerade veröffentlichte Paketversion und genau eine vorherige. Ältere Paketversionen von `ghcr.io/rbe/ernaehrung` werden gelöscht. Gibt es nur eine Version, wird nichts gelöscht. Wird die Veröffentlichung übersprungen oder schlägt sie fehl, wird nichts gelöscht.
 
-Node 24 steht einmal als `NODE_VERSION` im Workflow. GHCR-Login und das Recht `packages: write` stehen in der Workflow-Datei. CI startet bei einem Branch-Push und bei `workflow_dispatch`. Ein Tag-Push startet keinen Lauf. Der Push auf den Branch ist der Lauf für einen Pull Request im selben Repository. Zwischenjobs behalten Artefakte einen Tag, `report` und die gerenderte Doku 14 Tage.
+Node 24 steht einmal als `NODE_VERSION` im Workflow. Der GHCR-Login ist `make login`. Das Recht `packages: write` steht in der Workflow-Datei. CI startet bei einem Branch-Push und bei `workflow_dispatch`. Ein Tag-Push startet keinen Lauf. Der Push auf den Branch ist der Lauf für einen Pull Request im selben Repository. Zwischenjobs behalten Artefakte einen Tag, `report` und die gerenderte Doku 14 Tage.
 
 ## Auslieferung
 

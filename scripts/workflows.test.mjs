@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 
 const workflowDir = new URL('../.github/workflows/', import.meta.url)
 const SDLC_SHA256 = '9796e280095031c655d3e7f409db2abcc547fcf9067da3dc2c0da926e1c03bc7'
-const LOGIN = `printf '%s\\n' "$REGISTRY_TOKEN" | podman login ghcr.io --username "$REGISTRY_USER" --password-stdin`
 
 const jobNames = ['setup', 'build', 'test', 'docs', 'publish-container', 'report']
 
@@ -14,6 +13,7 @@ const makeSteps = [
   'build',
   'test',
   'docs',
+  'login',
   'publish-container',
   'cleanup-container-versions',
   'report',
@@ -115,17 +115,17 @@ describe('workflow', () => {
     expect(source).not.toContain('github.ref_type')
   })
 
-  it('runs the jobs in order and each run step is make or the registry login', () => {
+  it('runs the jobs in order and each run step is make', () => {
     expect(Object.keys(pipeline)).toEqual(jobNames)
     const runs = [...source.matchAll(/^\s*(?:- )?run: (.*)$/gm)].map((match) => match[1])
-    expect(runs.filter((run) => run.startsWith('make '))).toEqual(makeSteps.map((name) => `make ${name}`))
+    expect(runs).toEqual(makeSteps.map((name) => `make ${name}`))
     for (const run of runs) {
-      expect(run === LOGIN || /^make [a-z0-9-]+$/.test(run), run).toBe(true)
+      expect(run, run).toMatch(/^make [a-z0-9-]+$/)
     }
     expect(source).not.toMatch(/run: \|/)
-    expect(runs.join('\n')).not.toMatch(/\btar\b/)
-    expect(runs.join('\n')).not.toMatch(/\btee\b/)
-    expect(source.match(/printf/g)).toEqual([LOGIN.match(/printf/g)[0]])
+    expect(runs.join('\n')).not.toMatch(/\btar\b|\btee\b|\bnpm\b|\bpodman\b|\bprintf\b/)
+    expect(source).not.toMatch(/\bpodman\b/)
+    expect(source).not.toMatch(/\bnpm\b/)
     for (const name of jobNames) {
       expect(pipeline[name], name).toMatch(new RegExp(`^\\s*(?:- )?run: make ${name}\\s*$`, 'm'))
     }
@@ -313,8 +313,15 @@ describe('workflow', () => {
     expect(pipeline.docs).not.toContain('packages: write')
     expect(pipeline.report).not.toContain('packages: write')
     expect(pipeline['publish-container']).toContain('packages: write')
-    expect(pipeline['publish-container']).toContain(LOGIN)
-    expect(pipeline['publish-container']).not.toContain('make build')
+    const publish = pipeline['publish-container']
+    const loginAt = publish.indexOf('run: make login')
+    const pushAt = publish.indexOf('run: make publish-container')
+    expect(loginAt).toBeGreaterThan(-1)
+    expect(pushAt).toBeGreaterThan(loginAt)
+    expect(publish).toContain('REGISTRY_USER: ${{ github.actor }}')
+    expect(publish).toContain('REGISTRY_TOKEN: ${{ github.token }}')
+    expect(publish).not.toContain('podman login')
+    expect(publish).not.toContain('make build')
     expect(source).not.toContain('macos-latest')
     expect(source).not.toContain('contents: write')
     expect(source).not.toMatch(/\bgh release\b/)
@@ -430,5 +437,11 @@ describe('Makefile CI targets', () => {
     expect(publish).not.toContain('sha')
     expect(publish).not.toMatch(/\$\(MAKE\)/)
     expect(targetChunk(source, 'image')).not.toMatch(/\bpush\b/)
+    const login = targetChunk(source, 'login')
+    expect(login).toContain("podman login ghcr.io --username")
+    expect(login).toContain('--password-stdin')
+    expect(login).toContain('REGISTRY_USER')
+    expect(login).toContain('REGISTRY_TOKEN')
+    expect(login).not.toMatch(/\$\(MAKE\)/)
   })
 })

@@ -40,6 +40,12 @@ docs: ## Match CI: render docs/ to HTML under build/docs
 publish-container: ## Match CI: push MAJOR.MINOR.PATCH-run and latest
 	@$(call SDLC_LOG,publish-container,_publish-container)
 
+login: ## Match CI: log in to ghcr.io with REGISTRY_USER and REGISTRY_TOKEN
+	@set -eu; \
+	test -n "$${REGISTRY_USER:-}" || { echo "login needs REGISTRY_USER" >&2; exit 1; }; \
+	test -n "$${REGISTRY_TOKEN:-}" || { echo "login needs REGISTRY_TOKEN" >&2; exit 1; }; \
+	printf '%s\n' "$$REGISTRY_TOKEN" | podman login ghcr.io --username "$$REGISTRY_USER" --password-stdin
+
 image: ## Build the image
 	podman build -f Containerfile \
 		--build-arg NODE_VERSION=$(NODE_VERSION) \
@@ -60,6 +66,8 @@ stop: ## Stop the detached container
 
 clean: ## Remove build/, dist/, and node_modules/
 	rm -rf build dist node_modules
+
+.PHONY: login linux-binary smoke-linux-binary
 
 linux-binary: ## Build the Linux binary
 	@set -eu; \

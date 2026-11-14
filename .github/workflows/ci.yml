@@ -7,7 +7,7 @@
 # The push tags <X.Y.Z>-<run> and latest, then keeps that package version
 # and one former. A skipped or failed publish deletes nothing.
 # report is last and still runs when an earlier job fails or is skipped.
-# Every step is checkout, artifact transfer, registry login, or make.
+# Every step is checkout, artifact transfer, or make. Registry login is make login.
 
 name: CI
 
@@ -158,7 +158,7 @@ jobs:
         env:
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ github.token }}
-        run: printf '%s\n' "$REGISTRY_TOKEN" | podman login ghcr.io --username "$REGISTRY_USER" --password-stdin
+        run: make login
       - run: make publish-container
         env:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}

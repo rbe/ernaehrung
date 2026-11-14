@@ -1,6 +1,6 @@
 # Agent notes
 
-The Makefile is the interface. A laptop and CI run the same targets. Workflow YAML checks out, moves artifacts, logs in, and calls `make`. `sdlc.mk` is the shared makefile, included unchanged.
+The Makefile is the interface. A laptop and CI run the same targets. Workflow YAML checks out, moves artifacts, and calls `make`. Registry login is `make login`. `sdlc.mk` is the shared makefile, included unchanged.
 
 Podman is the only container engine. Node 24 stays in the image, so the host does not need Node.
 
