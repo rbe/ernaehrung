@@ -5,3 +5,8 @@ build
 .idea/
 
 .DS_Store
+*.local
+.env
+.env.*
+.claude/
+.cursor/

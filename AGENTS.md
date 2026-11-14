@@ -1,6 +1,6 @@
 # Agent notes
 
-The Makefile is the interface. A laptop and CI run the same targets. Workflow YAML calls `make`.
+The Makefile is the interface. A laptop and CI run the same targets. Workflow YAML checks out, moves artifacts, and calls `make`. Registry login is `make login`. `sdlc.mk` is the shared makefile, included unchanged.
 
 Podman is the only container engine. Node 24 stays in the image, so the host does not need Node.
 
@@ -8,17 +8,19 @@ Do not commit `data/`.
 
 Do not weaken the workflow contract test to make a one-off pass.
 
-A push to `master` or `main` runs `publish-container`. Any other branch stops before publish. `workflow_dispatch` can start `publish-container`, and that run publishes. A `v*` tag publishes the image too, with the same tag as any other publish.
+`publish-container` runs on a push to the default branch (`master`) and when `workflow_dispatch` selects that job. Any other branch stops before publish. A tag push does not start a run. After tagging `vX.Y.Z`, start `publish-container` from the Actions tab.
 
-A published image is tagged `<version>-<run>` from the nearest reachable `v*` tag on the commit, plus `latest`. The run number is the GitHub run number. `latest` moves to that image and is not another package version. There is no `edge` tag, no `sha` tag, and no bare version tag. If the commit has no reachable `v*` tag, publish fails instead of inventing a version. A `v*` tag push does not publish the bare version as a second tag.
+A published image is tagged `MAJOR.MINOR.PATCH-<run>` from `make version`, plus `latest`. That version is the nearest strict `vMAJOR.MINOR.PATCH` tag, without the `v`, and the GitHub run number. `latest` moves to that image and is not another package version. There is no `edge` tag, no `sha` tag, and no bare version tag. If the commit has no reachable strict tag, or a nearer pre-release tag, publish fails instead of inventing a version.
 
-After a successful push, `publish-container` runs `prune-container-versions`. That keeps the published package version and exactly one former, and deletes every older package version of `ghcr.io/rbe/ernaehrung`. If only one version exists, it deletes nothing. If publish is skipped or fails, it deletes nothing.
+After a successful push, the same job runs `cleanup-container-versions`. That keeps the published package version and exactly one former, and deletes every older package version of `ghcr.io/rbe/ernaehrung`. If only one version exists, it deletes nothing. If publish is skipped or fails, it deletes nothing.
 
-The jobs are `setup`, `build`, `test`, `docs`, `publish-container`, and `report`. `build`, `test`, and `docs` run beside each other after `setup`. `docs` needs only `setup`. `publish-container` needs `build` and `test`.
+The jobs are `setup`, `build`, `test`, `docs`, `publish-container`, and `report`. `build`, `test`, and `docs` run beside each other after `setup`. `docs` needs only `setup`. `publish-container` needs `build` and `test`. The first `make` in `setup` is `cleanup-actions-artifacts`.
 
 The pipeline does not publish a GitHub release. Delivery is the container image.
 
 `report` is the last job. It still runs when `publish-container` is skipped or fails.
+
+Every upload sets `retention-days`: 1 for intermediates, 14 for `report` and rendered docs.
 
 Packages and images leave out `.claude/`, `AGENTS.md`, and `docs/`.
 
