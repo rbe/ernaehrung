@@ -8,6 +8,7 @@
 # and one former. A skipped or failed publish deletes nothing.
 # report is last and still runs when an earlier job fails or is skipped.
 # Every step is checkout, artifact transfer, or make. Registry login is make login.
+# The TypeScript client uses publish-client.yml, which is not this pipeline.
 
 name: CI
 

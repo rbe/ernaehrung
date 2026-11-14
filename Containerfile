@@ -14,7 +14,8 @@ RUN npm ci
 
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
-COPY scripts ./scripts
+COPY server ./server
+COPY shared ./shared
 
 RUN npm run build
 
@@ -22,9 +23,13 @@ FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 
 WORKDIR /app
 
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
 COPY --from=build /src/dist ./dist
 COPY bin/ernaehrung.mjs ./bin/ernaehrung.mjs
-COPY scripts/cli.mjs scripts/server.mjs scripts/tagebuch-api.mjs scripts/tls-cert.mjs ./scripts/
+COPY server/cli.mjs server/server.mjs server/tagebuch-api.mjs server/tls-cert.mjs ./server/
+COPY shared/validate.mjs shared/openapi.json ./shared/
 
 # Root im Container ist unter rootless Podman der aufrufende Benutzer,
 # deshalb bleibt die eingebundene Tagebuchdatei im Besitz dieses Benutzers.

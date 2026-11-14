@@ -1,0 +1,83 @@
+# Publishes @rbe/ernaehrung-client. This is not the app pipeline.
+# The app pipeline stays in ci.yml and still publishes only the container image.
+# Run this by hand, or by pushing a tag client-v* that matches client/package.json.
+# It packs the client, creates a GitHub Release, and publishes to GitHub Packages.
+# A second run of the same version does not create another release or another package version.
+
+name: Publish client
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'client-v*'
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: publish-client-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve the release tag
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          mkdir -p build
+          podman run --rm \
+            -e HOME=/tmp \
+            -e GITHUB_EVENT_NAME \
+            -e GITHUB_REF_NAME \
+            -v "$PWD":/work:Z -w /work \
+            node:24-bookworm-slim \
+            node scripts/client-release.mjs | tee build/client-tag.txt
+
+      - name: Pack the client
+        run: |
+          mkdir -p build
+          podman run --rm \
+            -e HOME=/tmp \
+            -e npm_config_cache=/tmp/npm-cache \
+            -e npm_config_update_notifier=false \
+            -v "$PWD":/work:Z -w /work \
+            node:24-bookworm-slim \
+            bash -c 'npm ci && npm pack --pack-destination /work/build ./client'
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag=$(tr -d '[:space:]' < build/client-tag.txt)
+          version=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' client/package.json)
+          tarball="build/rbe-ernaehrung-client-${version}.tgz"
+          test -f "$tarball"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists"
+          else
+            gh release create "$tag" "$tarball" \
+              --title "$tag" \
+              --notes "TypeScript client @rbe/ernaehrung-client ${version} for GET and PUT /api/tagebuch. The API has no authentication. Depend on it with \"@rbe/ernaehrung-client\": \"${version}\" and @rbe:registry=https://npm.pkg.github.com."
+          fi
+
+      - name: Publish to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' client/package.json)
+          podman run --rm \
+            -e HOME=/tmp \
+            -e npm_config_cache=/tmp/npm-cache \
+            -e npm_config_update_notifier=false \
+            -e NODE_AUTH_TOKEN \
+            -e CLIENT_VERSION="$version" \
+            -v "$PWD":/work:Z -w /work \
+            node:24-bookworm-slim \
+            bash -c 'umask 077; printf "%s\n" "@rbe:registry=https://npm.pkg.github.com" "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > /tmp/ernaehrung-npmrc; if npm view "@rbe/ernaehrung-client@${CLIENT_VERSION}" version --userconfig /tmp/ernaehrung-npmrc >/dev/null 2>&1; then echo "GitHub Packages already has @rbe/ernaehrung-client@${CLIENT_VERSION}"; else (cd /work/client && npm publish --userconfig /tmp/ernaehrung-npmrc); fi'

@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
-import { handleTagebuchApi } from './scripts/tagebuch-api.mjs'
+import { handleTagebuchApi } from './server/tagebuch-api.mjs'
 
 export default defineConfig({
   plugins: [
@@ -29,7 +29,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs', 'server/**/*.test.mjs', 'shared/**/*.test.mjs', 'client/**/*.test.mjs'],
     reporters: ['default', 'json'],
     outputFile: {
       json: 'build/test-results.json',

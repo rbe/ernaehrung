@@ -1,6 +1,8 @@
 node_modules
 dist
+client/dist
 build
+.claude/
 
 .idea/
 
