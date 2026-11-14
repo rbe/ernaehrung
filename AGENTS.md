@@ -10,9 +10,9 @@ Do not weaken the workflow contract test to make a one-off pass.
 
 `publish-container` runs on a push to the default branch (`master`) and when `workflow_dispatch` selects that job. Any other branch stops before publish. A tag push does not start a run. After tagging `vX.Y.Z`, start `publish-container` from the Actions tab.
 
-A published image is tagged `MAJOR.MINOR.PATCH-<run>` from `make version`, plus `latest`. That version is the nearest strict `vMAJOR.MINOR.PATCH` tag, without the `v`, and the GitHub run number. `latest` moves to that image and is not another package version. There is no `edge` tag, no `sha` tag, and no bare version tag. If the commit has no reachable strict tag, or a nearer pre-release tag, publish fails instead of inventing a version.
+A published image is tagged `MAJOR.MINOR.PATCH-<run>` from `make version`. On the default branch it is also tagged `latest`. A manual publish from any other ref tags the version only and does not move `latest`. That version is the nearest strict `vMAJOR.MINOR.PATCH` tag, without the `v`, and the GitHub run number. There is no `edge` tag, no `sha` tag, and no bare version tag. If the commit has no reachable strict tag, or a nearer pre-release tag, publish fails instead of inventing a version.
 
-After a successful push, the same job runs `cleanup-container-versions`. That keeps the published package version and exactly one former, and deletes every older package version of `ghcr.io/rbe/ernaehrung`. If only one version exists, it deletes nothing. If publish is skipped or fails, it deletes nothing.
+After a successful push on the default branch, the same job runs `cleanup-container-versions`. That keeps this run and the next-lower run number on the same `MAJOR.MINOR.PATCH` line. It does not delete a version that still has `latest` or any tag other than `MAJOR.MINOR.PATCH-<run>`. A missing GHCR package is an empty list, so the first cleanup deletes nothing. Off the default branch, cleanup deletes nothing. If publish is skipped or fails, it deletes nothing.
 
 The jobs are `setup`, `build`, `test`, `docs`, `publish-container`, and `report`. `build`, `test`, and `docs` run beside each other after `setup`. `docs` needs only `setup`. `publish-container` needs `build` and `test`. The first `make` in `setup` is `cleanup-actions-artifacts`.
 
