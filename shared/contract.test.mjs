@@ -1,0 +1,176 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import https from 'node:https'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { ConflictError, ContractError, createClient } from '../client/src/index.ts'
+import { createStore, handleTagebuchApi } from '../server/tagebuch-api.mjs'
+import { startServer } from '../server/server.mjs'
+import { generateSelfSignedCertificate } from '../server/tls-cert.mjs'
+import { blankDay, blankMeal } from '../src/model.ts'
+import { spec } from '../shared/validate.mjs'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const tls = generateSelfSignedCertificate()
+
+function response() {
+  return {
+    statusCode: 0,
+    body: '',
+    headers: {},
+    writableEnded: false,
+    setHeader(key, value) {
+      this.headers[key] = value
+    },
+    end(payload) {
+      this.body = payload
+      this.writableEnded = true
+    },
+  }
+}
+
+function put(payload) {
+  const raw = JSON.stringify(payload)
+  return {
+    method: 'PUT',
+    on(event, cb) {
+      if (event === 'data') cb(Buffer.from(raw))
+      if (event === 'end') cb()
+    },
+  }
+}
+
+function diary() {
+  const when = new Date('2026-10-04T12:00:00')
+  return {
+    eintraege: [{ ...blankMeal(when), id: 'e1', essen: 'Reis' }],
+    tage: { '2026-10-04': blankDay('2026-10-04') },
+  }
+}
+
+function insecureFetch(url, init = {}) {
+  return new Promise((resolve, reject) => {
+    const target = new URL(url)
+    const req = https.request(
+      {
+        host: target.hostname,
+        port: target.port,
+        path: `${target.pathname}${target.search}`,
+        method: init.method || 'GET',
+        headers: init.headers,
+        rejectUnauthorized: false,
+      },
+      (res) => {
+        const chunks = []
+        res.on('data', (chunk) => chunks.push(chunk))
+        res.on('end', () => {
+          resolve(new Response(Buffer.concat(chunks), { status: res.statusCode }))
+        })
+      },
+    )
+    req.on('error', reject)
+    if (init.body) req.write(init.body)
+    req.end()
+  })
+}
+
+describe('openapi contract', () => {
+  it('describes only the diary calls and no authentication', () => {
+    expect(Object.keys(spec.paths)).toEqual(['/api/tagebuch'])
+    expect(Object.keys(spec.paths['/api/tagebuch']).sort()).toEqual(['get', 'put'])
+    expect(spec.components.securitySchemes).toBeUndefined()
+    expect(spec.info.description).toContain('No authentication')
+  })
+
+  it('keeps the generated types on the spec', () => {
+    execFileSync(process.execPath, ['shared/generate.mjs', '--check'], { cwd: root, stdio: 'pipe' })
+  })
+
+  it('is the test the server and the client both run', () => {
+    for (const file of ['server/package.json', 'client/package.json']) {
+      const pkg = JSON.parse(readFileSync(path.join(root, file), 'utf8'))
+      expect(pkg.scripts.test, file).toContain('shared/contract.test.mjs')
+    }
+  })
+
+  it('checks the handler replies and a UI-shaped diary', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-contract-'))
+    try {
+      const store = createStore(path.join(dir, 'tagebuch.json'))
+      const got = response()
+      handleTagebuchApi({ method: 'GET' }, got, store)
+      expect(got.statusCode).toBe(200)
+      const loaded = JSON.parse(got.body)
+      expect(loaded.data.eintraege).toEqual([])
+
+      const saved = response()
+      handleTagebuchApi(put({ data: diary(), revision: loaded.revision }), saved, store)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(saved.statusCode).toBe(200)
+      expect(JSON.parse(saved.body).ok).toBe(true)
+
+      const rejected = response()
+      handleTagebuchApi(put({ data: { eintraege: 'nein', tage: {} } }), rejected, store)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(rejected.statusCode).toBe(400)
+      expect(JSON.parse(rejected.body).error).toBe('invalid-data')
+
+      const wrongMethod = response()
+      handleTagebuchApi({ method: 'POST' }, wrongMethod, store)
+      expect(wrongMethod.statusCode).toBe(405)
+      expect(JSON.parse(wrongMethod.body).error).toBe('method')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('talks to the server through the typed client', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-client-'))
+    const server = await startServer({
+      host: '127.0.0.1',
+      port: 0,
+      store: createStore(path.join(dir, 'tagebuch.json')),
+      readAsset: () => null,
+      cert: tls.cert,
+      key: tls.key,
+    })
+    try {
+      const { port } = server.address()
+      const client = createClient({ baseUrl: `https://127.0.0.1:${port}`, fetch: insecureFetch })
+      const loaded = await client.getTagebuch()
+      expect(loaded.data.eintraege).toEqual([])
+      const saved = await client.putTagebuch({ data: diary(), revision: loaded.revision })
+      expect(saved.ok).toBe(true)
+      const again = await client.getTagebuch()
+      expect(again.data.eintraege[0].essen).toBe('Reis')
+      await expect(client.putTagebuch({ data: diary(), revision: loaded.revision })).rejects.toBeInstanceOf(ConflictError)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('refuses a request or a reply that leaves the spec', async () => {
+    const calls = []
+    const client = createClient({
+      baseUrl: 'https://diary.example',
+      fetch: async (url, init) => {
+        calls.push({ url, method: init?.method })
+        return new Response(JSON.stringify({ error: 'conflict' }), { status: 409 })
+      },
+    })
+    await expect(client.putTagebuch({ data: { eintraege: [], tage: { gestern: {} } } })).rejects.toBeInstanceOf(ContractError)
+    expect(calls).toEqual([])
+
+    await expect(client.putTagebuch({ data: { eintraege: [], tage: {} } })).rejects.toBeInstanceOf(ConflictError)
+    expect(calls).toEqual([{ url: 'https://diary.example/api/tagebuch', method: 'PUT' }])
+
+    const broken = createClient({
+      baseUrl: 'https://diary.example',
+      fetch: async () => new Response(JSON.stringify({ nope: true }), { status: 200 }),
+    })
+    await expect(broken.getTagebuch()).rejects.toBeInstanceOf(ContractError)
+  })
+})

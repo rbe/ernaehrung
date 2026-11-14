@@ -4,7 +4,7 @@ Locked 30 Oct 2026. This file is the workflow contract for `ernaehrung`.
 
 ## One workflow
 
-One GitHub workflow file. Jobs, in order, using these names:
+The app pipeline is one GitHub workflow file, `.github/workflows/ci.yml`. Jobs, in order, using these names:
 
 - `setup`
 - `build` and `test` beside each other, both after `setup`
@@ -39,3 +39,7 @@ After the push succeeds, the same `publish-container` job runs `make prune-conta
 ## Names
 
 Workflow-level variables hold the container image name and the Node version, so a rename happens in one place. The image is `ghcr.io/rbe/ernaehrung`. `npm audit` stays a warning, not a failure.
+
+## Client package
+
+`@rbe/ernaehrung-client` is published by `.github/workflows/publish-client.yml` on `workflow_dispatch` and tags `client-v*`. That workflow packs the client, creates a GitHub Release, and publishes the package to GitHub Packages. It is not part of the app pipeline and does not push the container image.

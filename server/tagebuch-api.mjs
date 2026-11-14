@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { requestProblems, responseProblems } from '../shared/validate.mjs'
 
 const MAX_BYTES = 5_000_000
 export const HINWEIS = 'Lokale Tagebuchdaten. Nicht in git einchecken.'
@@ -73,12 +74,25 @@ export const store = createStore(
     : path.resolve('data/tagebuch.json'),
 )
 
-function send(res, code, body) {
-  res.statusCode = code
+function emit(res, status, payload) {
+  res.statusCode = status
   res.setHeader('content-type', 'application/json; charset=utf-8')
   res.setHeader('cache-control', 'no-store')
   res.setHeader('x-content-type-options', 'nosniff')
-  res.end(JSON.stringify(body))
+  res.end(JSON.stringify(payload))
+}
+
+function send(res, method, code, body) {
+  const problems = responseProblems(method, code, body)
+  if (!problems) {
+    emit(res, code, body)
+    return
+  }
+  console.error(problems)
+  const fallback = { error: 'read-failed' }
+  const again = responseProblems(method, 500, fallback)
+  if (again) throw new Error(again)
+  emit(res, 500, fallback)
 }
 
 function readBody(req) {
@@ -100,37 +114,42 @@ function readBody(req) {
 }
 
 export function handleTagebuchApi(req, res, activeStore = store) {
-  if (req.method === 'GET') {
+  const method = req.method || ''
+  if (method === 'GET') {
     try {
       const { data, revision } = activeStore.read()
-      send(res, 200, { path: activeStore.file, revision, data })
+      send(res, method, 200, { path: activeStore.file, revision, data })
     } catch {
-      send(res, 500, { error: 'read-failed' })
+      if (!res.writableEnded) send(res, method, 500, { error: 'read-failed' })
     }
     return
   }
-  if (req.method === 'PUT') {
+  if (method === 'PUT') {
     readBody(req)
       .then((raw) => {
         let payload
         try {
           payload = JSON.parse(raw)
         } catch {
-          send(res, 400, { error: 'invalid-json' })
+          send(res, method, 400, { error: 'invalid-json' })
+          return
+        }
+        if (requestProblems(method, payload)) {
+          send(res, method, 400, { error: 'invalid-data' })
           return
         }
         try {
           const revision = activeStore.write(payload.data, payload.revision)
-          send(res, 200, { ok: true, revision })
+          send(res, method, 200, { ok: true, revision })
         } catch (error) {
-          if (error.message === 'conflict') send(res, 409, { error: 'conflict' })
-          else send(res, 400, { error: error.message || 'invalid-data' })
+          if (error.message === 'conflict') send(res, method, 409, { error: 'conflict' })
+          else send(res, method, 400, { error: error.message || 'invalid-data' })
         }
       })
       .catch(() => {
-        if (!res.writableEnded) send(res, 400, { error: 'invalid-body' })
+        if (!res.writableEnded) send(res, method, 400, { error: 'invalid-body' })
       })
     return
   }
-  send(res, 405, { error: 'method' })
+  send(res, method, 405, { error: 'method' })
 }

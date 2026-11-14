@@ -1,0 +1,8 @@
+{
+  "name": "ernaehrung-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node ../shared/run-tests.mjs shared/contract.test.mjs"
+  }
+}

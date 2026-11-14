@@ -57,6 +57,7 @@ help: ## Show this help
 	@echo "workflow_dispatch can start publish-container, and that run publishes."
 	@echo "report is the last step. It still runs when publish is skipped or fails."
 	@echo "The pipeline does not publish a GitHub release."
+	@echo "The client package @rbe/ernaehrung-client is published by .github/workflows/publish-client.yml on workflow_dispatch and tags client-v*."
 	@echo "A published image is tagged <version>-<run> from the nearest v* tag, and latest moves to that image."
 	@echo "The run number is the GitHub run number. There is no edge tag, no sha tag, and no bare version tag."
 	@echo "If the commit has no reachable v* tag, publish fails instead of inventing a version."

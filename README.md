@@ -35,6 +35,26 @@ npm install -g .
 
 Die Pipeline veröffentlicht das Container-Image. Sie legt kein GitHub-Release an.
 
+## HTTP-Client
+
+Ein anderes Programm auf diesem Rechner spricht das Tagebuch über `GET` und `PUT /api/tagebuch` an. Der Vertrag steht in `shared/openapi.json`. Der Build schreibt die TypeScript-Typen nach `shared/types.ts`. Server und Client prüfen jede Anfrage und jede Antwort dagegen.
+
+Das Paket heißt `@rbe/ernaehrung-client`. Der Workflow `.github/workflows/publish-client.yml` packt es, legt ein GitHub-Release an und veröffentlicht es bei GitHub Packages. Auslöser sind ein manueller Lauf und Tags `client-v*`. Dieser Workflow ist nicht die App-Pipeline.
+
+Nach dem ersten Release, in der `package.json` des anderen Repos:
+
+```json
+"@rbe/ernaehrung-client": "1.0.0"
+```
+
+Dazu in `.npmrc`:
+
+```
+@rbe:registry=https://npm.pkg.github.com
+```
+
+Die API hat keine Authentifizierung. Der Server bindet standardmäßig nur an 127.0.0.1.
+
 ## Aus einem Checkout starten
 
 ```sh

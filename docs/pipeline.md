@@ -1,6 +1,6 @@
 # Pipeline
 
-Ein Workflow, `.github/workflows/ci.yml`. Jeder Job ruft das Makefile-Target mit demselben Namen auf.
+Ein Workflow für die App, `.github/workflows/ci.yml`. Jeder Job ruft das Makefile-Target mit demselben Namen auf. Ein eigener Workflow, `.github/workflows/publish-client.yml`, veröffentlicht das Paket `@rbe/ernaehrung-client` bei `workflow_dispatch` und Tags `client-v*`. Er packt den Client, legt ein GitHub-Release an und stellt das Paket bei GitHub Packages bereit. Er schiebt kein Container-Image.
 
 Die Jobs, in dieser Reihenfolge: `setup`, dann `build`, `test` und `docs` nebeneinander, dann `publish-container`, dann `report`.
 

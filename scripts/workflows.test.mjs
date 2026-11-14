@@ -64,8 +64,8 @@ describe('workflow', () => {
   const source = read('ci.yml')
   const pipeline = jobs(source)
 
-  it('is the only workflow and listens for branch pushes, tags, and a manual job', () => {
-    expect(files()).toEqual(['ci.yml'])
+  it('keeps the app workflow beside the client publish workflow', () => {
+    expect(files()).toEqual(['ci.yml', 'publish-client.yml'])
     const on = triggers(source)
     expect(on.workflow_call).toBe(false)
     expect(on.pull_request).toBe(false)
@@ -256,6 +256,32 @@ describe('workflow', () => {
       expect(pipeline[name], name).not.toContain('prune-container-versions')
       expect(pipeline[name], name).not.toContain('fetch-depth:')
     }
+  })
+})
+
+describe('client package workflow', () => {
+  const source = read('publish-client.yml')
+
+  it('packs the client, creates a release, and publishes the package', () => {
+    expect(files()).toEqual(['ci.yml', 'publish-client.yml'])
+    expect(source).toContain('workflow_dispatch:')
+    expect(source).toContain("tags:\n      - 'client-v*'")
+    expect(source).not.toMatch(/branches:\s*\n\s*- ['"]\*\*['"]/)
+    expect(source).not.toContain("'v*.*.*'")
+    expect(source).toContain('npm pack --pack-destination /work/build ./client')
+    expect(source).toContain('gh release create')
+    expect(source).toContain('cd /work/client && npm publish --userconfig /tmp/ernaehrung-npmrc')
+    expect(source).toContain('contents: write')
+    expect(source).toContain('packages: write')
+    expect(source).toContain('runs-on: ubuntu-26.04')
+    expect(source).toContain('actions/checkout@v7')
+    expect(source).toContain('node scripts/client-release.mjs')
+    expect(source).toContain('podman run')
+    expect(source).not.toContain('make publish-container')
+    expect(source).not.toContain('actions/setup-node')
+    expect(source).not.toMatch(/docker/i)
+    expect(read('ci.yml')).not.toContain('npm publish')
+    expect(read('ci.yml')).not.toContain('gh release create')
   })
 })
 

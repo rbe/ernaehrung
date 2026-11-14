@@ -18,6 +18,8 @@ The jobs are `setup`, `build`, `test`, `docs`, `publish-container`, and `report`
 
 The pipeline does not publish a GitHub release. Delivery is the container image.
 
+`server/` is the HTTP server. `shared/openapi.json` is the API contract, and `shared/types.ts` is generated from it. `client/` is the package `@rbe/ernaehrung-client`. `.github/workflows/publish-client.yml` packs that package, creates a GitHub Release, and publishes it to GitHub Packages on `workflow_dispatch` and tags `client-v*`. The app workflow does not do that.
+
 `report` is the last job. It still runs when `publish-container` is skipped or fails.
 
 Packages and images leave out `.claude/`, `AGENTS.md`, and `docs/`.

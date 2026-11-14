@@ -14,10 +14,12 @@ const packedNames = [
   'README.md',
   'package.json',
   'bin/ernaehrung.mjs',
-  'scripts/cli.mjs',
-  'scripts/server.mjs',
-  'scripts/tagebuch-api.mjs',
-  'scripts/tls-cert.mjs',
+  'server/cli.mjs',
+  'server/server.mjs',
+  'server/tagebuch-api.mjs',
+  'server/tls-cert.mjs',
+  'shared/openapi.json',
+  'shared/validate.mjs',
 ]
 
 describe('packed files', () => {
@@ -29,8 +31,8 @@ describe('packed files', () => {
     const files = JSON.parse(raw)[0].files.map((file) => file.path)
     for (const name of packedNames) expect(files, name).toContain(name)
     for (const file of files) {
-      expect(file, file).toMatch(/^(README\.md|package\.json|bin\/ernaehrung\.mjs|scripts\/(cli|server|tagebuch-api|tls-cert)\.mjs|dist\/)/)
-      expect(file, file).not.toMatch(/^(AGENTS\.md|docs\/|src\/|data\/|artifact\/|\.claude\/|\.github\/)/)
+      expect(file, file).toMatch(/^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(cli|server|tagebuch-api|tls-cert)\.mjs|shared\/(openapi\.json|validate\.mjs)|dist\/)/)
+      expect(file, file).not.toMatch(/^(AGENTS\.md|docs\/|src\/|client\/|scripts\/|data\/|artifact\/|\.claude\/|\.github\/)/)
     }
   })
 })

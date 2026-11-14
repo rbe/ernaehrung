@@ -9,7 +9,8 @@
 # After a successful push, publish-container deletes older package versions.
 # It keeps the published version and one former. A skipped or failed publish deletes nothing.
 # report is the last job. It still runs when publish is skipped or fails.
-# This repository does not publish an npm package or a GitHub release.
+# This workflow does not publish an npm package or a GitHub release.
+# The client package is published by publish-client.yml, not by this pipeline.
 # docs renders docs/ to HTML. That output is not part of the image.
 # Jobs call the Makefile target with the same name and pass artifacts forward.
 # A job starts once its own inputs exist, beside the others.
