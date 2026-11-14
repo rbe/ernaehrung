@@ -231,18 +231,31 @@ function jobRows(ctx) {
   }))
 }
 
-function resolveTags(ctx, version, imageName) {
-  if (!version || !ctx.REF) return { decision: null, error: '' }
+export function explainPrune(record = {}) {
+  if (record.kept == null || record.kept === '') return ''
+  const kept = Number(record.kept)
+  const deleted = Number(record.deleted || '0')
+  if (!Number.isFinite(kept) || !Number.isFinite(deleted)) return ''
+  const current = record.current ? ` The current tag is ${record.current}.` : ''
+  if (deleted === 0) {
+    return `Package cleanup kept ${kept} package version${kept === 1 ? '' : 's'} and deleted nothing.${current}`
+  }
+  const noun = deleted === 1 ? 'version' : 'versions'
+  return `Package cleanup kept ${kept} package versions and deleted ${deleted} older package ${noun}.${current}`
+}
+
+function resolveTags(ctx, imageName, record = {}) {
+  if (!ctx.REF) return { decision: null, error: '' }
   try {
     return {
       decision: resolveImageTags({
         imageName: imageName || 'ghcr.io/rbe/ernaehrung',
         ref: ctx.REF,
         refName: ctx.REF_NAME || '',
-        sha: ctx.SHA || '',
-        version,
         manual: ctx.EVENT_NAME === 'workflow_dispatch' && ctx.INPUT_JOB === 'publish-container',
         defaultBranch: ctx.DEFAULT_BRANCH || '',
+        versionTag: record.git_tag || ctx.GIT_VERSION_TAG || '',
+        build: record.build || ctx.RUN_NUMBER || '',
       }),
       error: '',
     }
@@ -329,10 +342,11 @@ function renderIndex(model) {
   } else if (model.imageDecisionError) {
     lines.push(`Tag resolution failed: ${model.imageDecisionError}`)
   }
-  lines.push('`edge` on the default branch is a container tag, not a GitHub release.', '')
+  lines.push('`latest` moves to the newest image. It is a container tag, not a GitHub release.', '')
+  if (model.pruneText) lines.push(model.pruneText, '')
 
   lines.push('## GitHub release', '')
-  lines.push('This pipeline does not create or update a GitHub release. Delivery is the container image. An existing release, including `edge`, is left as it is.', '')
+  lines.push('This pipeline does not create or update a GitHub release. Delivery is the container image.', '')
 
   lines.push('## Logs', '')
   if (model.logNames.length === 0) lines.push('No make or script logs were collected.')
@@ -407,11 +421,12 @@ export function collectReport(root, override = {}) {
   const build = records['build.txt'] || {}
   const setup = records['setup.txt'] || {}
   const containerRecord = records['container.txt'] || {}
+  const pruneRecord = records['prune.txt'] || {}
   const pkg = readPackage(root)
   const version = pkg.version || build.version || 'unknown'
   const imageName = ctx.IMAGE_NAME || build.image || 'ghcr.io/rbe/ernaehrung'
   const containerNode = readContainerNode(root)
-  const { decision, error } = resolveTags(ctx, pkg.version || build.version || '', imageName)
+  const { decision, error } = resolveTags(ctx, imageName, containerRecord)
   let tagCheck = ''
   if (String(ctx.REF || '').startsWith('refs/tags/v') && (pkg.version || build.version)) {
     const tag = String(ctx.REF_NAME || '').replace(/^v/, '')
@@ -456,6 +471,7 @@ export function collectReport(root, override = {}) {
     coverage,
     lostTestOutput,
     container: explainContainerPublish(ctx, containerRecord),
+    pruneText: explainPrune(pruneRecord),
     imageDecision: decision,
     imageDecisionError: error,
     imageName,

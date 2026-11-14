@@ -2,9 +2,12 @@
 # each other after setup, then publish-container after build and test,
 # then report.
 # A push to master or main runs publish-container after build and test.
-# A v* tag publishes the image too. Any other branch skips publish.
+# A v* tag publishes the image too, with the same <version>-<run> tag.
+# Any other branch skips publish.
 # workflow_dispatch can start publish-container, and that run publishes.
 # Choosing publish-container also runs setup, build, and test.
+# After a successful push, publish-container deletes older package versions.
+# It keeps the published version and one former. A skipped or failed publish deletes nothing.
 # report is the last job. It still runs when publish is skipped or fails.
 # This repository does not publish an npm package or a GitHub release.
 # docs renders docs/ to HTML. That output is not part of the image.
@@ -229,6 +232,8 @@ jobs:
   publish-container:
     needs: [build, test]
     # A push to the default branch or a v* tag publishes only after build and test succeed.
+    # The image tag is <version>-<run> from the nearest v* tag, plus latest.
+    # A v* tag push uses that same tag. It does not publish the bare version.
     # workflow_dispatch of this job does the same, on the chosen branch.
     # report is not a need. It runs after this job, including when this job is skipped or fails.
     if: >-
@@ -254,6 +259,9 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
       - uses: actions/download-artifact@v8
         if: needs.build.result == 'success'
         with:
@@ -282,6 +290,11 @@ jobs:
         run: make publish-container
         env:
           MANUAL_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+      - name: Delete older package versions
+        run: make prune-container-versions
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Keep the GHCR login log
         if: always()
         run: |

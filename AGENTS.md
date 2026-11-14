@@ -8,7 +8,11 @@ Do not commit `data/`.
 
 Do not weaken the workflow contract test to make a one-off pass.
 
-A push to `master` or `main` runs `publish-container`. Any other branch stops before publish. `workflow_dispatch` can start `publish-container`, and that run publishes.
+A push to `master` or `main` runs `publish-container`. Any other branch stops before publish. `workflow_dispatch` can start `publish-container`, and that run publishes. A `v*` tag publishes the image too, with the same tag as any other publish.
+
+A published image is tagged `<version>-<run>` from the nearest reachable `v*` tag on the commit, plus `latest`. The run number is the GitHub run number. `latest` moves to that image and is not another package version. There is no `edge` tag, no `sha` tag, and no bare version tag. If the commit has no reachable `v*` tag, publish fails instead of inventing a version. A `v*` tag push does not publish the bare version as a second tag.
+
+After a successful push, `publish-container` runs `prune-container-versions`. That keeps the published package version and exactly one former, and deletes every older package version of `ghcr.io/rbe/ernaehrung`. If only one version exists, it deletes nothing. If publish is skipped or fails, it deletes nothing.
 
 The jobs are `setup`, `build`, `test`, `docs`, `publish-container`, and `report`. `build`, `test`, and `docs` run beside each other after `setup`. `docs` needs only `setup`. `publish-container` needs `build` and `test`.
 
