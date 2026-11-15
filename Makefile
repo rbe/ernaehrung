@@ -37,7 +37,7 @@ test: ## Match CI: tests, with results and coverage under build/
 docs: ## Match CI: render docs/ to HTML under build/docs
 	@$(call SDLC_LOG,docs,_docs)
 
-publish-container: ## Match CI: push MAJOR.MINOR.PATCH-run and latest
+publish-container: ## Match CI: push the version, and latest on the default branch
 	@$(call SDLC_LOG,publish-container,_publish-container)
 
 login: ## Match CI: log in to ghcr.io with REGISTRY_USER and REGISTRY_TOKEN
@@ -138,8 +138,10 @@ _publish-container:
 	version=$$($(THIS_MAKE) -s --no-print-directory version); \
 	mkdir -p build; \
 	printf '%s\n' "$$version" > build/publish-version.txt; \
-	for tag in "$$version" latest; do \
+	tags=$$($(THIS_MAKE) -s --no-print-directory publish-tags); \
+	for tag in $$tags; do \
 	  podman tag "$(CI_IMAGE)" "$(IMAGE):$$tag"; \
 	  podman push "$(IMAGE):$$tag"; \
 	done; \
-	printf '# publish-container\n\nStatus: pushed\nImage: %s\nTags:\n- %s\n- latest\n' "$(IMAGE)" "$$version" > build/summaries/publish-container.md
+	shown=$$(printf '%s\n' "$$tags" | sed 's/^/- /'); \
+	printf '# publish-container\n\nStatus: pushed\nImage: %s\nTags:\n%s\n' "$(IMAGE)" "$$shown" > build/summaries/publish-container.md

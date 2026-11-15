@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const workflowDir = new URL('../.github/workflows/', import.meta.url)
-const SDLC_SHA256 = '9796e280095031c655d3e7f409db2abcc547fcf9067da3dc2c0da926e1c03bc7'
+const SDLC_SHA256 = '45c6cf23664d030c61f0fedd2d0639cd9dc2dc7bb03c14167dce61fed9d495d6'
 
 const jobNames = ['setup', 'build', 'test', 'docs', 'publish-container', 'report']
 
@@ -148,8 +148,10 @@ describe('workflow', () => {
 
   it('keeps the image name and the Node version in one place', () => {
     const env = block(source, 'env')
+    expect(env).toContain('IMAGE: ghcr.io/rbe/ernaehrung')
     expect(env).toContain('IMAGE_NAME: ghcr.io/rbe/ernaehrung')
     expect(env).toContain('NODE_VERSION: "24"')
+    expect(env).toContain('SDLC_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}')
     expect(source.match(/IMAGE_NAME:/g)).toEqual(['IMAGE_NAME:'])
     expect(source.match(/NODE_VERSION:/g)).toEqual(['NODE_VERSION:'])
   })
@@ -341,7 +343,7 @@ describe('Makefile CI targets', () => {
     const includeAt = source.indexOf('\ninclude sdlc.mk\n')
     expect(includeAt).toBeGreaterThan(-1)
     expect(source.slice(0, includeAt)).not.toMatch(/^[a-zA-Z0-9_-]+:/m)
-    for (const name of ['help', 'version', 'ci', 'report', 'cleanup-container-versions', 'cleanup-github-releases', 'cleanup-actions-artifacts']) {
+    for (const name of ['help', 'version', 'ci', 'report', 'publish-tags', 'cleanup-container-versions', 'cleanup-github-releases', 'cleanup-actions-artifacts']) {
       expect(source, name).not.toMatch(new RegExp(`^${name}:`, 'm'))
     }
     expect(source).toContain('IMAGE ?= $(IMAGE_NAME)')
@@ -431,8 +433,9 @@ describe('Makefile CI targets', () => {
     const publish = targetChunk(source, '_publish-container')
     expect(publish).toContain('build/publish-version.txt')
     expect(publish).toContain('$(THIS_MAKE) -s --no-print-directory version')
+    expect(publish).toContain('$(THIS_MAKE) -s --no-print-directory publish-tags')
     expect(publish).toContain('podman push "$(IMAGE):$$tag"')
-    expect(publish).toContain('latest')
+    expect(publish).not.toContain('for tag in "$$version" latest')
     expect(publish).not.toContain('edge')
     expect(publish).not.toContain('sha')
     expect(publish).not.toMatch(/\$\(MAKE\)/)
