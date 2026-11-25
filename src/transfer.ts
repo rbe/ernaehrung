@@ -15,10 +15,33 @@ import {
 
 /** Same columns as the CSV the Claude artifact exports, so both directions work. */
 export const CSV_HEAD = [
-  'Datum', 'Uhrzeit', 'Mahlzeit', 'Ort', 'Essen', 'Getränke', 'Portion', 'Tempo', 'Zubereitung',
-  'Zutaten-Marker', 'Backware von', 'Teig', 'Völlegefühl', 'Sodbrennen', 'Blähbauch', 'Winde',
-  'Bauchschmerz', 'Magen max', 'Darm max', 'Beginn', 'Dauer', 'Notiz', 'Stuhl (Bristol)',
-  'Stuhl Anzahl', 'Schlaf', 'Stress', 'Tag Notiz',
+  'Datum',
+  'Uhrzeit',
+  'Mahlzeit',
+  'Ort',
+  'Essen',
+  'Getränke',
+  'Portion',
+  'Tempo',
+  'Zubereitung',
+  'Zutaten-Marker',
+  'Backware von',
+  'Teig',
+  'Völlegefühl',
+  'Sodbrennen',
+  'Blähbauch',
+  'Winde',
+  'Bauchschmerz',
+  'Magen max',
+  'Darm max',
+  'Beginn',
+  'Dauer',
+  'Notiz',
+  'Stuhl (Bristol)',
+  'Stuhl Anzahl',
+  'Schlaf',
+  'Stress',
+  'Tag Notiz',
 ]
 
 const SYM_COLUMNS: [string, SymKey][] = [
@@ -47,17 +70,36 @@ export function toCsv(diary: Tagebuch): string {
       const sc = scores(e)
       const t = diary.tage[e.datum]
       return [
-        e.datum, e.zeit, e.mahlzeit, e.ort, e.essen, e.getraenke, e.portion, e.tempo,
+        e.datum,
+        e.zeit,
+        e.mahlzeit,
+        e.ort,
+        e.essen,
+        e.getraenke,
+        e.portion,
+        e.tempo,
         e.zubereitung.join(', '),
         e.marker.map((m) => LABEL[m] || m).join(', '),
-        e.backHerkunft, e.backTeig,
-        e.sym.voelle, e.sym.sodbrennen, e.sym.blaehbauch, e.sym.winde, e.sym.schmerz,
-        sc ? sc.magen : '', sc ? sc.darm : '',
-        e.beginn, e.dauer, e.notiz,
-        t?.stuhl ?? '', t?.anzahl ?? '', t?.schlaf ?? '', t?.stress ?? '', dayNote(t),
+        e.backHerkunft,
+        e.backTeig,
+        e.sym.voelle,
+        e.sym.sodbrennen,
+        e.sym.blaehbauch,
+        e.sym.winde,
+        e.sym.schmerz,
+        sc ? sc.magen : '',
+        sc ? sc.darm : '',
+        e.beginn,
+        e.dauer,
+        e.notiz,
+        t?.stuhl ?? '',
+        t?.anzahl ?? '',
+        t?.schlaf ?? '',
+        t?.stress ?? '',
+        dayNote(t),
       ]
     })
-  return `﻿${[CSV_HEAD, ...rows].map((r) => r.map(escapeCell).join(';')).join('\r\n')}`
+  return `\uFEFF${[CSV_HEAD, ...rows].map((r) => r.map(escapeCell).join(';')).join('\r\n')}`
 }
 
 export function toJson(diary: Tagebuch): string {
@@ -70,7 +112,7 @@ export function parseCsvRows(text: string, delimiter = ';'): string[][] {
   let row: string[] = []
   let cell = ''
   let quoted = false
-  const src = text.replace(/^﻿/, '')
+  const src = text.replace(/^\uFEFF/, '')
   for (let i = 0; i < src.length; i += 1) {
     const c = src[i]
     if (quoted) {
@@ -104,7 +146,10 @@ export function parseCsvRows(text: string, delimiter = ';'): string[][] {
  * ", " themselves (e.g. "Toast, Weißbrot"), so the longest match wins.
  */
 export function splitKnown(value: string, known: string[]): { found: string[]; unknown: string[] } {
-  const parts = value.split(', ').map((p) => p.trim()).filter(Boolean)
+  const parts = value
+    .split(', ')
+    .map((p) => p.trim())
+    .filter(Boolean)
   const set = new Set(known)
   const found: string[] = []
   const unknown: string[] = []
@@ -139,13 +184,14 @@ function level(v: string | undefined): number | null {
 export type ImportResult = { diary: Tagebuch; skipped: number; unknownLabels: string[] }
 
 export function fromCsv(text: string): ImportResult {
-  const firstLine = text.replace(/^﻿/, '').split(/\r?\n/, 1)[0] || ''
+  const firstLine = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] || ''
   const delimiter = firstLine.includes(';') ? ';' : ','
   const rows = parseCsvRows(text, delimiter)
   if (!rows.length) throw new Error('Die Datei ist leer.')
   const head = rows[0].map((h) => h.trim())
   const col = (name: string) => head.indexOf(name)
-  if (col('Datum') < 0 || col('Essen') < 0) throw new Error('Die Spalten „Datum“ und „Essen“ fehlen. Ist das ein Export des Tagebuchs?')
+  if (col('Datum') < 0 || col('Essen') < 0)
+    throw new Error('Die Spalten „Datum“ und „Essen“ fehlen. Ist das ein Export des Tagebuchs?')
   const get = (r: string[], name: string) => {
     const i = col(name)
     return i < 0 ? '' : (r[i] ?? '').trim()
@@ -212,7 +258,9 @@ export function fromJson(text: string): ImportResult {
   } catch {
     throw new Error('Die Datei ist kein gültiges JSON.')
   }
-  const raw = (parsed && typeof parsed === 'object' && 'data' in parsed ? (parsed as { data: unknown }).data : parsed) as Record<string, unknown>
+  const raw = (
+    parsed && typeof parsed === 'object' && 'data' in parsed ? (parsed as { data: unknown }).data : parsed
+  ) as Record<string, unknown>
   if (!raw || !Array.isArray(raw.eintraege)) throw new Error('In der Datei fehlt die Liste „eintraege“.')
   const diary = normalizeDiary(raw)
   return { diary, skipped: raw.eintraege.length - diary.eintraege.length, unknownLabels: [] }

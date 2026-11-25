@@ -1,3 +1,4 @@
+// id: ADR-0006
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
@@ -97,7 +98,13 @@ describe('container image tags', () => {
   })
 
   it('does not publish main when the default branch is master', () => {
-    const result = publish({ ref: 'refs/heads/main', refName: 'main', defaultBranch: 'master', versionTag: '', build: '' })
+    const result = publish({
+      ref: 'refs/heads/main',
+      refName: 'main',
+      defaultBranch: 'master',
+      versionTag: '',
+      build: '',
+    })
     expect(result.publish).toBe(false)
     expect(result.tags).toEqual([])
   })

@@ -1,3 +1,4 @@
+// id: ADR-0005
 import { describe, expect, it } from 'vitest'
 import { blankDay, blankMeal, type Eintrag, type Tagebuch } from './model'
 import { CSV_HEAD, fromCsv, fromJson, mergeDiaries, parseCsvRows, splitKnown, toCsv, toJson } from './transfer'
@@ -18,7 +19,9 @@ const diary: Tagebuch = {
       beginn: '2 – 6 h',
     }),
   ],
-  tage: { '2026-10-04': { ...blankDay('2026-10-04'), stuhl: '4', anzahl: 2, schlaf: 'gut', stress: '1', notiz: 'Sonntag' } },
+  tage: {
+    '2026-10-04': { ...blankDay('2026-10-04'), stuhl: '4', anzahl: 2, schlaf: 'gut', stress: '1', notiz: 'Sonntag' },
+  },
 }
 
 describe('csv', () => {
@@ -30,7 +33,13 @@ describe('csv', () => {
   })
 
   it('splits lists whose labels contain commas', () => {
-    expect(splitKnown('Reis, Toast, Weißbrot, Misch-, Roggenbrot, Gummibärchen', ['Reis', 'Toast, Weißbrot', 'Misch-, Roggenbrot'])).toEqual({
+    expect(
+      splitKnown('Reis, Toast, Weißbrot, Misch-, Roggenbrot, Gummibärchen', [
+        'Reis',
+        'Toast, Weißbrot',
+        'Misch-, Roggenbrot',
+      ]),
+    ).toEqual({
       found: ['Reis', 'Toast, Weißbrot', 'Misch-, Roggenbrot'],
       unknown: ['Gummibärchen'],
     })
@@ -48,7 +57,13 @@ describe('csv', () => {
     expect(e.marker).toEqual(['reis', 'lauch', 'weissbrot', 'mischbrot'])
     expect(e.zubereitung).toEqual(['gekocht, gegart'])
     expect(e.sym).toEqual(diary.eintraege[0].sym)
-    expect(back.diary.tage['2026-10-04']).toMatchObject({ stuhl: '4', anzahl: 2, schlaf: 'gut', stress: '1', notiz: 'Sonntag' })
+    expect(back.diary.tage['2026-10-04']).toMatchObject({
+      stuhl: '4',
+      anzahl: 2,
+      schlaf: 'gut',
+      stress: '1',
+      notiz: 'Sonntag',
+    })
   })
 
   it('rejects files without the diary columns', () => {

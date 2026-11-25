@@ -1,3 +1,5 @@
+// id: ADR-0001
+// id: ADR-0006
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -31,8 +33,12 @@ describe('packed files', () => {
     const files = JSON.parse(raw)[0].files.map((file) => file.path)
     for (const name of packedNames) expect(files, name).toContain(name)
     for (const file of files) {
-      expect(file, file).toMatch(/^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(cli|server|tagebuch-api|tls-cert)\.mjs|shared\/(openapi\.json|validate\.mjs)|dist\/)/)
-      expect(file, file).not.toMatch(/^(AGENTS\.md|docs\/|src\/|client\/|scripts\/|data\/|artifact\/|\.claude\/|\.github\/)/)
+      expect(file, file).toMatch(
+        /^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(cli|server|tagebuch-api|tls-cert)\.mjs|shared\/(openapi\.json|validate\.mjs)|dist\/)/,
+      )
+      expect(file, file).not.toMatch(
+        /^(CLAUDE\.md|apm\.yml|apm\.lock\.yaml|docs\/|src\/|client\/|scripts\/|data\/|artifact\/|\.claude\/|\.github\/)/,
+      )
     }
   })
 })
@@ -42,14 +48,16 @@ describe('ignore files', () => {
     for (const name of ['.npmignore', '.containerignore']) {
       const source = read(name)
       expect(source, name).toContain('.claude/')
-      expect(source, name).toContain('AGENTS.md')
+      expect(source, name).toContain('CLAUDE.md')
+      expect(source, name).toContain('apm_modules/')
       expect(source, name).toContain('docs/')
       expect(source, name).toContain('data/')
     }
-    expect(read('.gitignore')).toContain('.claude/')
-    expect(read('.gitignore')).not.toContain('docs/')
+    expect(read('.gitignore')).not.toMatch(/^\.claude\/?$/m)
+    expect(read('.gitignore')).toContain('apm_modules/')
+    expect(read('.gitignore')).not.toMatch(/^docs\/?$/m)
     const image = read('Containerfile')
-    expect(image).not.toContain('AGENTS.md')
+    expect(image).not.toContain('CLAUDE.md')
     expect(image).not.toContain('docs/')
     expect(image).not.toContain('.claude')
   })

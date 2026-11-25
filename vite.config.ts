@@ -29,7 +29,13 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs', 'server/**/*.test.mjs', 'shared/**/*.test.mjs', 'client/**/*.test.mjs'],
+    include: [
+      'src/**/*.test.ts',
+      'scripts/**/*.test.mjs',
+      'server/**/*.test.mjs',
+      'shared/**/*.test.mjs',
+      'client/**/*.test.mjs',
+    ],
     reporters: ['default', 'json'],
     outputFile: {
       json: 'build/test-results.json',

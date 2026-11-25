@@ -20,7 +20,7 @@ flowchart LR
   publishContainer --> report
 ```
 
-Die Linien sind die `needs`-Einträge. `build`, `test` und `docs` laufen nebeneinander, sobald `setup` fertig ist. `docs` braucht nur `setup`. `build` baut das Image, prüft es mit Podman und prüft das Linux-Binary `build/ernaehrung` im Node-24-Image. `test` schreibt Coverage und Testergebnis nach `build/`. `docs` schreibt HTML aus `docs/` nach `build/docs`. Diese HTML-Dateien sind nicht Teil des Images.
+Die Linien sind die `needs`-Einträge. `build`, `test` und `docs` laufen nebeneinander, sobald `setup` fertig ist. `docs` braucht nur `setup`. `build` baut das Image, prüft es mit Podman und prüft das Linux-Binary `build/ernaehrung` im Node-24-Image. `test` ruft nacheinander `make editorconfig`, `make format`, `make lint`, `make test`, `make integration` und `make coverage` auf. `make coverage` schreibt den Bericht der geänderten Zeilen nach `build/coverage/`. `docs` schreibt HTML aus `docs/` nach `build/docs`. Diese HTML-Dateien sind nicht Teil des Images.
 
 `publish-container` wartet auf `build` und `test` und lädt das Image-Archiv aus `build`. Es baut das Image nicht erneut, wenn das Archiv da ist. Ein Push auf den Default-Branch `master` startet `publish-container`, nachdem `build` und `test` erfolgreich waren. Ein Tag-Push startet keinen Lauf und veröffentlicht nicht. Jeder andere Branch überspringt `publish-container`. `workflow_dispatch` kann `publish-container` auswählen. Dabei laufen `setup`, `build` und `test` mit. Auf `master` taggt der Lauf die Version und `latest` und behält danach diesen Lauf und die nächstniedrigere Laufnummer auf derselben Zeile. Ein manueller Lauf von einem anderen Ref taggt nur die Version: `latest` bleibt, und `cleanup-container-versions` löscht nichts.
 

@@ -34,7 +34,13 @@ export function History({ diary, onEdit, onEditDay, onDelete }: Props) {
             <div className="day-head">
               <h3>{fmtDate(d)}</h3>
               <div className="daymeta">
-                {t?.stuhl && <span>{t.stuhl === 'keiner' ? 'kein Stuhlgang' : `Stuhl Typ ${t.stuhl}${t.anzahl ? ` · ${t.anzahl}×` : ''}`}</span>}
+                {t?.stuhl && (
+                  <span>
+                    {t.stuhl === 'keiner'
+                      ? 'kein Stuhlgang'
+                      : `Stuhl Typ ${t.stuhl}${t.anzahl ? ` · ${t.anzahl}×` : ''}`}
+                  </span>
+                )}
                 {t?.schlaf && <span>Schlaf {t.schlaf}</span>}
                 {t?.stress && <span>Stress {t.stress}</span>}
                 <button type="button" className="link" onClick={() => onEditDay(d)}>
@@ -56,7 +62,15 @@ export function History({ diary, onEdit, onEditDay, onDelete }: Props) {
   )
 }
 
-function Entry({ entry: e, onEdit, onDelete }: { entry: Eintrag; onEdit: Props['onEdit']; onDelete: Props['onDelete'] }) {
+function Entry({
+  entry: e,
+  onEdit,
+  onDelete,
+}: {
+  entry: Eintrag
+  onEdit: Props['onEdit']
+  onDelete: Props['onDelete']
+}) {
   const [armed, setArmed] = useState(false)
   useEffect(() => {
     if (!armed) return
@@ -65,7 +79,12 @@ function Entry({ entry: e, onEdit, onDelete }: { entry: Eintrag; onEdit: Props['
   }, [armed])
 
   const sc = scores(e)
-  const meta = [e.mahlzeit, e.ort, e.portion && e.portion !== 'normal' ? `Portion ${e.portion}` : '', e.tempo === 'hastig' ? 'hastig' : '']
+  const meta = [
+    e.mahlzeit,
+    e.ort,
+    e.portion && e.portion !== 'normal' ? `Portion ${e.portion}` : '',
+    e.tempo === 'hastig' ? 'hastig' : '',
+  ]
     .filter(Boolean)
     .join(' · ')
 

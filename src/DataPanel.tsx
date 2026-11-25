@@ -66,10 +66,18 @@ export function DataPanel({ diary, filePath, disabled, onImport }: Props) {
         <h2>Exportieren</h2>
         <p className="hint">CSV öffnet sich in Excel oder Numbers. JSON enthält alles und eignet sich zur Sicherung.</p>
         <div className="row-actions">
-          <button type="button" className="btn ghost" onClick={() => download(`vertraeglichkeitstagebuch-${today()}.csv`, toCsv(diary), 'text/csv;charset=utf-8')}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => download(`vertraeglichkeitstagebuch-${today()}.csv`, toCsv(diary), 'text/csv;charset=utf-8')}
+          >
             Als CSV speichern
           </button>
-          <button type="button" className="btn ghost" onClick={() => download(`vertraeglichkeitstagebuch-${today()}.json`, toJson(diary), 'application/json')}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => download(`vertraeglichkeitstagebuch-${today()}.json`, toJson(diary), 'application/json')}
+          >
             Als JSON speichern
           </button>
         </div>
@@ -78,8 +86,8 @@ export function DataPanel({ diary, filePath, disabled, onImport }: Props) {
       <div className="block">
         <h2>Importieren</h2>
         <p className="hint">
-          Nimmt den CSV-Export aus dem Claude-Artefakt oder eine JSON-Sicherung dieser App. Mahlzeiten, die schon da sind, werden
-          übersprungen. Nichts wird gelöscht.
+          Nimmt den CSV-Export aus dem Claude-Artefakt oder eine JSON-Sicherung dieser App. Mahlzeiten, die schon da
+          sind, werden übersprungen. Nichts wird gelöscht.
         </p>
         <div className="row-actions">
           <button type="button" className="btn" disabled={disabled} onClick={() => fileRef.current?.click()}>
@@ -97,8 +105,16 @@ export function DataPanel({ diary, filePath, disabled, onImport }: Props) {
             }}
           />
         </div>
-        {message && <p className="ok" role="status">{message}</p>}
-        {error && <p className="err" role="alert">{error}</p>}
+        {message && (
+          <p className="ok" role="status">
+            {message}
+          </p>
+        )}
+        {error && (
+          <p className="err" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </div>
   )

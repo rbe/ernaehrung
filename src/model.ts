@@ -41,7 +41,14 @@ export type Tagebuch = {
 }
 
 export const MARKER_GROUPS: { name: string; items: [string, string][] }[] = [
-  { name: 'Zwiebelgewächse', items: [['zwiebel', 'Zwiebel'], ['lauch', 'Lauch'], ['knoblauch', 'Knoblauch']] },
+  {
+    name: 'Zwiebelgewächse',
+    items: [
+      ['zwiebel', 'Zwiebel'],
+      ['lauch', 'Lauch'],
+      ['knoblauch', 'Knoblauch'],
+    ],
+  },
   {
     name: 'Brot und Backwaren',
     items: [
@@ -63,7 +70,14 @@ export const MARKER_GROUPS: { name: string; items: [string, string][] }[] = [
       ['kartoffel', 'Kartoffeln'],
     ],
   },
-  { name: 'Milchprodukte', items: [['milch', 'Milch'], ['joghurt', 'Joghurt, Quark'], ['kaese', 'Käse']] },
+  {
+    name: 'Milchprodukte',
+    items: [
+      ['milch', 'Milch'],
+      ['joghurt', 'Joghurt, Quark'],
+      ['kaese', 'Käse'],
+    ],
+  },
   {
     name: 'Gemüse und Obst',
     items: [
@@ -104,8 +118,17 @@ export const MARKER_GROUPS: { name: string; items: [string, string][] }[] = [
 export const LABEL: Record<string, string> = Object.fromEntries(MARKER_GROUPS.flatMap((g) => g.items))
 export const BACK = new Set(['broetchen', 'weissbrot', 'mischbrot', 'vollkorn', 'dinkel', 'suessgebaeck'])
 export const FRUCTAN = [
-  'zwiebel', 'lauch', 'knoblauch', 'broetchen', 'weissbrot', 'mischbrot',
-  'vollkorn', 'dinkel', 'suessgebaeck', 'nudeln', 'muesli',
+  'zwiebel',
+  'lauch',
+  'knoblauch',
+  'broetchen',
+  'weissbrot',
+  'mischbrot',
+  'vollkorn',
+  'dinkel',
+  'suessgebaeck',
+  'nudeln',
+  'muesli',
 ]
 
 export const SYM: [SymKey, string][] = [
@@ -178,7 +201,17 @@ export function blankMeal(now = new Date()): Eintrag {
 }
 
 export function blankDay(datum: string): Tag {
-  return { datum, stuhl: '', anzahl: null, schlaf: '', stress: '', bewegung: '', medikamente: '', notiz: '', geaendert: '' }
+  return {
+    datum,
+    stuhl: '',
+    anzahl: null,
+    schlaf: '',
+    stress: '',
+    bewegung: '',
+    medikamente: '',
+    notiz: '',
+    geaendert: '',
+  }
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v))

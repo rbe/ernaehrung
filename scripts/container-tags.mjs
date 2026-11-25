@@ -124,7 +124,8 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   try {
     assertNodeVersion(process.env.NODE_VERSION)
-    const imageName = process.env.IMAGE_NAME || (process.env.GITHUB_REPOSITORY ? `ghcr.io/${process.env.GITHUB_REPOSITORY}` : '')
+    const imageName =
+      process.env.IMAGE_NAME || (process.env.GITHUB_REPOSITORY ? `ghcr.io/${process.env.GITHUB_REPOSITORY}` : '')
     const selected = selectNearestVersionTag(readListedTags(), { prefer: process.env.GITHUB_REF_NAME || '' })
     const result = resolveImageTags({
       imageName,

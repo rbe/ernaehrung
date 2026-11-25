@@ -1,8 +1,15 @@
+// id: ADR-0006
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { collectReport, explainContainerPublish, explainPrune, MISSING_QUALITY, LOST_TEST_OUTPUT } from './collect-report.mjs'
+import {
+  collectReport,
+  explainContainerPublish,
+  explainPrune,
+  MISSING_QUALITY,
+  LOST_TEST_OUTPUT,
+} from './collect-report.mjs'
 
 const roots = []
 const sha = '0123456789abcdef0123456789abcdef01234567'
@@ -106,7 +113,11 @@ describe('collectReport', () => {
       }),
     )
     write(root, 'build/logs/build.log', 'smoke-linux-binary\nImage smoke passed\n')
-    write(root, 'build/status/build.txt', 'node=24\nimage=ghcr.io/rbe/ernaehrung\nimage_saved=false\nlinux_binary=present\n')
+    write(
+      root,
+      'build/status/build.txt',
+      'node=24\nimage=ghcr.io/rbe/ernaehrung\nimage_saved=false\nlinux_binary=present\n',
+    )
     write(root, 'build/logs/docs.log', 'Rendered 2 docs page(s) to build/docs\n')
     write(
       root,
@@ -130,7 +141,14 @@ describe('collectReport', () => {
     write(
       root,
       'build/coverage/coverage-summary.json',
-      JSON.stringify({ total: { lines: { total: 10, covered: 8, pct: 80 }, statements: { pct: 70 }, functions: { pct: 60 }, branches: { pct: 50 } } }),
+      JSON.stringify({
+        total: {
+          lines: { total: 10, covered: 8, pct: 80 },
+          statements: { pct: 70 },
+          functions: { pct: 60 },
+          branches: { pct: 50 },
+        },
+      }),
     )
 
     const result = collectReport(root)
@@ -193,12 +211,18 @@ describe('collectReport', () => {
       'build/incoming/traces/trace-publish-container/prune.txt',
       'image=ghcr.io/rbe/ernaehrung\ncurrent=1.0.0-42\nkept=2\ndeleted=3\n',
     )
-    write(root, 'build/incoming/traces/trace-publish-container/publish-container.log', 'podman push ghcr.io/rbe/ernaehrung:1.0.0-42\n')
+    write(
+      root,
+      'build/incoming/traces/trace-publish-container/publish-container.log',
+      'podman push ghcr.io/rbe/ernaehrung:1.0.0-42\n',
+    )
 
     const result = collectReport(root)
     const index = readFileSync(result.index, 'utf8')
     expect(index).toContain('Pushed ghcr.io/rbe/ernaehrung:1.0.0-42, ghcr.io/rbe/ernaehrung:latest.')
-    expect(index).toContain('Resolved tags for this ref: ghcr.io/rbe/ernaehrung:1.0.0-42, ghcr.io/rbe/ernaehrung:latest (publish=true).')
+    expect(index).toContain(
+      'Resolved tags for this ref: ghcr.io/rbe/ernaehrung:1.0.0-42, ghcr.io/rbe/ernaehrung:latest (publish=true).',
+    )
     expect(index).toContain('Package cleanup kept 2 package versions and deleted 3 older package versions.')
     expect(index).not.toContain('edge')
     expect(index).not.toContain('sha-')

@@ -1,3 +1,4 @@
+// id: ADR-0007
 import { describe, expect, it } from 'vitest'
 import { clientReleaseTag } from './client-release.mjs'
 

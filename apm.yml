@@ -1,0 +1,24 @@
+name: ernaehrung
+version: 1.0.0
+targets:
+  - claude
+dependencies:
+  apm:
+    - git: rbe/ralfskills
+      ref: main
+      skills:
+        - plan
+        - develop
+        - review
+        - release
+        - record
+        - project-report
+        - project-setup
+        - github-pipeline
+        - migrate-docs
+        - node
+        - shell
+        - security
+        - privacy
+        - api-design
+        - ux-ui-design
