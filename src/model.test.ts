@@ -1,3 +1,4 @@
+// id: ADR-0004
 import { describe, expect, it } from 'vitest'
 import { analyse, blankMeal, features, normalizeDiary, onsetCounts, scores, type Eintrag } from './model'
 
@@ -11,7 +12,9 @@ describe('scores', () => {
   it('is null until a symptom is rated and takes the strongest per group', () => {
     expect(scores(meal({}))).toBeNull()
     expect(scores(meal({ sym: { ...none, voelle: 2, sodbrennen: 1, winde: 3 } }))).toEqual({ magen: 2, darm: 3 })
-    expect(scores(meal({ sym: { voelle: null, sodbrennen: null, blaehbauch: 1, winde: null, schmerz: null } }))).toEqual({ magen: 0, darm: 1 })
+    expect(
+      scores(meal({ sym: { voelle: null, sodbrennen: null, blaehbauch: 1, winde: null, schmerz: null } })),
+    ).toEqual({ magen: 0, darm: 1 })
   })
 })
 
@@ -52,7 +55,7 @@ describe('onsetCounts', () => {
     const counts = onsetCounts([
       meal({ sym: { ...none, winde: 2 }, beginn: '2 – 6 h' }),
       meal({ sym: { ...none, voelle: 1 } }),
-      meal({ sym: { ...none } , beginn: 'unter 30 min' }),
+      meal({ sym: { ...none }, beginn: 'unter 30 min' }),
     ])
     expect(counts).toContainEqual(['2 – 6 h', 1])
     expect(counts).toContainEqual(['unter 30 min', 0])
@@ -63,7 +66,11 @@ describe('onsetCounts', () => {
 describe('normalizeDiary', () => {
   it('drops entries without a valid date and fills missing fields', () => {
     const d = normalizeDiary({
-      eintraege: [{ id: 'a', datum: '2026-10-04', essen: 'Reis', sym: { winde: '2' } }, { id: 'b', datum: 'gestern' }, 7],
+      eintraege: [
+        { id: 'a', datum: '2026-10-04', essen: 'Reis', sym: { winde: '2' } },
+        { id: 'b', datum: 'gestern' },
+        7,
+      ],
       tage: { '2026-10-04': { stuhl: '4', anzahl: '2' }, kaputt: {} },
     })
     expect(d.eintraege).toHaveLength(1)

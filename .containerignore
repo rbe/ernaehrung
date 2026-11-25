@@ -2,7 +2,7 @@
 .github
 .claude/
 .cursor/
-AGENTS.md
+apm_modules/
 CLAUDE.md
 docs/
 node_modules

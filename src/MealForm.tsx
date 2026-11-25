@@ -137,7 +137,12 @@ export function MealForm({ initial, editing, focusSymptoms, disabled, onSave, on
             <p className="eyebrow">Backware genauer</p>
             <div className="field">
               <span className="lbl">Woher</span>
-              <Seg label="Woher" options={OPTS.backHerkunft} value={form.backHerkunft} onChange={(v) => set('backHerkunft', v)} />
+              <Seg
+                label="Woher"
+                options={OPTS.backHerkunft}
+                value={form.backHerkunft}
+                onChange={(v) => set('backHerkunft', v)}
+              />
             </div>
             <div className="field">
               <span className="lbl">Teig</span>
@@ -156,12 +161,20 @@ export function MealForm({ initial, editing, focusSymptoms, disabled, onSave, on
           <button
             type="button"
             className="btn ghost"
-            onClick={() => setForm((f) => ({ ...f, beginn: '', sym: { voelle: 0, sodbrennen: 0, blaehbauch: 0, winde: 0, schmerz: 0 } }))}
+            onClick={() =>
+              setForm((f) => ({
+                ...f,
+                beginn: '',
+                sym: { voelle: 0, sodbrennen: 0, blaehbauch: 0, winde: 0, schmerz: 0 },
+              }))
+            }
           >
             Keine Beschwerden
           </button>
         </div>
-        <p className="hint">Am besten 3 bis 4 Stunden nach dem Essen und abends nachtragen. 0 keine · 1 leicht · 2 mittel · 3 stark.</p>
+        <p className="hint">
+          Am besten 3 bis 4 Stunden nach dem Essen und abends nachtragen. 0 keine · 1 leicht · 2 mittel · 3 stark.
+        </p>
         <div>
           {SYM.map(([key, label]) => (
             <div className="sym" key={key}>

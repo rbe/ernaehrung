@@ -1,9 +1,12 @@
-import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+// id: ADR-0006
+// id: ADR-0007
+// id: ADR-0009
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const workflowDir = new URL('../.github/workflows/', import.meta.url)
-const SDLC_SHA256 = '45c6cf23664d030c61f0fedd2d0639cd9dc2dc7bb03c14167dce61fed9d495d6'
+const SDLC_INCLUDE = 'include .claude/skills/github-pipeline/sdlc.mk'
+const gates = ['editorconfig', 'format', 'lint', 'test', 'integration', 'coverage']
 
 const jobNames = ['setup', 'build', 'test', 'docs', 'publish-container', 'report']
 
@@ -11,7 +14,7 @@ const makeSteps = [
   'cleanup-actions-artifacts',
   'setup',
   'build',
-  'test',
+  ...gates,
   'docs',
   'login',
   'publish-container',
@@ -67,14 +70,17 @@ function jobs(source) {
 }
 
 function uploadBlocks(source) {
-  return source.split('uses: actions/upload-artifact@v7').slice(1).map((part) => {
-    const lines = []
-    for (const line of part.split('\n').slice(1)) {
-      if (/^ {6}- /.test(line)) break
-      lines.push(line)
-    }
-    return lines.join('\n')
-  })
+  return source
+    .split('uses: actions/upload-artifact@v7')
+    .slice(1)
+    .map((part) => {
+      const lines = []
+      for (const line of part.split('\n').slice(1)) {
+        if (/^ {6}- /.test(line)) break
+        lines.push(line)
+      }
+      return lines.join('\n')
+    })
 }
 
 function makefile() {
@@ -129,7 +135,9 @@ describe('workflow', () => {
     for (const name of jobNames) {
       expect(pipeline[name], name).toMatch(new RegExp(`^\\s*(?:- )?run: make ${name}\\s*$`, 'm'))
     }
-    expect(source).not.toMatch(/make host-checks|make ci\b|make npm-tarball|make npm-publish|make macos-binary|make ci-image|make release-assets|make prune-container-versions/)
+    expect(source).not.toMatch(
+      /make host-checks|make ci\b|make npm-tarball|make npm-publish|make macos-binary|make ci-image|make release-assets|make prune-container-versions/,
+    )
     expect(source).not.toContain('npm-package')
     expect(source).not.toContain('publish-npm')
     expect(source).not.toContain('publish-github')
@@ -150,7 +158,7 @@ describe('workflow', () => {
     const env = block(source, 'env')
     expect(env).toContain('IMAGE: ghcr.io/rbe/ernaehrung')
     expect(env).toContain('IMAGE_NAME: ghcr.io/rbe/ernaehrung')
-    expect(env).toContain('NODE_VERSION: "24"')
+    expect(env).toContain("NODE_VERSION: '24'")
     expect(env).toContain('SDLC_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}')
     expect(source.match(/IMAGE_NAME:/g)).toEqual(['IMAGE_NAME:'])
     expect(source.match(/NODE_VERSION:/g)).toEqual(['NODE_VERSION:'])
@@ -264,7 +272,9 @@ describe('workflow', () => {
     const setupRuns = [...pipeline.setup.matchAll(/^\s*(?:- )?run: make (\S+)\s*$/gm)].map((match) => match[1])
     expect(setupRuns[0]).toBe('cleanup-actions-artifacts')
     expect(setupRuns.indexOf('cleanup-actions-artifacts')).toBeLessThan(setupRuns.indexOf('setup'))
-    expect(pipeline.setup.indexOf('run: make cleanup-actions-artifacts')).toBeLessThan(pipeline.setup.indexOf('actions/upload-artifact'))
+    expect(pipeline.setup.indexOf('run: make cleanup-actions-artifacts')).toBeLessThan(
+      pipeline.setup.indexOf('actions/upload-artifact'),
+    )
     expect(pipeline.setup).toContain('actions: write')
     expect(pipeline.setup).toContain('GH_TOKEN: ${{ github.token }}')
     const publish = pipeline['publish-container']
@@ -281,13 +291,15 @@ describe('workflow', () => {
     for (const name of jobNames) {
       if (name === 'publish-container') continue
       expect(pipeline[name], name).not.toContain('cleanup-container-versions')
+      if (name === 'test') continue
       expect(pipeline[name], name).not.toContain('fetch-depth:')
     }
+    expect(pipeline.test).toContain('fetch-depth: 0')
     expect(pipeline.setup).not.toContain('fetch-depth:')
   })
 
   it('names the pipeline in the docs and keeps the removed targets out', () => {
-    for (const file of ['../AGENTS.md', '../README.md', '../docs/pipeline-rules.md', '../docs/pipeline.md']) {
+    for (const file of ['../README.md', '../docs/pipeline-rules.md', '../docs/pipeline.md']) {
       const text = readFileSync(new URL(file, import.meta.url), 'utf8')
       expect(text, file).not.toContain('npm-package')
       expect(text, file).not.toContain('publish-npm')
@@ -297,15 +309,13 @@ describe('workflow', () => {
       for (const name of jobNames) expect(text, `${file} ${name}`).toContain(name)
       expect(text, file).toContain('cleanup-container-versions')
     }
-    const agents = readFileSync(new URL('../AGENTS.md', import.meta.url), 'utf8')
-    expect(agents).not.toContain('publish-github')
-    expect(agents).toContain('A tag push does not start a run.')
-    expect(agents).toContain('cleanup-actions-artifacts')
     const rules = readFileSync(new URL('../docs/pipeline-rules.md', import.meta.url), 'utf8')
+    expect(rules).toContain('A tag push does not start a run.')
+    expect(rules).toContain('cleanup-actions-artifacts')
     expect(rules).toContain('publish-github')
     expect(rules).toContain('does not publish a GitHub release')
     expect(rules).toContain('retention-days')
-    expect(rules).toContain('sdlc.mk')
+    expect(rules).toContain('.claude/skills/github-pipeline/sdlc.mk')
   })
 
   it('keeps publish permissions on the publish job', () => {
@@ -336,24 +346,70 @@ describe('workflow', () => {
 describe('Makefile CI targets', () => {
   const source = makefile()
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  const sdlc = readFileSync(new URL('../sdlc.mk', import.meta.url))
 
-  it('includes the shared makefile byte for byte', () => {
-    expect(createHash('sha256').update(sdlc).digest('hex')).toBe(SDLC_SHA256)
-    const includeAt = source.indexOf('\ninclude sdlc.mk\n')
+  it('includes the installed sdlc.mk before any target and keeps no root copy', () => {
+    expect(existsSync(new URL('../sdlc.mk', import.meta.url))).toBe(false)
+    expect(existsSync(new URL('../.claude/skills/github-pipeline/sdlc.mk', import.meta.url))).toBe(true)
+    const includeAt = source.indexOf(`\n${SDLC_INCLUDE}\n`)
     expect(includeAt).toBeGreaterThan(-1)
+    expect(source.match(/^include /gm)).toEqual(['include '])
     expect(source.slice(0, includeAt)).not.toMatch(/^[a-zA-Z0-9_-]+:/m)
-    for (const name of ['help', 'version', 'ci', 'report', 'publish-tags', 'cleanup-container-versions', 'cleanup-github-releases', 'cleanup-actions-artifacts']) {
-      expect(source, name).not.toMatch(new RegExp(`^${name}:`, 'm'))
+    const contract = [
+      'setup',
+      'build',
+      'test',
+      'docs',
+      'login',
+      'image',
+      'image-ci',
+      'publish-container',
+      ...gates,
+      'format-fix',
+      'test-changed',
+      'help',
+    ]
+    const shared = [
+      'version',
+      'ci',
+      'report',
+      'publish-tags',
+      'cleanup-container-versions',
+      'cleanup-github-releases',
+      'cleanup-actions-artifacts',
+    ]
+    for (const name of [...contract, ...shared]) {
+      expect(source, name).not.toMatch(new RegExp(`^_?${name}:`, 'm'))
     }
     expect(source).toContain('IMAGE ?= $(IMAGE_NAME)')
     expect(source).toContain('PACKAGE ?= $(OWNER)/$(NAME)')
     expect(source).toContain('KEEP_VERSIONS ?= 2')
-    expect(source).not.toContain('host-checks')
-    expect(source).not.toContain('prune-container-versions')
     expect(source).not.toContain('container-tags.mjs')
     expect(source).not.toContain('collect-report.mjs')
     expect(source).not.toContain('publish-github')
+  })
+
+  it('sets a command variable for each gate', () => {
+    for (const key of [
+      'SETUP_CMD',
+      'BUILD_CMD',
+      'TEST_CMD',
+      'FORMAT_CMD',
+      'FORMAT_FIX_CMD',
+      'LINT_CMD',
+      'INTEGRATION_CMD',
+      'COVERAGE_CMD',
+      'TEST_CHANGED_CMD',
+      'DOCS_CMD',
+    ]) {
+      expect(source, key).toMatch(new RegExp(`^${key} = \\S`, 'm'))
+    }
+    expect(source).toMatch(/^FORMAT_CMD = .*prettier --check \.$/m)
+    expect(source).toMatch(/^FORMAT_FIX_CMD = .*prettier --write \.$/m)
+    expect(source).toMatch(/^LINT_CMD = .*eslint \.$/m)
+    expect(source).toMatch(/^TEST_CHANGED_CMD = [\s\S]*?vitest related --run [\s\S]*?build\/coverage\/changed\.txt/m)
+    expect(source).toMatch(/^COVERAGE_CMD = [\s\S]*?REPORT=build\/coverage\/lcov\.info \$\(DIFF_COVER\)/m)
+    expect(source).toContain('RENDER_DOCS = 1')
+    expect(source).toContain('PUBLISH_IMAGE = 1')
   })
 
   it('uses Podman in CI and on a laptop', () => {
@@ -361,33 +417,27 @@ describe('Makefile CI targets', () => {
     expect(source).toContain('CI_IMAGE ?= localhost/$(NAME):ci')
     expect(source).toContain(`NAME ?= ${pkg.name}`)
     expect(source).toContain('IMAGE_NAME ?= ghcr.io/$(OWNER)/$(NAME)')
-    expect(source).not.toMatch(/docker/i)
-    expect(source).not.toContain('CONTAINER')
+    expect(source).not.toMatch(/\bdocker (run|build|push|login|save|load)\b/)
+    expect(source).not.toContain('CONTAINER_ENGINE')
     expect(source).toContain('podman run')
-    expect(source).toContain('podman build')
   })
 
   it('keeps the product block and uses it', () => {
-    for (const key of ['NAME', 'PORT', 'DATA_FILE', 'DATA_ENV', 'API_PATH', 'SMOKE_NEEDLE']) {
+    for (const key of ['NAME', 'PORT', 'DATA_FILE', 'DATA_ENV', 'SMOKE_PATH', 'SMOKE_NEEDLE']) {
       expect(source, key).toMatch(new RegExp(`^${key} \\?= \\S`, 'm'))
     }
     expect(source).toContain('PORT ?= 4174')
-    expect(source).toContain('API_PATH ?= /api/tagebuch')
+    expect(source).toContain('SMOKE_PATH ?= /api/tagebuch')
     expect(source).toContain('SMOKE_NEEDLE ?= eintraege')
     expect(source).toContain('DATA_ENV ?= ERNAEHRUNG_FILE')
     expect(targetChunk(source, 'run')).toContain('$(DATA_ENV)=/app/$(DATA_FILE)')
-    const build = targetChunk(source, '_build')
-    expect(build).toContain('$(API_PATH)')
-    expect(build).toContain('$(SMOKE_NEEDLE)')
-    expect(build).toContain('id="root"')
+    const smoke = source.slice(source.indexOf('SMOKE_CMD ='), source.indexOf(SDLC_INCLUDE))
+    expect(smoke).toContain('$(SMOKE_PATH)')
+    expect(smoke).toContain('$(SMOKE_NEEDLE)')
+    expect(smoke).toContain('id="root"')
   })
 
   it('keeps local run on Podman without host Node', () => {
-    const image = targetChunk(source, 'image')
-    expect(image).toContain('podman build')
-    expect(image).toContain('-t "$(CI_IMAGE)"')
-    expect(image).toContain('-t "$(IMAGE)"')
-    expect(image).not.toContain('npm')
     expect(targetChunk(source, 'run')).toContain('podman run')
     expect(targetChunk(source, 'run')).not.toContain('npm')
     expect(source).toContain('run: image')
@@ -395,57 +445,33 @@ describe('Makefile CI targets', () => {
     expect(source).not.toContain('publish-npm')
   })
 
-  it('splits the branch pipeline into the job targets and always saves the image', () => {
-    for (const name of jobNames) {
-      if (name === 'report') continue
-      expect(targetChunk(source, name), name).toContain('Match CI')
-      expect(targetChunk(source, name), name).toContain(`SDLC_LOG,${name},_${name}`)
-    }
-    const setup = targetChunk(source, '_setup')
+  it('packs the dependencies in setup and builds the binary and the image in build', () => {
+    const setup = source.slice(source.indexOf('SETUP_CMD ='), source.indexOf('BUILD_CMD ='))
     expect(setup).toContain('$(NODE_RUN) npm ci')
     expect(setup).toContain('npm audit --audit-level=high')
     expect(setup).toContain('npm audit reported advisories; continuing')
     expect(setup).toContain('refs/tags/v*')
     expect(setup).toContain('package.json')
     expect(setup).toContain('tar -cf build/deps/node_modules.tar node_modules')
-    expect(source.match(/\$\(NODE_RUN\) npm ci/g)).toHaveLength(1)
-    const build = targetChunk(source, '_build')
+    const build = source.slice(source.indexOf('BUILD_CMD ='), source.indexOf('TEST_CMD ='))
     expect(build).toContain('$(THIS_MAKE) --no-print-directory smoke-linux-binary')
-    expect(build).toContain('$(THIS_MAKE) --no-print-directory image')
-    expect(build).toContain('podman save -o build/image/$(NAME)-image.tar "$(CI_IMAGE)"')
-    expect(build).not.toContain('SAVE_IMAGE')
+    expect(build).toContain('$(THIS_MAKE) --no-print-directory image-ci')
     expect(build).not.toContain('refs/heads')
     expect(build).not.toContain('refs/tags')
-    expect(targetChunk(source, '_test')).toContain('$(NODE_RUN) npm test -- --coverage')
+    expect(source).toMatch(/^TEST_CMD = [\s\S]*?\$\(NODE_RUN\) npm test;/m)
     expect(targetChunk(source, 'linux-binary')).toContain('$(NODE_RUN) npm run package:binary')
     expect(targetChunk(source, 'smoke-linux-binary')).toContain('node scripts/smoke-binary.mjs build/$(NAME)')
-    expect(targetChunk(source, '_docs')).toContain('node scripts/render-docs.mjs')
-    expect(targetChunk(source, '_docs')).toContain('build/docs')
+    const docs = source.slice(source.indexOf('DOCS_CMD ='), source.indexOf('PUBLISH_IMAGE ='))
+    expect(docs).toContain('node scripts/render-docs.mjs')
+    expect(docs).toContain('build/docs')
   })
 
-  it('publishes version-run and latest from make version and does not publish a GitHub release', () => {
+  it('leaves version, publish, and login to sdlc.mk and does not publish a GitHub release', () => {
     expect(source).not.toContain('macos-package')
-    expect(source).not.toContain('publish-github')
-    expect(source).not.toContain('npm-package')
-    expect(source).not.toContain('publish-npm')
     expect(source).not.toContain('gh release')
     expect(source).not.toContain('npm publish')
-    const publish = targetChunk(source, '_publish-container')
-    expect(publish).toContain('build/publish-version.txt')
-    expect(publish).toContain('$(THIS_MAKE) -s --no-print-directory version')
-    expect(publish).toContain('$(THIS_MAKE) -s --no-print-directory publish-tags')
-    expect(publish).toContain('podman push "$(IMAGE):$$tag"')
-    expect(publish).not.toContain('for tag in "$$version" latest')
-    expect(publish).not.toContain('edge')
-    expect(publish).not.toContain('sha')
-    expect(publish).not.toMatch(/\$\(MAKE\)/)
-    expect(targetChunk(source, 'image')).not.toMatch(/\bpush\b/)
-    const login = targetChunk(source, 'login')
-    expect(login).toContain("podman login ghcr.io --username")
-    expect(login).toContain('--password-stdin')
-    expect(login).toContain('REGISTRY_USER')
-    expect(login).toContain('REGISTRY_TOKEN')
-    expect(login).not.toMatch(/\$\(MAKE\)/)
+    expect(source).not.toMatch(/\bpodman push\b/)
+    expect(source).not.toMatch(/\bpodman login\b/)
   })
 })
 

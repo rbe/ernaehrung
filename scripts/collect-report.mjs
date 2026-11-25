@@ -58,7 +58,9 @@ export function explainContainerPublish(ctx, record = {}) {
   if (result === 'success') {
     return {
       state: 'success',
-      text: tagList ? `publish-container succeeded. Tags: ${tagList}.` : 'publish-container succeeded. The tag list was not recorded.',
+      text: tagList
+        ? `publish-container succeeded. Tags: ${tagList}.`
+        : 'publish-container succeeded. The tag list was not recorded.',
     }
   }
   if (result === 'failure') {
@@ -268,7 +270,10 @@ function renderIndex(model) {
   const lines = []
   const sha = model.sha ? model.sha.slice(0, 12) : 'unknown'
   lines.push('# Run report', '')
-  lines.push(`\`${model.name}\` ${model.version} · ${model.event || 'local'} · ${model.ref || 'no ref'} · \`${sha}\``, '')
+  lines.push(
+    `\`${model.name}\` ${model.version} · ${model.event || 'local'} · ${model.ref || 'no ref'} · \`${sha}\``,
+    '',
+  )
   if (model.runUrl) lines.push(`[Workflow run](${model.runUrl})`, '')
   const failed = model.jobs.filter((job) => job.result === 'failure').map((job) => job.name)
   const skipped = model.jobs.filter((job) => job.result === 'skipped').map((job) => job.name)
@@ -431,7 +436,10 @@ export function collectReport(root, override = {}) {
   if (String(ctx.REF || '').startsWith('refs/tags/v') && (pkg.version || build.version)) {
     const tag = String(ctx.REF_NAME || '').replace(/^v/, '')
     const packageVersion = pkg.version || build.version
-    tagCheck = tag === packageVersion ? `Tag v${tag} matches package.json.` : `Tag v${tag} does not match package.json version ${packageVersion}.`
+    tagCheck =
+      tag === packageVersion
+        ? `Tag v${tag} matches package.json.`
+        : `Tag v${tag} does not match package.json version ${packageVersion}.`
   }
   const docsLog = logs.get('docs.log')
   let docsLine = ''
@@ -457,7 +465,10 @@ export function collectReport(root, override = {}) {
   }
 
   const lostTestOutput = ctx.TEST_REPORTS === 'true' && ctx.EVENT_NAME === 'push' && !tests && !coverage
-  const runUrl = ctx.SERVER_URL && ctx.REPOSITORY && ctx.RUN_ID ? `${ctx.SERVER_URL}/${ctx.REPOSITORY}/actions/runs/${ctx.RUN_ID}` : ''
+  const runUrl =
+    ctx.SERVER_URL && ctx.REPOSITORY && ctx.RUN_ID
+      ? `${ctx.SERVER_URL}/${ctx.REPOSITORY}/actions/runs/${ctx.RUN_ID}`
+      : ''
   const model = {
     name: pkg.name || 'ernaehrung',
     version,

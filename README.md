@@ -62,7 +62,7 @@ npm install
 npm start
 ```
 
-`make setup` installiert mit `npm ci` im Node-24-Image, lässt `npm audit` als Warnung laufen und packt `node_modules`. Ist der Checkout ein Tag `v*`, prüft es die Version gegen `package.json`. `make test` führt die Tests in diesem Image aus und schreibt den Coverage-Bericht und die Testergebnisse nach `build/`.
+`make setup` installiert mit `npm ci` im Node-24-Image, lässt `npm audit` als Warnung laufen und packt `node_modules`. Ist der Checkout ein Tag `v*`, prüft es die Version gegen `package.json`. `make test` führt die Tests in diesem Image aus. `make coverage` schreibt den Coverage-Bericht nach `build/coverage/`. `make format` prüft mit Prettier, `make lint` prüft mit ESLint. `make help` zeigt alle Targets.
 
 Der Entwicklungsserver läuft auf http://127.0.0.1:5174. `npm run preview` baut die Oberfläche und liefert sie über https://127.0.0.1:4174 aus. Dieser Server nutzt ein self-signed Zertifikat, `data/tls/cert.pem` und `data/tls/key.pem`, und legt das Paar an, wenn es fehlt. Ein abgelaufenes Paar wird ersetzt. `--cert` und `--key` (oder `ERNAEHRUNG_TLS_CERT` und `ERNAEHRUNG_TLS_KEY`) wählen andere Dateien.
 

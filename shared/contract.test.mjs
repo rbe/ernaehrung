@@ -1,3 +1,4 @@
+// id: ADR-0002
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import https from 'node:https'
@@ -145,7 +146,9 @@ describe('openapi contract', () => {
       expect(saved.ok).toBe(true)
       const again = await client.getTagebuch()
       expect(again.data.eintraege[0].essen).toBe('Reis')
-      await expect(client.putTagebuch({ data: diary(), revision: loaded.revision })).rejects.toBeInstanceOf(ConflictError)
+      await expect(client.putTagebuch({ data: diary(), revision: loaded.revision })).rejects.toBeInstanceOf(
+        ConflictError,
+      )
     } finally {
       await new Promise((resolve) => server.close(resolve))
       rmSync(dir, { recursive: true, force: true })
@@ -161,7 +164,9 @@ describe('openapi contract', () => {
         return new Response(JSON.stringify({ error: 'conflict' }), { status: 409 })
       },
     })
-    await expect(client.putTagebuch({ data: { eintraege: [], tage: { gestern: {} } } })).rejects.toBeInstanceOf(ContractError)
+    await expect(client.putTagebuch({ data: { eintraege: [], tage: { gestern: {} } } })).rejects.toBeInstanceOf(
+      ContractError,
+    )
     expect(calls).toEqual([])
 
     await expect(client.putTagebuch({ data: { eintraege: [], tage: {} } })).rejects.toBeInstanceOf(ConflictError)

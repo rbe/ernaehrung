@@ -69,9 +69,7 @@ export function createStore(file) {
 }
 
 export const store = createStore(
-  process.env.ERNAEHRUNG_FILE
-    ? path.resolve(process.env.ERNAEHRUNG_FILE)
-    : path.resolve('data/tagebuch.json'),
+  process.env.ERNAEHRUNG_FILE ? path.resolve(process.env.ERNAEHRUNG_FILE) : path.resolve('data/tagebuch.json'),
 )
 
 function emit(res, status, payload) {

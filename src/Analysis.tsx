@@ -10,7 +10,10 @@ function Line({ name, mit, ohne, hot }: { name: string; mit: number; ohne: numbe
     <div className="tl">
       <span className="k">{name}</span>
       <div className="track" aria-hidden="true">
-        <span className={`span${hot ? ' hot' : ''}`} style={{ left: pos(lo), width: `calc(${pos(hi)} - ${pos(lo)})` }} />
+        <span
+          className={`span${hot ? ' hot' : ''}`}
+          style={{ left: pos(lo), width: `calc(${pos(hi)} - ${pos(lo)})` }}
+        />
         <span className="dot ohne" style={{ left: pos(ohne) }} />
         <span className={`dot mit${hot ? ' hot' : ''}`} style={{ left: pos(mit) }} />
       </div>
@@ -48,15 +51,15 @@ export function Analysis({ entries }: { entries: Eintrag[] }) {
 
       {rated.length < 2 ? (
         <p className="empty">
-          Sobald mindestens zwei Mahlzeiten mit Beschwerden bewertet sind, erscheint hier der Vergleich. Aussagekräftig wird es nach
-          etwa zwei Wochen.
+          Sobald mindestens zwei Mahlzeiten mit Beschwerden bewertet sind, erscheint hier der Vergleich. Aussagekräftig
+          wird es nach etwa zwei Wochen.
         </p>
       ) : (
         <>
           {rated.length < 15 && (
             <p className="note">
-              Noch wenig Daten. Einzelne Ausreißer verschieben die Werte stark. Erst Merkmale mit mindestens {MIN_N} Mahlzeiten ernst
-              nehmen.
+              Noch wenig Daten. Einzelne Ausreißer verschieben die Werte stark. Erst Merkmale mit mindestens {MIN_N}{' '}
+              Mahlzeiten ernst nehmen.
             </p>
           )}
           <div className="dl">
@@ -90,7 +93,11 @@ export function Analysis({ entries }: { entries: Eintrag[] }) {
                 <div className="frow-head">
                   <div>
                     <span className="eyebrow">{r.gruppe}</span> <strong>{r.label}</strong>
-                    {r.auffaellig ? <span className="flag">auffällig</span> : r.n < MIN_N ? <span className="few">wenig Daten</span> : null}
+                    {r.auffaellig ? (
+                      <span className="flag">auffällig</span>
+                    ) : r.n < MIN_N ? (
+                      <span className="few">wenig Daten</span>
+                    ) : null}
                   </div>
                   <span className="n">{r.n}×</span>
                 </div>
@@ -105,7 +112,9 @@ export function Analysis({ entries }: { entries: Eintrag[] }) {
       {onset.some(([, c]) => c > 0) && (
         <div className="stack tight">
           <h3>Wann beginnen die Beschwerden?</h3>
-          <p className="note">Früh (unter 2 h) spricht eher für den Magen: Menge, Fett, Tempo. Spät (2 bis 6 h) eher für Gärung im Darm.</p>
+          <p className="note">
+            Früh (unter 2 h) spricht eher für den Magen: Menge, Fett, Tempo. Spät (2 bis 6 h) eher für Gärung im Darm.
+          </p>
           <div className="bars">
             {onset.map(([label, count]) => (
               <div className="bar" key={label}>

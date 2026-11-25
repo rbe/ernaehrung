@@ -1,8 +1,4 @@
-import {
-  ContractError as SchemaContractError,
-  validateRequest,
-  validateResponse,
-} from '../../shared/validate.mjs'
+import { ContractError as SchemaContractError, validateRequest, validateResponse } from '../../shared/validate.mjs'
 import type {
   ErrorBody,
   GetTagebuchResponse,

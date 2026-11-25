@@ -5,9 +5,7 @@
     "version": "1.0.0",
     "description": "HTTP API for the local diary at /api/tagebuch. No authentication. The server binds to 127.0.0.1 unless it is started with --host."
   },
-  "servers": [
-    { "url": "https://127.0.0.1:4174" }
-  ],
+  "servers": [{ "url": "https://127.0.0.1:4174" }],
   "paths": {
     "/api/tagebuch": {
       "get": {

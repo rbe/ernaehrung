@@ -1,6 +1,13 @@
 # Node app delivered as a container image.
-# Set the product values, then include sdlc.mk before any target.
-# sdlc.mk is copied unchanged from the common SDLC.
+# Make contract: project-setup. help is the default goal. The target
+# names are setup, build, test, editorconfig, format, format-fix, lint,
+# integration, coverage, test-changed, docs, and login. This makefile
+# sets the command variables of the contract and defines none of those
+# targets again. npm, Podman, python, and tar run inside the commands.
+# GitHub makefile: the product values and the command variables come
+# first, then the include of sdlc.mk from the installed github-pipeline
+# skill. sdlc.mk adds the contract targets, the image targets, version,
+# publish tags, cleanup, and report.
 
 NAME ?= ernaehrung
 OWNER ?= rbe
@@ -10,50 +17,102 @@ PACKAGE ?= $(OWNER)/$(NAME)
 KEEP_VERSIONS ?= 2
 
 NODE_VERSION ?= 24
-NODE_IMAGE ?= node:$(NODE_VERSION)-bookworm-slim
+NODE_IMAGE ?= docker.io/library/node:$(NODE_VERSION)-bookworm-slim
 CI_IMAGE ?= localhost/$(NAME):ci
 PORT ?= 4174
-SMOKE_PORT ?= 18080
-API_PATH ?= /api/tagebuch
+# curl runs in this image for the smoke check of make build. It joins
+# the network of the smoke container, so no port of the host is used.
+CURL_IMAGE ?= docker.io/curlimages/curl:8.17.0
+SMOKE_PATH ?= /api/tagebuch
 SMOKE_NEEDLE ?= eintraege
 DATA_FILE ?= data/tagebuch.json
 DATA_ENV ?= ERNAEHRUNG_FILE
 
-include sdlc.mk
-
-NODE_RUN = podman run --rm -e HOME=/tmp -e CI -e npm_config_cache=/tmp/npm-cache \
+NODE_RUN = podman run --rm $(PODMAN_NET_ARGS) -e HOME=/tmp -e CI -e NODE_V8_COVERAGE -e npm_config_cache=/tmp/npm-cache \
 	-e npm_config_update_notifier=false -e GITHUB_REF -e GITHUB_REF_NAME \
 	-v "$(CURDIR)":/work:Z -w /work $(NODE_IMAGE)
+# The jobs after setup unpack the dependencies that setup packed. A
+# laptop with no packed dependencies installs them.
+NODE_DEPS = if [ ! -d node_modules ]; then \
+	  if [ -f build/deps/node_modules.tar ]; then tar -xf build/deps/node_modules.tar; else $(NODE_RUN) npm ci; fi; \
+	fi
 
-setup: ## Match CI: npm ci, npm audit (a warning), pack node_modules
-	@$(call SDLC_LOG,setup,_setup)
+# The command variables of the contract. A # inside one is written \#.
+# setup checks on a v* tag ref that the tag matches package.json.
+SETUP_CMD = set -eu; \
+	mkdir -p build/deps build/summaries; \
+	case "$${GITHUB_REF:-}" in \
+	  refs/tags/v*) \
+	    $(NODE_RUN) node -e 'const tag=String(process.env.GITHUB_REF_NAME||"").replace(/^v/,""); const pkg=require("./package.json").version; if(tag!==pkg){console.error("Tag v"+tag+" does not match package.json version "+pkg); process.exit(1)} console.log("Tag v"+tag+" matches package.json")'; \
+	    ;; \
+	esac; \
+	if [ ! -d node_modules ]; then $(NODE_RUN) npm ci; fi; \
+	$(NODE_RUN) sh -c 'npm audit --audit-level=high || echo "npm audit reported advisories; continuing"'; \
+	chmod -R a+rX node_modules; \
+	tar -cf build/deps/node_modules.tar node_modules; \
+	printf '\# setup\n\nNode %s. Dependencies packed.\n' "$(NODE_VERSION)" > build/summaries/setup.md
+# build makes and smokes the Linux binary, then builds, smokes, and
+# saves the image.
+BUILD_CMD = set -eu; \
+	$(NODE_DEPS); \
+	$(THIS_MAKE) --no-print-directory smoke-linux-binary; \
+	$(THIS_MAKE) --no-print-directory image-ci
+TEST_CMD = set -eu; \
+	$(NODE_DEPS); \
+	mkdir -p build/summaries; \
+	$(NODE_RUN) npm test; \
+	printf '\# test\n\nnpm test.\n' > build/summaries/test.md
+FORMAT_CMD = $(NODE_DEPS); $(NODE_RUN) npm exec -- prettier --check .
+FORMAT_FIX_CMD = $(NODE_DEPS); $(NODE_RUN) npm exec -- prettier --write .
+LINT_CMD = $(NODE_DEPS); $(NODE_RUN) npm exec -- eslint .
+# The project has no integration test.
+INTEGRATION_CMD = true
+# Vitest runs the tests. Its workers write no V8 coverage, so there is
+# no coverage map. test-changed asks Vitest for the tests that import
+# the changed files (ADR-0009).
+COVERAGE_CMD = set -eu; \
+	$(NODE_DEPS); \
+	$(NODE_RUN) npm test -- --coverage --coverage.reporter=lcov --coverage.reporter=text-summary; \
+	base=$$(git merge-base HEAD origin/$(DEFAULT_BRANCH) 2>/dev/null || git merge-base HEAD $(DEFAULT_BRANCH) 2>/dev/null || git rev-parse -q --verify HEAD 2>/dev/null || git hash-object -t tree /dev/null); \
+	git add -N .; \
+	git diff "$$base" > build/coverage/change.diff; \
+	REPORT=build/coverage/lcov.info $(DIFF_COVER)
+TEST_CHANGED_CMD = set -eu; \
+	$(NODE_DEPS); \
+	$(NODE_RUN) npm exec -- vitest related --run --passWithNoTests $$(cat build/coverage/changed.txt)
 
-build: ## Match CI: Linux binary, image smoke, and the image tar
-	@$(call SDLC_LOG,build,_build)
+# docs renders docs/ to HTML under build/docs with the renderer of this
+# repository.
+RENDER_DOCS = 1
+DOCS_CMD = set -eu; \
+	mkdir -p build/docs build/summaries; \
+	$(NODE_RUN) node scripts/render-docs.mjs; \
+	printf '\# docs\n\n%s HTML files.\n' "$$(find build/docs -type f | wc -l | tr -d ' ')" > build/summaries/docs.md
+PUBLISH_IMAGE = 1
+SDLC_JOBS ?= setup build test docs publish-container
 
-test: ## Match CI: tests, with results and coverage under build/
-	@$(call SDLC_LOG,test,_test)
+# The image targets come from container.mk. The smoke check needs the
+# API needle on SMOKE_PATH and the app shell (id="root") on /.
+IMAGE_BUILD_ARGS = --build-arg NODE_VERSION=$(NODE_VERSION)
+SMOKE_CMD = name=$(NAME)-smoke; \
+	podman rm -f "$$name" >/dev/null 2>&1 || true; \
+	podman run -d --name "$$name" -e PORT=$(PORT) "$(CI_IMAGE)" >/dev/null; \
+	ok=0; \
+	i=0; \
+	while [ "$$i" -lt 30 ]; do \
+	  if podman run --rm --network "container:$$name" $(CURL_IMAGE) -fsSk "https://127.0.0.1:$(PORT)$(SMOKE_PATH)" 2>/dev/null | grep -qF '$(SMOKE_NEEDLE)'; then ok=1; break; fi; \
+	  i=$$((i + 1)); sleep 1; \
+	done; \
+	if [ "$$ok" = 1 ] && ! podman run --rm --network "container:$$name" $(CURL_IMAGE) -fsSk "https://127.0.0.1:$(PORT)/" | grep -q 'id="root"'; then ok=0; fi; \
+	if [ "$$ok" != 1 ]; then podman logs "$$name" >&2 || true; fi; \
+	podman rm -f "$$name" >/dev/null 2>&1 || true; \
+	test "$$ok" = 1
 
-docs: ## Match CI: render docs/ to HTML under build/docs
-	@$(call SDLC_LOG,docs,_docs)
+include .claude/skills/github-pipeline/sdlc.mk
 
-publish-container: ## Match CI: push the version, and latest on the default branch
-	@$(call SDLC_LOG,publish-container,_publish-container)
+# Project targets.
 
-login: ## Match CI: log in to ghcr.io with REGISTRY_USER and REGISTRY_TOKEN
-	@set -eu; \
-	test -n "$${REGISTRY_USER:-}" || { echo "login needs REGISTRY_USER" >&2; exit 1; }; \
-	test -n "$${REGISTRY_TOKEN:-}" || { echo "login needs REGISTRY_TOKEN" >&2; exit 1; }; \
-	printf '%s\n' "$$REGISTRY_TOKEN" | podman login ghcr.io --username "$$REGISTRY_USER" --password-stdin
-
-image: ## Build the image
-	podman build -f Containerfile \
-		--build-arg NODE_VERSION=$(NODE_VERSION) \
-		--label org.opencontainers.image.source="https://github.com/$(PACKAGE)" \
-		--label org.opencontainers.image.revision="$(or $(GITHUB_SHA),local)" \
-		--label org.opencontainers.image.version="$(or $(GITHUB_RUN_NUMBER),local)" \
-		--label org.opencontainers.image.title=$(NAME) \
-		-t "$(IMAGE)" -t "$(CI_IMAGE)" .
+.PHONY: run stop clean npm linux-binary smoke-linux-binary
 
 run: image ## Run detached on https://127.0.0.1:4174
 	@mkdir -p data
@@ -67,81 +126,15 @@ stop: ## Stop the detached container
 clean: ## Remove build/, dist/, and node_modules/
 	rm -rf build dist node_modules
 
-.PHONY: login linux-binary smoke-linux-binary
+npm: ## Run npm in Podman on this machine. Set ARGS.
+	@set -eu; \
+	if [ -z "$(ARGS)" ]; then printf '%s\n' "npm: set ARGS to the npm arguments." >&2; exit 1; fi
+	$(NODE_RUN) npm $(ARGS)
 
 linux-binary: ## Build the Linux binary
 	@set -eu; \
-	if [ ! -d node_modules ]; then tar -xf build/deps/node_modules.tar; fi; \
+	$(NODE_DEPS); \
 	$(NODE_RUN) npm run package:binary
 
 smoke-linux-binary: linux-binary ## Smoke the Linux binary
 	$(NODE_RUN) node scripts/smoke-binary.mjs build/$(NAME)
-
-_setup:
-	@set -eu; \
-	ref="$${GITHUB_REF:-}"; \
-	case "$$ref" in \
-	  refs/tags/v*) \
-	    $(NODE_RUN) node -e 'const tag=String(process.env.GITHUB_REF_NAME||"").replace(/^v/,""); const pkg=require("./package.json").version; if(tag!==pkg){console.error("Tag v"+tag+" does not match package.json version "+pkg); process.exit(1)} console.log("Tag v"+tag+" matches package.json")'; \
-	    ;; \
-	esac; \
-	if [ ! -d node_modules ]; then $(NODE_RUN) npm ci; fi; \
-	$(NODE_RUN) sh -c 'npm audit --audit-level=high || echo "npm audit reported advisories; continuing"'; \
-	mkdir -p build/deps; \
-	chmod -R a+rX node_modules; \
-	tar -cf build/deps/node_modules.tar node_modules; \
-	printf '# setup\n\nNode %s. Dependencies packed.\n' "$(NODE_VERSION)" > build/summaries/setup.md
-
-_build:
-	@set -eu; \
-	if [ ! -d node_modules ]; then tar -xf build/deps/node_modules.tar; fi; \
-	$(THIS_MAKE) --no-print-directory smoke-linux-binary; \
-	$(THIS_MAKE) --no-print-directory image; \
-	name=$(NAME)-smoke; \
-	podman rm -f "$$name" >/dev/null 2>&1 || true; \
-	podman run -d --name "$$name" -p 127.0.0.1:$(SMOKE_PORT):$(PORT) -e PORT=$(PORT) "$(CI_IMAGE)" >/dev/null; \
-	status=0; \
-	ok=0; \
-	i=0; \
-	while [ "$$i" -lt 30 ]; do \
-	  if curl -fsSk "https://127.0.0.1:$(SMOKE_PORT)$(API_PATH)" 2>/dev/null | grep -qF '$(SMOKE_NEEDLE)'; then ok=1; break; fi; \
-	  i=$$((i + 1)); sleep 1; \
-	done; \
-	if [ "$$ok" != 1 ]; then status=1; fi; \
-	if ! curl -fsSk "https://127.0.0.1:$(SMOKE_PORT)/" | grep -q 'id="root"'; then status=1; fi; \
-	if [ "$$status" != 0 ]; then podman logs "$$name" >&2 || true; fi; \
-	podman rm -f "$$name" >/dev/null 2>&1 || true; \
-	test "$$status" = 0; \
-	mkdir -p build/image; \
-	podman save -o build/image/$(NAME)-image.tar "$(CI_IMAGE)"; \
-	printf '# build\n\nImage %s saved.\n' "$(CI_IMAGE)" > build/summaries/build.md
-
-_test:
-	@set -eu; \
-	if [ ! -d node_modules ]; then tar -xf build/deps/node_modules.tar; fi; \
-	mkdir -p build; \
-	$(NODE_RUN) npm test -- --coverage; \
-	printf '# test\n\nnpm test with coverage.\n' > build/summaries/test.md
-
-_docs:
-	@set -eu; \
-	mkdir -p build/docs; \
-	$(NODE_RUN) node scripts/render-docs.mjs; \
-	printf '# docs\n\n%s HTML files.\n' "$$(find build/docs -type f | wc -l | tr -d ' ')" > build/summaries/docs.md
-
-_publish-container:
-	@set -eu; \
-	if ! podman image inspect "$(CI_IMAGE)" >/dev/null 2>&1; then \
-	  test -f build/image/$(NAME)-image.tar; \
-	  podman load -i build/image/$(NAME)-image.tar; \
-	fi; \
-	version=$$($(THIS_MAKE) -s --no-print-directory version); \
-	mkdir -p build; \
-	printf '%s\n' "$$version" > build/publish-version.txt; \
-	tags=$$($(THIS_MAKE) -s --no-print-directory publish-tags); \
-	for tag in $$tags; do \
-	  podman tag "$(CI_IMAGE)" "$(IMAGE):$$tag"; \
-	  podman push "$(IMAGE):$$tag"; \
-	done; \
-	shown=$$(printf '%s\n' "$$tags" | sed 's/^/- /'); \
-	printf '# publish-container\n\nStatus: pushed\nImage: %s\nTags:\n%s\n' "$(IMAGE)" "$$shown" > build/summaries/publish-container.md

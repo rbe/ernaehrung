@@ -168,7 +168,9 @@ export function App() {
     <div className="wrap">
       <header>
         <h1>Verträglichkeitstagebuch</h1>
-        <p className="sub">Was du isst, wie es dir danach geht, und welche Muster sich daraus ergeben. Alles bleibt auf diesem Rechner.</p>
+        <p className="sub">
+          Was du isst, wie es dir danach geht, und welche Muster sich daraus ergeben. Alles bleibt auf diesem Rechner.
+        </p>
       </header>
 
       <nav className="tabs" role="tablist" aria-label="Bereiche">
@@ -181,8 +183,8 @@ export function App() {
 
       {loadError && (
         <div className="status">
-          Die lokale Tagebuchdatei ließ sich nicht lesen. Starte die App mit <code>npm start</code> oder <code>ernaehrung</code>, damit sie
-          lokal speichern kann.{' '}
+          Die lokale Tagebuchdatei ließ sich nicht lesen. Starte die App mit <code>npm start</code> oder{' '}
+          <code>ernaehrung</code>, damit sie lokal speichern kann.{' '}
           <button type="button" className="link" onClick={() => void reload()}>
             Erneut versuchen
           </button>
@@ -223,7 +225,13 @@ export function App() {
                   }}
                 />
               ) : (
-                <DayForm date={dayDate} tage={diary.tage} disabled={loadError} onDateChange={setDayDate} onSave={saveDay} />
+                <DayForm
+                  date={dayDate}
+                  tage={diary.tage}
+                  disabled={loadError}
+                  onDateChange={setDayDate}
+                  onSave={saveDay}
+                />
               )}
             </>
           )}
@@ -238,15 +246,17 @@ export function App() {
               <div>
                 <h2>Auswertung</h2>
                 <p className="sub">
-                  Vergleicht Mahlzeiten mit und ohne ein Merkmal. Magen = Völlegefühl, Druck, Sodbrennen. Darm = Blähbauch, Winde, Krämpfe.
-                  Jeweils das stärkste Symptom, 0 bis 3.
+                  Vergleicht Mahlzeiten mit und ohne ein Merkmal. Magen = Völlegefühl, Druck, Sodbrennen. Darm =
+                  Blähbauch, Winde, Krämpfe. Jeweils das stärkste Symptom, 0 bis 3.
                 </p>
               </div>
               <Analysis entries={diary.eintraege} />
             </>
           )}
           {tab === 'anleitung' && <Guide />}
-          {tab === 'daten' && <DataPanel diary={diary} filePath={filePath} disabled={loadError} onImport={importMerged} />}
+          {tab === 'daten' && (
+            <DataPanel diary={diary} filePath={filePath} disabled={loadError} onImport={importMerged} />
+          )}
         </main>
       )}
 

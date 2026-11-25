@@ -22,9 +22,7 @@ export function schemaProblems(name, data) {
   const validate = ajv.getSchema(`${SCHEMA_BASE}${name}`)
   if (!validate) return `unknown schema ${name}`
   if (validate(data)) return null
-  const detail = (validate.errors || [])
-    .map((error) => `${error.instancePath || '/'} ${error.message}`)
-    .join('; ')
+  const detail = (validate.errors || []).map((error) => `${error.instancePath || '/'} ${error.message}`).join('; ')
   return `${name} does not match the OpenAPI schema: ${detail}`
 }
 

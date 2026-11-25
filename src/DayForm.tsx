@@ -20,7 +20,6 @@ export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
   useEffect(() => {
     setForm(tage[date] ?? blankDay(date))
     setError('')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date])
 
   const set = <K extends keyof Tag>(key: K, value: Tag[K]) => setForm((f) => ({ ...f, [key]: value }))
@@ -57,7 +56,8 @@ export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
           <span className="lbl">Stuhlgang (Bristol-Typ)</span>
           <Seg label="Stuhlgang" options={OPTS.stuhl} value={form.stuhl} onChange={(v) => set('stuhl', v)} />
           <span className="hint">
-            1 harte Kügelchen · 2 klumpige Wurst · 3 Wurst mit Rissen · 4 glatt und weich · 5 weiche Stücke · 6 breiig · 7 flüssig
+            1 harte Kügelchen · 2 klumpige Wurst · 3 Wurst mit Rissen · 4 glatt und weich · 5 weiche Stücke · 6 breiig ·
+            7 flüssig
           </span>
         </div>
         <label className="field narrow">
@@ -88,7 +88,13 @@ export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
         </div>
         <label className="field">
           <span className="lbl">Bewegung</span>
-          <input type="text" id="d-bewegung" value={form.bewegung} onChange={(e) => set('bewegung', e.target.value)} placeholder="z. B. 30 min Spaziergang" />
+          <input
+            type="text"
+            id="d-bewegung"
+            value={form.bewegung}
+            onChange={(e) => set('bewegung', e.target.value)}
+            placeholder="z. B. 30 min Spaziergang"
+          />
         </label>
         <label className="field">
           <span className="lbl">Medikamente, Tees, Mittel</span>
@@ -102,7 +108,12 @@ export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
         </label>
         <label className="field">
           <span className="lbl">Notiz zum Tag</span>
-          <textarea id="d-notiz" value={form.notiz} onChange={(e) => set('notiz', e.target.value)} placeholder="Reise, Hotel, besondere Belastung, Erkältung …" />
+          <textarea
+            id="d-notiz"
+            value={form.notiz}
+            onChange={(e) => set('notiz', e.target.value)}
+            placeholder="Reise, Hotel, besondere Belastung, Erkältung …"
+          />
         </label>
       </div>
       <div className="actions">

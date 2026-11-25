@@ -1,3 +1,4 @@
+// id: ADR-0008
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -6,7 +7,9 @@ import { renderDocs, renderMarkdown } from './render-docs.mjs'
 
 describe('renderMarkdown', () => {
   it('renders headings, lists, code, and links', () => {
-    const { title, body } = renderMarkdown('# Titel\n\nEin Satz mit `code` und [Link](https://example.test).\n\n- eins\n- zwei\n\n```sh\npodman pull app\n```\n')
+    const { title, body } = renderMarkdown(
+      '# Titel\n\nEin Satz mit `code` und [Link](https://example.test).\n\n- eins\n- zwei\n\n```sh\npodman pull app\n```\n',
+    )
     expect(title).toBe('Titel')
     expect(body).toContain('<h1>Titel</h1>')
     expect(body).toContain('<code>code</code>')

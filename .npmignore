@@ -2,7 +2,7 @@
 .claude/
 .cursor/
 .github/
-AGENTS.md
+apm_modules/
 CLAUDE.md
 docs/
 data/
