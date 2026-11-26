@@ -15,7 +15,7 @@
 # integration, and coverage. coverage reads the branch against the default
 # branch, so the test job fetches the whole history.
 # Every step is checkout, artifact transfer, or make. Registry login is make login.
-# The Makefile includes .claude/skills/github-pipeline/sdlc.mk.
+# The Makefile includes .claude/skills/r-github-pipeline/sdlc.mk.
 # The TypeScript client uses publish-client.yml, which is not this pipeline.
 
 name: CI
