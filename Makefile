@@ -109,10 +109,11 @@ SMOKE_CMD = name=$(NAME)-smoke; \
 	test "$$ok" = 1
 
 include .claude/skills/r-github-pipeline/sdlc.mk
+include .claude/skills/r-node/node.mk
 
 # Project targets.
 
-.PHONY: run stop clean npm linux-binary smoke-linux-binary
+.PHONY: run stop clean linux-binary smoke-linux-binary
 
 run: image ## Run detached on https://127.0.0.1:4174
 	@mkdir -p data
@@ -125,11 +126,6 @@ stop: ## Stop the detached container
 
 clean: ## Remove build/, dist/, and node_modules/
 	rm -rf build dist node_modules
-
-npm: ## Run npm in Podman on this machine. Set ARGS.
-	@set -eu; \
-	if [ -z "$(ARGS)" ]; then printf '%s\n' "npm: set ARGS to the npm arguments." >&2; exit 1; fi
-	$(NODE_RUN) npm $(ARGS)
 
 linux-binary: ## Build the Linux binary
 	@set -eu; \

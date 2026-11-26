@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 const workflowDir = new URL('../.github/workflows/', import.meta.url)
 const SDLC_INCLUDE = 'include .claude/skills/r-github-pipeline/sdlc.mk'
+const NODE_INCLUDE = 'include .claude/skills/r-node/node.mk'
 const gates = ['editorconfig', 'format', 'lint', 'test', 'integration', 'coverage']
 
 const jobNames = ['setup', 'build', 'test', 'docs', 'publish-container', 'report']
@@ -247,6 +248,7 @@ describe('workflow', () => {
     const publish = pipeline['publish-container']
     expect(publish).toContain("inputs.job == 'publish-container'")
     expect(publish).toContain("github.event_name == 'push'")
+    expect(publish).toContain("vars.AUTO_PUBLISH == 'true'")
     expect(publish).toContain("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)")
     expect(publish).not.toContain('refs/tags/v')
     expect(publish).not.toContain("github.ref == 'refs/heads/master'")
@@ -352,7 +354,7 @@ describe('Makefile CI targets', () => {
     expect(existsSync(new URL('../.claude/skills/r-github-pipeline/sdlc.mk', import.meta.url))).toBe(true)
     const includeAt = source.indexOf(`\n${SDLC_INCLUDE}\n`)
     expect(includeAt).toBeGreaterThan(-1)
-    expect(source.match(/^include /gm)).toEqual(['include '])
+    expect(source.match(/^include .*$/gm)).toEqual([SDLC_INCLUDE, NODE_INCLUDE])
     expect(source.slice(0, includeAt)).not.toMatch(/^[a-zA-Z0-9_-]+:/m)
     const contract = [
       'setup',
