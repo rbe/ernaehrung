@@ -18,7 +18,7 @@ Every upload sets `retention-days`: 1 for intermediates, 14 for `report` and ren
 
 `report` is last. It still runs when an earlier job fails or is skipped. It writes `build/report/index.md`.
 
-Packages and images contain the tested build only: a binary or a container image. `.containerignore` keeps out `.claude/`, `CLAUDE.md`, `docs/`, and `data/`. Example data ships only from `examples/` when the path and the name say it is an example.
+Packages and images contain the tested build only: a container image. `.containerignore` keeps out `.claude/`, `CLAUDE.md`, `docs/`, and `data/`. Example data ships only from `examples/` when the path and the name say it is an example.
 
 ## This repository
 
@@ -36,7 +36,6 @@ Packages and images contain the tested build only: a binary or a container image
 
 Each entry names the shared rule, what differs, and why.
 
-- Rule: `build` produces the app and saves the image tar on every run. Here: `build` also builds and smokes the Linux binary `build/ernaehrung`. Why: `npm run package:binary` is part of this repository's build. The image still runs the Node server.
 - Rule: `setup` installs dependencies, audits them, and packs `node_modules`. Here: when `GITHUB_REF` is a `v*` tag, `setup` also checks that the tag matches `package.json`. Why: a checkout of a version tag should agree with the package version. The workflow does not run on a tag push.
 - Rule: the image smoke checks one URL. Here: the smoke also requires `id="root"` on `/`. Why: the API needle does not prove the app shell was the document that was served.
 - Rule: there is one workflow, `.github/workflows/ci.yml`. Here: `.github/workflows/publish-client.yml` also publishes `@rbe/ernaehrung-client` on `workflow_dispatch` and tags `client-v*`. Why: a depending app needs that TypeScript client, and that release is separate from the container image.
