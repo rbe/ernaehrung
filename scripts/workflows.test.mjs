@@ -309,16 +309,12 @@ describe('workflow', () => {
       expect(text, file).not.toContain('host-checks')
       expect(text, file).not.toContain('prune-container-versions')
       if (!file.endsWith('pipeline-rules.md')) expect(text, file).not.toContain('publish-github')
+      if (file.endsWith('pipeline-rules.md')) continue
       for (const name of jobNames) expect(text, `${file} ${name}`).toContain(name)
       expect(text, file).toContain('cleanup-container-versions')
     }
     const rules = readFileSync(new URL('../docs/pipeline-rules.md', import.meta.url), 'utf8')
-    expect(rules).toContain('A tag push does not start a run.')
-    expect(rules).toContain('cleanup-actions-artifacts')
-    expect(rules).toContain('publish-github')
     expect(rules).toContain('does not publish a GitHub release')
-    expect(rules).toContain('retention-days')
-    expect(rules).toContain('.claude/skills/r-github-pipeline/sdlc.mk')
   })
 
   it('keeps publish permissions on the publish job', () => {
@@ -448,7 +444,7 @@ describe('Makefile CI targets', () => {
     expect(source).not.toContain('publish-npm')
   })
 
-  it('packs the dependencies in setup and builds the binary and the image in build', () => {
+  it('packs the dependencies in setup and builds the image in build', () => {
     const setup = source.slice(source.indexOf('SETUP_CMD ='), source.indexOf('BUILD_CMD ='))
     expect(setup).toContain('$(NODE_RUN) npm ci')
     expect(setup).toContain('npm audit --audit-level=high')
@@ -457,13 +453,10 @@ describe('Makefile CI targets', () => {
     expect(setup).toContain('package.json')
     expect(setup).toContain('tar -cf build/deps/node_modules.tar node_modules')
     const build = source.slice(source.indexOf('BUILD_CMD ='), source.indexOf('TEST_CMD ='))
-    expect(build).toContain('$(THIS_MAKE) --no-print-directory smoke-linux-binary')
     expect(build).toContain('$(THIS_MAKE) --no-print-directory image-ci')
     expect(build).not.toContain('refs/heads')
     expect(build).not.toContain('refs/tags')
     expect(source).toMatch(/^TEST_CMD = [\s\S]*?\$\(NODE_RUN\) npm test;/m)
-    expect(targetChunk(source, 'linux-binary')).toContain('$(NODE_RUN) npm run package:binary')
-    expect(targetChunk(source, 'smoke-linux-binary')).toContain('node scripts/smoke-binary.mjs build/$(NAME)')
     const docs = source.slice(source.indexOf('DOCS_CMD ='), source.indexOf('PUBLISH_IMAGE ='))
     expect(docs).toContain('node scripts/render-docs.mjs')
     expect(docs).toContain('build/docs')

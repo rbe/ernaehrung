@@ -51,11 +51,9 @@ SETUP_CMD = set -eu; \
 	chmod -R a+rX node_modules; \
 	tar -cf build/deps/node_modules.tar node_modules; \
 	printf '\# setup\n\nNode %s. Dependencies packed.\n' "$(NODE_VERSION)" > build/summaries/setup.md
-# build makes and smokes the Linux binary, then builds, smokes, and
-# saves the image.
+# build builds, smokes, and saves the image.
 BUILD_CMD = set -eu; \
 	$(NODE_DEPS); \
-	$(THIS_MAKE) --no-print-directory smoke-linux-binary; \
 	$(THIS_MAKE) --no-print-directory image-ci
 TEST_CMD = set -eu; \
 	$(NODE_DEPS); \
@@ -73,9 +71,6 @@ INTEGRATION_CMD = true
 COVERAGE_CMD = set -eu; \
 	$(NODE_DEPS); \
 	$(NODE_RUN) npm test -- --coverage --coverage.reporter=lcov --coverage.reporter=text-summary; \
-	base=$$(git merge-base HEAD origin/$(DEFAULT_BRANCH) 2>/dev/null || git merge-base HEAD $(DEFAULT_BRANCH) 2>/dev/null || git rev-parse -q --verify HEAD 2>/dev/null || git hash-object -t tree /dev/null); \
-	git add -N .; \
-	git diff "$$base" > build/coverage/change.diff; \
 	REPORT=build/coverage/lcov.info $(DIFF_COVER)
 TEST_CHANGED_CMD = set -eu; \
 	$(NODE_DEPS); \
@@ -113,7 +108,7 @@ include .claude/skills/r-node/node.mk
 
 # Project targets.
 
-.PHONY: run stop clean linux-binary smoke-linux-binary
+.PHONY: run stop clean
 
 run: image ## Run detached on https://127.0.0.1:4174
 	@mkdir -p data
@@ -126,11 +121,3 @@ stop: ## Stop the detached container
 
 clean: ## Remove build/, dist/, and node_modules/
 	rm -rf build dist node_modules
-
-linux-binary: ## Build the Linux binary
-	@set -eu; \
-	$(NODE_DEPS); \
-	$(NODE_RUN) npm run package:binary
-
-smoke-linux-binary: linux-binary ## Smoke the Linux binary
-	$(NODE_RUN) node scripts/smoke-binary.mjs build/$(NAME)
