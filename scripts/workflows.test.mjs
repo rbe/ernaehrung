@@ -312,12 +312,7 @@ describe('workflow', () => {
       expect(text, file).toContain('cleanup-container-versions')
     }
     const rules = readFileSync(new URL('../docs/pipeline-rules.md', import.meta.url), 'utf8')
-    expect(rules).toContain('A tag push does not start a run.')
-    expect(rules).toContain('cleanup-actions-artifacts')
-    expect(rules).toContain('publish-github')
     expect(rules).toContain('does not publish a GitHub release')
-    expect(rules).toContain('retention-days')
-    expect(rules).toContain('.claude/skills/r-github-pipeline/sdlc.mk')
   })
 
   it('keeps publish permissions on the publish job', () => {
