@@ -108,7 +108,7 @@ SMOKE_CMD = name=$(NAME)-smoke; \
 	podman rm -f "$$name" >/dev/null 2>&1 || true; \
 	test "$$ok" = 1
 
-include .claude/skills/github-pipeline/sdlc.mk
+include .claude/skills/r-github-pipeline/sdlc.mk
 
 # Project targets.
 
