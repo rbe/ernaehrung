@@ -13,6 +13,7 @@ const jobNames = ['setup', 'build', 'test', 'docs', 'publish-container', 'report
 
 const makeSteps = [
   'cleanup-actions-artifacts',
+  'ci-scope',
   'setup',
   'build',
   ...gates,
@@ -137,7 +138,7 @@ describe('workflow', () => {
       expect(pipeline[name], name).toMatch(new RegExp(`^\\s*(?:- )?run: make ${name}\\s*$`, 'm'))
     }
     expect(source).not.toMatch(
-      /make host-checks|make ci\b|make npm-tarball|make npm-publish|make macos-binary|make ci-image|make release-assets|make prune-container-versions/,
+      /make host-checks|make ci\b(?!-)|make npm-tarball|make npm-publish|make macos-binary|make ci-image|make release-assets|make prune-container-versions/,
     )
     expect(source).not.toContain('npm-package')
     expect(source).not.toContain('publish-npm')
@@ -293,11 +294,11 @@ describe('workflow', () => {
     for (const name of jobNames) {
       if (name === 'publish-container') continue
       expect(pipeline[name], name).not.toContain('cleanup-container-versions')
-      if (name === 'test') continue
+      if (name === 'test' || name === 'setup') continue
       expect(pipeline[name], name).not.toContain('fetch-depth:')
     }
     expect(pipeline.test).toContain('fetch-depth: 0')
-    expect(pipeline.setup).not.toContain('fetch-depth:')
+    expect(pipeline.setup).toContain('fetch-depth: 0')
   })
 
   it('names the pipeline in the docs and keeps the removed targets out', () => {
