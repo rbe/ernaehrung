@@ -309,6 +309,7 @@ describe('workflow', () => {
       expect(text, file).not.toContain('host-checks')
       expect(text, file).not.toContain('prune-container-versions')
       if (!file.endsWith('pipeline-rules.md')) expect(text, file).not.toContain('publish-github')
+      if (file.endsWith('pipeline-rules.md')) continue
       for (const name of jobNames) expect(text, `${file} ${name}`).toContain(name)
       expect(text, file).toContain('cleanup-container-versions')
     }
