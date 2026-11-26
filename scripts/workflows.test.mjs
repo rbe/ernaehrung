@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const workflowDir = new URL('../.github/workflows/', import.meta.url)
-const SDLC_INCLUDE = 'include .claude/skills/github-pipeline/sdlc.mk'
+const SDLC_INCLUDE = 'include .claude/skills/r-github-pipeline/sdlc.mk'
 const gates = ['editorconfig', 'format', 'lint', 'test', 'integration', 'coverage']
 
 const jobNames = ['setup', 'build', 'test', 'docs', 'publish-container', 'report']
@@ -315,7 +315,7 @@ describe('workflow', () => {
     expect(rules).toContain('publish-github')
     expect(rules).toContain('does not publish a GitHub release')
     expect(rules).toContain('retention-days')
-    expect(rules).toContain('.claude/skills/github-pipeline/sdlc.mk')
+    expect(rules).toContain('.claude/skills/r-github-pipeline/sdlc.mk')
   })
 
   it('keeps publish permissions on the publish job', () => {
@@ -349,7 +349,7 @@ describe('Makefile CI targets', () => {
 
   it('includes the installed sdlc.mk before any target and keeps no root copy', () => {
     expect(existsSync(new URL('../sdlc.mk', import.meta.url))).toBe(false)
-    expect(existsSync(new URL('../.claude/skills/github-pipeline/sdlc.mk', import.meta.url))).toBe(true)
+    expect(existsSync(new URL('../.claude/skills/r-github-pipeline/sdlc.mk', import.meta.url))).toBe(true)
     const includeAt = source.indexOf(`\n${SDLC_INCLUDE}\n`)
     expect(includeAt).toBeGreaterThan(-1)
     expect(source.match(/^include /gm)).toEqual(['include '])
