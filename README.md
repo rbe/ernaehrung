@@ -124,7 +124,7 @@ flowchart LR
 
 Die Linien sind die `needs`-Einträge. `build`, `test` und `docs` laufen nebeneinander, sobald `setup` fertig ist. `docs` braucht nur `setup`. `build` baut das Image, prüft es mit Podman und prüft das Linux-Binary `build/ernaehrung` im Node-24-Image. `test` schreibt Coverage und Testergebnis nach `build/`. `docs` schreibt HTML aus `docs/` nach `build/docs`. Diese HTML-Dateien sind nicht Teil des Images.
 
-`publish-container` wartet auf `build` und `test` und lädt das Image-Archiv aus `build`. Es baut das Image nicht erneut, wenn das Archiv da ist. Ein Push auf den Default-Branch `master` startet `publish-container`, nachdem `build` und `test` erfolgreich waren. Ein Tag-Push startet keinen Lauf und veröffentlicht nicht. Jeder andere Branch überspringt `publish-container`. `workflow_dispatch` kann `publish-container` auswählen. Dabei laufen `setup`, `build` und `test` mit. Auf `master` taggt der Lauf die Version und `latest` und behält danach diesen Lauf und die nächstniedrigere Laufnummer auf derselben Zeile. Ein manueller Lauf von einem anderen Ref taggt nur die Version: `latest` bleibt, und `cleanup-container-versions` löscht nichts.
+`publish-container` wartet auf `build` und `test` und lädt das Image-Archiv aus `build`. Es baut das Image nicht erneut, wenn das Archiv da ist. `workflow_dispatch` startet `publish-container` von Hand. Ein Push auf den Default-Branch `master` startet es nur, wenn die Repository-Variable `AUTO_PUBLISH` den Wert `true` hat, und erst nachdem `build` und `test` erfolgreich waren. Ein Tag-Push startet keinen Lauf und veröffentlicht nicht. Jeder andere Branch überspringt `publish-container`. Beim manuellen Lauf laufen `setup`, `build` und `test` mit. Auf `master` taggt der Lauf die Version und `latest` und behält danach diesen Lauf und die nächstniedrigere Laufnummer auf derselben Zeile. Ein manueller Lauf von einem anderen Ref taggt nur die Version: `latest` bleibt, und `cleanup-container-versions` löscht nichts.
 
 `report` ist der letzte Job. Er läuft nach `publish-container` und auch dann, wenn `publish-container` übersprungen wurde oder fehlschlägt. Er sammelt Make- und Skript-Logs, Testergebnis, Coverage und das Publish-Ergebnis in das Artefakt `report`. Darin stehen die Image-Tags, ob gepusht, übersprungen oder fehlgeschlagen wurde, und der Grund. Fehlen Coverage und Testergebnis, steht das im Report, und der übrige Lauf wird trotzdem gesammelt. Hat `test` Dateien geschrieben und `report` kann sie nicht laden, schlägt `report` fehl, nachdem es aufgeschrieben hat, was da ist.
 
@@ -136,7 +136,7 @@ Node 24 steht einmal als `NODE_VERSION` im Workflow. Der GHCR-Login ist `make lo
 
 ## Auslieferung
 
-Die App wird als Container-Image `ghcr.io/rbe/ernaehrung` (linux/amd64) ausgeliefert. Ein Push auf `master` veröffentlicht `<version>-<lauf>` und `latest`. Ein manueller `publish-container`-Lauf von einem anderen Ref veröffentlicht nur `<version>-<lauf>`. Ein Tag-Push veröffentlicht nicht. Es gibt kein GitHub-Release.
+Die App wird als Container-Image `ghcr.io/rbe/ernaehrung` (linux/amd64) ausgeliefert. Ein manueller Lauf auf `master` (oder ein Push auf `master` mit `AUTO_PUBLISH=true`) veröffentlicht `<version>-<lauf>` und `latest`. Ein manueller `publish-container`-Lauf von einem anderen Ref veröffentlicht nur `<version>-<lauf>`. Ein Tag-Push veröffentlicht nicht. Es gibt kein GitHub-Release.
 
 ## Das ursprüngliche Artefakt
 
