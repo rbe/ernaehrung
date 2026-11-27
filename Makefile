@@ -76,13 +76,10 @@ TEST_CHANGED_CMD = set -eu; \
 	$(NODE_DEPS); \
 	$(NODE_RUN) npm exec -- vitest related --run --passWithNoTests $$(cat build/coverage/changed.txt)
 
-# docs renders docs/ to HTML under build/docs with the renderer of this
-# repository.
+# docs renders docs/ to HTML under build/docs with the renderer of
+# r-project-setup. The pages are German.
 RENDER_DOCS = 1
-DOCS_CMD = set -eu; \
-	mkdir -p build/docs build/summaries; \
-	$(NODE_RUN) node scripts/render-docs.mjs; \
-	printf '\# docs\n\n%s HTML files.\n' "$$(find build/docs -type f | wc -l | tr -d ' ')" > build/summaries/docs.md
+DOCS_OPTIONS = --lang de --index-title Dokumentation
 PUBLISH_IMAGE = 1
 SDLC_JOBS ?= setup build test docs publish-container
 
