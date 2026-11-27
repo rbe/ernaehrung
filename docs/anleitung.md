@@ -4,7 +4,7 @@ Lokales Tagebuch für Mahlzeiten, Beschwerden und den Tagesrückblick. Die Auswe
 
 ## Start
 
-Die App wird als Image `ghcr.io/rbe/ernaehrung` (linux/amd64) ausgeliefert.
+Die App wird als Image `ghcr.io/rbe/ernaehrung` (linux/amd64 und linux/arm64) ausgeliefert.
 
 ```sh
 podman pull ghcr.io/rbe/ernaehrung:latest

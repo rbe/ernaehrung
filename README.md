@@ -10,7 +10,7 @@ Das Tagebuch ersetzt keine ärztliche Untersuchung. Die Auswertung zeigt Zusamme
 
 ### Container
 
-Die App wird als Image `ghcr.io/rbe/ernaehrung` (linux/amd64) ausgeliefert.
+Die App wird als Image `ghcr.io/rbe/ernaehrung` (linux/amd64 und linux/arm64) ausgeliefert.
 
 ```sh
 podman pull ghcr.io/rbe/ernaehrung:latest
@@ -136,7 +136,7 @@ Node 24 steht einmal als `NODE_VERSION` im Workflow. Der GHCR-Login ist `make lo
 
 ## Auslieferung
 
-Die App wird als Container-Image `ghcr.io/rbe/ernaehrung` (linux/amd64) ausgeliefert. Ein manueller Lauf auf `master` (oder ein Push auf `master` mit `AUTO_PUBLISH=true`) veröffentlicht `<version>-<lauf>` und `latest`. Ein manueller `publish-container`-Lauf von einem anderen Ref veröffentlicht nur `<version>-<lauf>`. Ein Tag-Push veröffentlicht nicht. Es gibt kein GitHub-Release.
+Die App wird als Container-Image `ghcr.io/rbe/ernaehrung` (linux/amd64 und linux/arm64) ausgeliefert. Ein manueller Lauf auf `master` (oder ein Push auf `master` mit `AUTO_PUBLISH=true`) veröffentlicht `<version>-<lauf>` und `latest`. Ein manueller `publish-container`-Lauf von einem anderen Ref veröffentlicht nur `<version>-<lauf>`. Ein Tag-Push veröffentlicht nicht. Es gibt kein GitHub-Release.
 
 ## Das ursprüngliche Artefakt
 
