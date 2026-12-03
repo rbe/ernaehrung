@@ -5,8 +5,6 @@ build/
 coverage/
 data/
 apm_modules/
-docs/adr/index.toon
-docs/skill-index.toon
 
 .idea/
 .DS_Store
