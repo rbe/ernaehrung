@@ -3,10 +3,65 @@
   "info": {
     "title": "ernaehrung",
     "version": "1.0.0",
-    "description": "HTTP API for the local diary at /api/tagebuch. No authentication. The server binds to 127.0.0.1 unless it is started with --host."
+    "description": "HTTP API for the local diary at /api/tagebuch, a subsystem of OrgMe (docs/adr/ADR-0010.md). On its own the server listens with HTTPS on 127.0.0.1 unless --host is set, and it has no token. Under OrgMe, ORGME_SUBSYSTEM_DIR makes it listen with plain HTTP on 127.0.0.1:4174, and ORGME_TOKEN_FILE makes every route require the bearer token."
   },
-  "servers": [{ "url": "https://127.0.0.1:4174" }],
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4174",
+      "description": "Subsystem of OrgMe, with ORGME_SUBSYSTEM_DIR"
+    },
+    {
+      "url": "https://127.0.0.1:4174",
+      "description": "Podman or preview server"
+    }
+  ],
   "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Name, version, and contract version of the subsystem",
+        "responses": {
+          "200": {
+            "description": "The subsystem runs. The route reads no data file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tagebuch": {
       "get": {
         "operationId": "getTagebuch",
@@ -16,7 +71,27 @@
             "description": "Current diary",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/GetTagebuchResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/GetTagebuchResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
               }
             }
           },
@@ -24,7 +99,9 @@
             "description": "The diary could not be read",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorBody" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
               }
             }
           }
@@ -37,7 +114,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/PutTagebuchRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/PutTagebuchRequest"
+              }
             }
           }
         },
@@ -46,7 +125,9 @@
             "description": "Diary replaced",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/PutTagebuchResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/PutTagebuchResponse"
+                }
               }
             }
           },
@@ -54,15 +135,27 @@
             "description": "Request rejected",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorBody" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
               }
             }
           },
-          "409": {
-            "description": "The file changed since revision",
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorBody" }
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
               }
             }
           },
@@ -70,7 +163,19 @@
             "description": "Method not allowed",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorBody" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The file changed since revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
               }
             }
           },
@@ -78,7 +183,9 @@
             "description": "The reply did not match the contract",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ErrorBody" }
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
               }
             }
           }
@@ -91,66 +198,152 @@
       "Symptome": {
         "type": "object",
         "properties": {
-          "voelle": { "type": ["integer", "null"] },
-          "sodbrennen": { "type": ["integer", "null"] },
-          "blaehbauch": { "type": ["integer", "null"] },
-          "winde": { "type": ["integer", "null"] },
-          "schmerz": { "type": ["integer", "null"] }
+          "voelle": {
+            "type": ["integer", "null"]
+          },
+          "sodbrennen": {
+            "type": ["integer", "null"]
+          },
+          "blaehbauch": {
+            "type": ["integer", "null"]
+          },
+          "winde": {
+            "type": ["integer", "null"]
+          },
+          "schmerz": {
+            "type": ["integer", "null"]
+          }
         }
       },
       "Eintrag": {
         "type": "object",
         "required": ["id", "datum"],
         "properties": {
-          "id": { "type": "string", "minLength": 1, "maxLength": 200 },
-          "datum": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-          "zeit": { "type": "string" },
-          "mahlzeit": { "type": "string" },
-          "ort": { "type": "string" },
-          "essen": { "type": "string" },
-          "getraenke": { "type": "string" },
-          "portion": { "type": "string" },
-          "tempo": { "type": "string" },
-          "zubereitung": { "type": "array", "items": { "type": "string" } },
-          "marker": { "type": "array", "items": { "type": "string" } },
-          "backHerkunft": { "type": "string" },
-          "backTeig": { "type": "string" },
-          "sym": { "$ref": "#/components/schemas/Symptome" },
-          "beginn": { "type": "string" },
-          "dauer": { "type": "string" },
-          "notiz": { "type": "string" },
-          "erstellt": { "type": "string" },
-          "geaendert": { "type": "string" }
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "datum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "zeit": {
+            "type": "string"
+          },
+          "mahlzeit": {
+            "type": "string"
+          },
+          "ort": {
+            "type": "string"
+          },
+          "essen": {
+            "type": "string"
+          },
+          "getraenke": {
+            "type": "string"
+          },
+          "portion": {
+            "type": "string"
+          },
+          "tempo": {
+            "type": "string"
+          },
+          "zubereitung": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "marker": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "backHerkunft": {
+            "type": "string"
+          },
+          "backTeig": {
+            "type": "string"
+          },
+          "sym": {
+            "$ref": "#/components/schemas/Symptome"
+          },
+          "beginn": {
+            "type": "string"
+          },
+          "dauer": {
+            "type": "string"
+          },
+          "notiz": {
+            "type": "string"
+          },
+          "erstellt": {
+            "type": "string"
+          },
+          "geaendert": {
+            "type": "string"
+          }
         }
       },
       "Tag": {
         "type": "object",
         "properties": {
-          "datum": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-          "stuhl": { "type": "string" },
-          "anzahl": { "type": ["integer", "null"] },
-          "schlaf": { "type": "string" },
-          "stress": { "type": "string" },
-          "bewegung": { "type": "string" },
-          "medikamente": { "type": "string" },
-          "notiz": { "type": "string" },
-          "geaendert": { "type": "string" }
+          "datum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "stuhl": {
+            "type": "string"
+          },
+          "anzahl": {
+            "type": ["integer", "null"]
+          },
+          "schlaf": {
+            "type": "string"
+          },
+          "stress": {
+            "type": "string"
+          },
+          "bewegung": {
+            "type": "string"
+          },
+          "medikamente": {
+            "type": "string"
+          },
+          "notiz": {
+            "type": "string"
+          },
+          "geaendert": {
+            "type": "string"
+          }
         }
       },
       "Tagebuch": {
         "type": "object",
         "required": ["eintraege", "tage"],
         "properties": {
-          "hinweis": { "type": "string" },
-          "version": { "type": "integer" },
+          "hinweis": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
           "eintraege": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/Eintrag" }
+            "items": {
+              "$ref": "#/components/schemas/Eintrag"
+            }
           },
           "tage": {
             "type": "object",
-            "propertyNames": { "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-            "additionalProperties": { "$ref": "#/components/schemas/Tag" }
+            "propertyNames": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Tag"
+            }
           }
         }
       },
@@ -159,9 +352,16 @@
         "additionalProperties": false,
         "required": ["path", "revision", "data"],
         "properties": {
-          "path": { "type": "string" },
-          "revision": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
-          "data": { "$ref": "#/components/schemas/Tagebuch" }
+          "path": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Tagebuch"
+          }
         }
       },
       "PutTagebuchRequest": {
@@ -169,8 +369,13 @@
         "additionalProperties": false,
         "required": ["data"],
         "properties": {
-          "data": { "$ref": "#/components/schemas/Tagebuch" },
-          "revision": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+          "data": {
+            "$ref": "#/components/schemas/Tagebuch"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          }
         }
       },
       "PutTagebuchResponse": {
@@ -178,8 +383,14 @@
         "additionalProperties": false,
         "required": ["ok", "revision"],
         "properties": {
-          "ok": { "type": "boolean", "const": true },
-          "revision": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          }
         }
       },
       "ErrorBody": {
@@ -187,9 +398,53 @@
         "additionalProperties": false,
         "required": ["error"],
         "properties": {
-          "error": { "type": "string", "minLength": 1 }
+          "error": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version", "contract"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": ["ernaehrung"]
+          },
+          "version": {
+            "type": "string"
+          },
+          "contract": {
+            "type": "integer",
+            "enum": [2]
+          }
+        }
+      },
+      "Unauthorized": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": ["unauthorized"]
+          }
         }
       }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The token of the file that ORGME_TOKEN_FILE names. Without that variable the server needs no token."
+      }
     }
-  }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ]
 }

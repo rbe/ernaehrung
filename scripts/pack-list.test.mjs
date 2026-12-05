@@ -1,5 +1,6 @@
 // id: ADR-0001
 // id: ADR-0006
+// id: ADR-0010
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -18,6 +19,8 @@ const packedNames = [
   'bin/ernaehrung.mjs',
   'server/cli.mjs',
   'server/server.mjs',
+  'server/subsystem.mjs',
+  'src/ui/index.ts',
   'server/tagebuch-api.mjs',
   'server/tls-cert.mjs',
   'shared/openapi.json',
@@ -34,10 +37,11 @@ describe('packed files', () => {
     for (const name of packedNames) expect(files, name).toContain(name)
     for (const file of files) {
       expect(file, file).toMatch(
-        /^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(cli|server|tagebuch-api|tls-cert)\.mjs|shared\/(openapi\.json|validate\.mjs)|dist\/)/,
+        /^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(cli|server|subsystem|tagebuch-api|tls-cert)\.mjs|shared\/(openapi\.json|validate\.mjs)|dist\/|src\/)/,
       )
+      expect(file, file).not.toMatch(/\.test\./)
       expect(file, file).not.toMatch(
-        /^(CLAUDE\.md|apm\.yml|apm\.lock\.yaml|docs\/|src\/|client\/|scripts\/|data\/|artifact\/|\.claude\/|\.github\/)/,
+        /^(CLAUDE\.md|apm\.yml|apm\.lock\.yaml|docs\/|client\/|scripts\/|data\/|artifact\/|\.claude\/|\.github\/)/,
       )
     }
   })

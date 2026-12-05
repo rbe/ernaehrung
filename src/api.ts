@@ -12,16 +12,21 @@ export class ConflictError extends Error {
   }
 }
 
-export async function loadDiary(): Promise<DiaryFile> {
-  const response = await fetch('/api/tagebuch', { cache: 'no-store' })
+/** The URL of the diary route under apiBase, the start of the URL of the diary API. */
+export function diaryUrl(apiBase: string): string {
+  return `${apiBase.replace(/\/+$/, '')}/api/tagebuch`
+}
+
+export async function loadDiary(apiBase: string): Promise<DiaryFile> {
+  const response = await fetch(diaryUrl(apiBase), { cache: 'no-store' })
   if (!response.ok) throw new Error('load-failed')
   const body = (await response.json()) as { path: string; revision: string; data: unknown }
   return { path: body.path, revision: body.revision, data: normalizeDiary(body.data) }
 }
 
 /** Writes the whole diary. Rejects with ConflictError when the file changed since `revision`. */
-export async function saveDiary(data: Tagebuch, revision: string): Promise<string> {
-  const response = await fetch('/api/tagebuch', {
+export async function saveDiary(apiBase: string, data: Tagebuch, revision: string): Promise<string> {
+  const response = await fetch(diaryUrl(apiBase), {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ data, revision }),
