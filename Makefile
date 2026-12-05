@@ -29,18 +29,26 @@ DATA_FILE ?= data/tagebuch.json
 DATA_ENV ?= ERNAEHRUNG_FILE
 
 NODE_RUN = podman run --rm $(PODMAN_NET_ARGS) -e HOME=/tmp -e CI -e NODE_V8_COVERAGE -e npm_config_cache=/tmp/npm-cache \
-	-e npm_config_update_notifier=false -e GITHUB_REF -e GITHUB_REF_NAME \
+	-e npm_config_update_notifier=false -e GITHUB_REF -e GITHUB_REF_NAME $(DEPS_TOKEN_ENV) \
 	-v "$(CURDIR)":/work:Z -w /work $(NODE_IMAGE)
+# The private git dependencies of package-lock.json, @rbe/orgme-contract and
+# @rbe/orgme-ui (docs/adr/ADR-0010.md). deps-token.mk of r-project-setup
+# reads them with DEPS_TOKEN. npm fetches them with git, so the Node image
+# gets git and ca-certificates, and DEPS_GIT_AUTH sends the token.
+DEPS_REPOS = rbe/orgme-contract rbe/orgme-ui
+NODE_GIT = apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null && git config --global --add safe.directory /work
+NPM_CI = $(NODE_RUN) sh -c '$(NODE_GIT) && $(DEPS_GIT_AUTH); npm ci'
 # The jobs after setup unpack the dependencies that setup packed. A
 # laptop with no packed dependencies installs them.
 NODE_DEPS = if [ ! -d node_modules ]; then \
-	  if [ -f build/deps/node_modules.tar ]; then tar -xf build/deps/node_modules.tar; else $(NODE_RUN) npm ci; fi; \
+	  if [ -f build/deps/node_modules.tar ]; then tar -xf build/deps/node_modules.tar; else $(NPM_CI); fi; \
 	fi
 
 # Host mode (TOOLS=host of r-project-setup): npm runs from PATH, for a
 # machine without Podman, such as a cloud session.
 ifeq ($(value TOOLS),host)
 NODE_RUN = $(NODE)
+NPM_CI = npm ci
 endif
 
 # The command variables of the contract. A # inside one is written \#.
@@ -52,7 +60,7 @@ SETUP_CMD = set -eu; \
 	    $(NODE_RUN) node -e 'const tag=String(process.env.GITHUB_REF_NAME||"").replace(/^v/,""); const pkg=require("./package.json").version; if(tag!==pkg){console.error("Tag v"+tag+" does not match package.json version "+pkg); process.exit(1)} console.log("Tag v"+tag+" matches package.json")'; \
 	    ;; \
 	esac; \
-	if [ ! -d node_modules ]; then $(NODE_RUN) npm ci; fi; \
+	if [ ! -d node_modules ]; then $(NPM_CI); fi; \
 	$(NODE_RUN) sh -c 'npm audit --audit-level=high || echo "npm audit reported advisories; continuing"'; \
 	chmod -R a+rX node_modules; \
 	tar -cf build/deps/node_modules.tar node_modules; \
@@ -111,7 +119,10 @@ include .claude/skills/r-node/node.mk
 
 # Project targets.
 
-.PHONY: run stop clean
+.PHONY: run stop clean contract-check
+
+contract-check: ## Check shared/openapi.json against the OrgMe subsystem contract
+	@set -eu; $(NODE_DEPS); $(NODE_RUN) npm run --silent contract-check
 
 run: image ## Run detached on https://127.0.0.1:4174
 	@mkdir -p data

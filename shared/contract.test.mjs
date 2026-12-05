@@ -1,4 +1,5 @@
 // id: ADR-0002
+// id: ADR-0010
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import https from 'node:https'
@@ -78,11 +79,13 @@ function insecureFetch(url, init = {}) {
 }
 
 describe('openapi contract', () => {
-  it('describes only the diary calls and no authentication', () => {
-    expect(Object.keys(spec.paths)).toEqual(['/api/tagebuch'])
+  it('describes the diary API, the health route, and the bearer token of ADR-0010', () => {
+    expect(spec.security).toEqual([{ bearer: [] }])
+    expect(spec.components.securitySchemes).toEqual({
+      bearer: expect.objectContaining({ type: 'http', scheme: 'bearer' }),
+    })
+    expect(Object.keys(spec.paths)).toEqual(['/health', '/api/tagebuch'])
     expect(Object.keys(spec.paths['/api/tagebuch']).sort()).toEqual(['get', 'put'])
-    expect(spec.components.securitySchemes).toBeUndefined()
-    expect(spec.info.description).toContain('No authentication')
   })
 
   it('keeps the generated types on the spec', () => {

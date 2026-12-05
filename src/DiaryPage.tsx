@@ -27,7 +27,13 @@ function tabFromHash(): TabId {
   return (TABS.find(([id]) => id === hash)?.[0] ?? 'eintragen') as TabId
 }
 
-export function App() {
+export type DiaryPageProps = {
+  /** The start of the URL of the diary API (rule 9 of the contract). Empty on its own origin. */
+  apiBase: string
+}
+
+/** The diary: one page of the UI package and of the own application (docs/adr/ADR-0010.md). */
+export function DiaryPage({ apiBase }: DiaryPageProps) {
   const [diary, setDiary] = useState<Tagebuch | null>(null)
   const [filePath, setFilePath] = useState('')
   const [loadError, setLoadError] = useState(false)
@@ -45,7 +51,7 @@ export function App() {
 
   const reload = useCallback(async () => {
     try {
-      const file = await loadDiary()
+      const file = await loadDiary(apiBase)
       revision.current = file.revision
       current.current = file.data
       setDiary(file.data)
@@ -55,7 +61,7 @@ export function App() {
     } catch {
       setLoadError(true)
     }
-  }, [])
+  }, [apiBase])
 
   useEffect(() => {
     void reload()
@@ -86,7 +92,7 @@ export function App() {
       if (!base) return false
       const next = update(base)
       try {
-        revision.current = await saveDiary(next, revision.current)
+        revision.current = await saveDiary(apiBase, next, revision.current)
         current.current = next
         setDiary(next)
         setBanner('')
@@ -165,106 +171,108 @@ export function App() {
   }
 
   return (
-    <div className="wrap">
-      <header>
-        <h1>Verträglichkeitstagebuch</h1>
-        <p className="sub">
-          Was du isst, wie es dir danach geht, und welche Muster sich daraus ergeben. Alles bleibt auf diesem Rechner.
-        </p>
-      </header>
+    <div className="ernaehrung-ui">
+      <div className="wrap">
+        <header>
+          <h1>Verträglichkeitstagebuch</h1>
+          <p className="sub">
+            Was du isst, wie es dir danach geht, und welche Muster sich daraus ergeben. Alles bleibt auf diesem Rechner.
+          </p>
+        </header>
 
-      <nav className="tabs" role="tablist" aria-label="Bereiche">
-        {TABS.map(([id, label]) => (
-          <button key={id} className="tab" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
-      </nav>
+        <nav className="tabs" role="tablist" aria-label="Bereiche">
+          {TABS.map(([id, label]) => (
+            <button key={id} className="tab" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </nav>
 
-      {loadError && (
-        <div className="status">
-          Die lokale Tagebuchdatei ließ sich nicht lesen. Starte die App mit <code>npm start</code> oder{' '}
-          <code>ernaehrung</code>, damit sie lokal speichern kann.{' '}
-          <button type="button" className="link" onClick={() => void reload()}>
-            Erneut versuchen
-          </button>
-        </div>
-      )}
-      {banner && (
-        <div className="status" role="alert">
-          {banner}{' '}
-          <button type="button" className="link" onClick={() => void reload()}>
-            Neu laden
-          </button>
-        </div>
-      )}
+        {loadError && (
+          <div className="status">
+            Die lokale Tagebuchdatei ließ sich nicht lesen. Starte die App mit <code>npm start</code> oder{' '}
+            <code>ernaehrung</code>, damit sie lokal speichern kann.{' '}
+            <button type="button" className="link" onClick={() => void reload()}>
+              Erneut versuchen
+            </button>
+          </div>
+        )}
+        {banner && (
+          <div className="status" role="alert">
+            {banner}{' '}
+            <button type="button" className="link" onClick={() => void reload()}>
+              Neu laden
+            </button>
+          </div>
+        )}
 
-      {!diary && !loadError && <p className="empty">Tagebuch wird geladen …</p>}
+        {!diary && !loadError && <p className="empty">Tagebuch wird geladen …</p>}
 
-      {diary && (
-        <main className="panel">
-          {tab === 'eintragen' && (
-            <>
-              <Seg
-                label="Art des Eintrags"
-                optional={false}
-                options={[MODE_MEAL, MODE_DAY]}
-                value={mode === 'meal' ? MODE_MEAL : MODE_DAY}
-                onChange={(v) => setMode(v === MODE_DAY ? 'day' : 'meal')}
-              />
-              {mode === 'meal' ? (
-                <MealForm
-                  initial={draft}
-                  editing={editing}
-                  focusSymptoms={focusSymptoms}
-                  disabled={loadError}
-                  onSave={saveMeal}
-                  onCancel={() => {
-                    resetMeal()
-                    setTab('verlauf')
-                  }}
+        {diary && (
+          <main className="panel">
+            {tab === 'eintragen' && (
+              <>
+                <Seg
+                  label="Art des Eintrags"
+                  optional={false}
+                  options={[MODE_MEAL, MODE_DAY]}
+                  value={mode === 'meal' ? MODE_MEAL : MODE_DAY}
+                  onChange={(v) => setMode(v === MODE_DAY ? 'day' : 'meal')}
                 />
-              ) : (
-                <DayForm
-                  date={dayDate}
-                  tage={diary.tage}
-                  disabled={loadError}
-                  onDateChange={setDayDate}
-                  onSave={saveDay}
-                />
-              )}
-            </>
-          )}
-          {tab === 'verlauf' && (
-            <>
-              <h2>Verlauf</h2>
-              <History diary={diary} onEdit={editMeal} onEditDay={editDay} onDelete={(e) => void deleteMeal(e)} />
-            </>
-          )}
-          {tab === 'auswertung' && (
-            <>
-              <div>
-                <h2>Auswertung</h2>
-                <p className="sub">
-                  Vergleicht Mahlzeiten mit und ohne ein Merkmal. Magen = Völlegefühl, Druck, Sodbrennen. Darm =
-                  Blähbauch, Winde, Krämpfe. Jeweils das stärkste Symptom, 0 bis 3.
-                </p>
-              </div>
-              <Analysis entries={diary.eintraege} />
-            </>
-          )}
-          {tab === 'anleitung' && <Guide />}
-          {tab === 'daten' && (
-            <DataPanel diary={diary} filePath={filePath} disabled={loadError} onImport={importMerged} />
-          )}
-        </main>
-      )}
+                {mode === 'meal' ? (
+                  <MealForm
+                    initial={draft}
+                    editing={editing}
+                    focusSymptoms={focusSymptoms}
+                    disabled={loadError}
+                    onSave={saveMeal}
+                    onCancel={() => {
+                      resetMeal()
+                      setTab('verlauf')
+                    }}
+                  />
+                ) : (
+                  <DayForm
+                    date={dayDate}
+                    tage={diary.tage}
+                    disabled={loadError}
+                    onDateChange={setDayDate}
+                    onSave={saveDay}
+                  />
+                )}
+              </>
+            )}
+            {tab === 'verlauf' && (
+              <>
+                <h2>Verlauf</h2>
+                <History diary={diary} onEdit={editMeal} onEditDay={editDay} onDelete={(e) => void deleteMeal(e)} />
+              </>
+            )}
+            {tab === 'auswertung' && (
+              <>
+                <div>
+                  <h2>Auswertung</h2>
+                  <p className="sub">
+                    Vergleicht Mahlzeiten mit und ohne ein Merkmal. Magen = Völlegefühl, Druck, Sodbrennen. Darm =
+                    Blähbauch, Winde, Krämpfe. Jeweils das stärkste Symptom, 0 bis 3.
+                  </p>
+                </div>
+                <Analysis entries={diary.eintraege} />
+              </>
+            )}
+            {tab === 'anleitung' && <Guide />}
+            {tab === 'daten' && (
+              <DataPanel diary={diary} filePath={filePath} disabled={loadError} onImport={importMerged} />
+            )}
+          </main>
+        )}
 
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      )}
+        {toast && (
+          <div className="toast" role="status">
+            {toast}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

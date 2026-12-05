@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Name, version, and contract version of the subsystem */
+        get: operations["getHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tagebuch": {
         parameters: {
             query?: never;
@@ -90,6 +107,17 @@ export interface components {
         ErrorBody: {
             error: string;
         };
+        Health: {
+            /** @enum {string} */
+            name: "ernaehrung";
+            version: string;
+            /** @enum {integer} */
+            contract: 2;
+        };
+        Unauthorized: {
+            /** @enum {string} */
+            error: "unauthorized";
+        };
     };
     responses: never;
     parameters: never;
@@ -105,8 +133,49 @@ export type GetTagebuchResponse = components['schemas']['GetTagebuchResponse'];
 export type PutTagebuchRequest = components['schemas']['PutTagebuchRequest'];
 export type PutTagebuchResponse = components['schemas']['PutTagebuchResponse'];
 export type ErrorBody = components['schemas']['ErrorBody'];
+export type Health = components['schemas']['Health'];
+export type Unauthorized = components['schemas']['Unauthorized'];
 export type $defs = Record<string, never>;
 export interface operations {
+    getHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The subsystem runs. The route reads no data file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     getTagebuch: {
         parameters: {
             query?: never;
@@ -123,6 +192,16 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetTagebuchResponse"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
                 };
             };
             /** @description The diary could not be read */
@@ -165,6 +244,16 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
                 };
             };
             /** @description Method not allowed */

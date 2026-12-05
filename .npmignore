@@ -7,7 +7,6 @@ CLAUDE.md
 docs/
 data/
 artifact/
-src/
 build/
 node_modules/
 *.local
