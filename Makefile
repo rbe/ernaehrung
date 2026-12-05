@@ -28,28 +28,27 @@ SMOKE_NEEDLE ?= eintraege
 DATA_FILE ?= data/tagebuch.json
 DATA_ENV ?= ERNAEHRUNG_FILE
 
-NODE_RUN = podman run --rm $(PODMAN_NET_ARGS) -e HOME=/tmp -e CI -e NODE_V8_COVERAGE -e npm_config_cache=/tmp/npm-cache \
-	-e npm_config_update_notifier=false -e GITHUB_REF -e GITHUB_REF_NAME $(DEPS_TOKEN_ENV) \
-	-v "$(CURDIR)":/work:Z -w /work $(NODE_IMAGE)
+# The hooks of node.mk: the container runs as root, as the image default,
+# and passes the tag ref of the pipeline and DEPS_TOKEN to setup.
+NODE_USER =
+NODE_RUN_ARGS = -e GITHUB_REF -e GITHUB_REF_NAME $(DEPS_TOKEN_ENV)
 # The private git dependencies of package-lock.json, @rbe/orgme-contract and
 # @rbe/orgme-ui (docs/adr/ADR-0010.md). deps-token.mk of r-project-setup
 # reads them with DEPS_TOKEN. npm fetches them with git, so the Node image
 # gets git and ca-certificates, and DEPS_GIT_AUTH sends the token.
 DEPS_REPOS = rbe/orgme-contract rbe/orgme-ui
 NODE_GIT = apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git ca-certificates >/dev/null && git config --global --add safe.directory /work
-NPM_CI = $(NODE_RUN) sh -c '$(NODE_GIT) && $(DEPS_GIT_AUTH); npm ci'
+NPM_CI = $(NODE) sh -c '$(NODE_GIT) && $(DEPS_GIT_AUTH); npm ci'
+# Host mode (TOOLS=host of r-project-setup): npm runs from PATH, for a
+# machine without Podman, such as a cloud session. The host has git.
+ifeq ($(value TOOLS),host)
+NPM_CI = $(NODE) npm ci
+endif
 # The jobs after setup unpack the dependencies that setup packed. A
 # laptop with no packed dependencies installs them.
 NODE_DEPS = if [ ! -d node_modules ]; then \
 	  if [ -f build/deps/node_modules.tar ]; then tar -xf build/deps/node_modules.tar; else $(NPM_CI); fi; \
 	fi
-
-# Host mode (TOOLS=host of r-project-setup): npm runs from PATH, for a
-# machine without Podman, such as a cloud session.
-ifeq ($(value TOOLS),host)
-NODE_RUN = $(NODE)
-NPM_CI = npm ci
-endif
 
 # The command variables of the contract. A # inside one is written \#.
 # setup checks on a v* tag ref that the tag matches package.json.
@@ -57,11 +56,11 @@ SETUP_CMD = set -eu; \
 	mkdir -p build/deps build/summaries; \
 	case "$${GITHUB_REF:-}" in \
 	  refs/tags/v*) \
-	    $(NODE_RUN) node -e 'const tag=String(process.env.GITHUB_REF_NAME||"").replace(/^v/,""); const pkg=require("./package.json").version; if(tag!==pkg){console.error("Tag v"+tag+" does not match package.json version "+pkg); process.exit(1)} console.log("Tag v"+tag+" matches package.json")'; \
+	    $(NODE) node -e 'const tag=String(process.env.GITHUB_REF_NAME||"").replace(/^v/,""); const pkg=require("./package.json").version; if(tag!==pkg){console.error("Tag v"+tag+" does not match package.json version "+pkg); process.exit(1)} console.log("Tag v"+tag+" matches package.json")'; \
 	    ;; \
 	esac; \
 	if [ ! -d node_modules ]; then $(NPM_CI); fi; \
-	$(NODE_RUN) sh -c 'npm audit --audit-level=high || echo "npm audit reported advisories; continuing"'; \
+	$(NODE) sh -c 'npm audit --audit-level=high || echo "npm audit reported advisories; continuing"'; \
 	chmod -R a+rX node_modules; \
 	tar -cf build/deps/node_modules.tar node_modules; \
 	printf '\# setup\n\nNode %s. Dependencies packed.\n' "$(NODE_VERSION)" > build/summaries/setup.md
@@ -72,11 +71,11 @@ BUILD_CMD = set -eu; \
 TEST_CMD = set -eu; \
 	$(NODE_DEPS); \
 	mkdir -p build/summaries; \
-	$(NODE_RUN) npm test; \
+	$(NODE) npm test; \
 	printf '\# test\n\nnpm test.\n' > build/summaries/test.md
-FORMAT_CMD = $(NODE_DEPS); $(NODE_RUN) npm exec -- prettier --check .
-FORMAT_FIX_CMD = $(NODE_DEPS); $(NODE_RUN) npm exec -- prettier --write .
-LINT_CMD = $(NODE_DEPS); $(NODE_RUN) npm exec -- eslint .
+FORMAT_CMD = $(NODE_DEPS); $(NODE) npm exec -- prettier --check .
+FORMAT_FIX_CMD = $(NODE_DEPS); $(NODE) npm exec -- prettier --write .
+LINT_CMD = $(NODE_DEPS); $(NODE) npm exec -- eslint .
 # The project has no integration test.
 INTEGRATION_CMD = true
 # Vitest runs the tests. Its workers write no V8 coverage, so there is
@@ -84,11 +83,11 @@ INTEGRATION_CMD = true
 # the changed files (ADR-0009).
 COVERAGE_CMD = set -eu; \
 	$(NODE_DEPS); \
-	$(NODE_RUN) npm test -- --coverage --coverage.reporter=lcov --coverage.reporter=text-summary; \
+	$(NODE) npm test -- --coverage --coverage.reporter=lcov --coverage.reporter=text-summary; \
 	REPORT=build/coverage/lcov.info $(DIFF_COVER)
 TEST_CHANGED_CMD = set -eu; \
 	$(NODE_DEPS); \
-	$(NODE_RUN) npm exec -- vitest related --run --passWithNoTests $$(cat build/coverage/changed.txt)
+	$(NODE) npm exec -- vitest related --run --passWithNoTests $$(cat build/coverage/changed.txt)
 
 # docs renders docs/ to HTML under build/docs with the renderer of
 # r-project-setup. The pages are German.
@@ -122,7 +121,7 @@ include .claude/skills/r-node/node.mk
 .PHONY: run stop clean contract-check
 
 contract-check: ## Check shared/openapi.json against the OrgMe subsystem contract
-	@set -eu; $(NODE_DEPS); $(NODE_RUN) npm run --silent contract-check
+	@set -eu; $(NODE_DEPS); $(NODE) npm run --silent contract-check
 
 run: image ## Run detached on https://127.0.0.1:4174
 	@mkdir -p data
