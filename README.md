@@ -102,7 +102,7 @@ make ci
 
 ## Pipeline
 
-Ein Workflow, `.github/workflows/ci.yml`. Jeder Job ruft das Makefile-Target mit demselben Namen auf. Dieselbe Beschreibung steht in `docs/pipeline.md`. Der Job `docs` rendert sie nach HTML.
+Ein Workflow, `.github/workflows/ci.yml`. Jeder Job ruft das Makefile-Target mit demselben Namen auf.
 
 Die Jobs, in dieser Reihenfolge: `setup`, dann `build`, `test` und `docs` nebeneinander, dann `publish-container`, dann `report`.
 
