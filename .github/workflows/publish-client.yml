@@ -1,8 +1,15 @@
-# Publishes @rbe/ernaehrung-client. This is not the app pipeline.
-# The app pipeline stays in ci.yml and still publishes only the container image.
-# Run this by hand, or by pushing a tag client-v* that matches client/package.json.
-# It packs the client, creates a GitHub Release, and publishes to GitHub Packages.
-# A second run of the same version does not create another release or another package version.
+# Publishes the TypeScript client in client/. This is not the app pipeline.
+# The app pipeline stays in ci.yml and publishes only the container image.
+# This workflow packs the client, creates a GitHub Release, and publishes
+# the package to GitHub Packages. It does not build or push the image.
+# It does not invent a version. The version is the version of
+# client/package.json. A tag client-vX.Y.Z starts it and must match that
+# version, or the run fails. workflow_dispatch publishes the version of
+# client/package.json. A second run of the same version creates no second
+# release and no second package version.
+# Copy this file to .github/workflows/publish-client.yml when the project
+# has client/package.json. The package name and the scope come from that
+# file, and the scope must be the owner of the repository.
 
 name: Publish client
 
@@ -10,7 +17,7 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - 'client-v*'
+      - "client-v*"
 
 permissions:
   contents: write
@@ -26,12 +33,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The same check as "Resolve the client version" of
-      # templates/publish-client.yml in r-github-pipeline.
-      - name: Resolve the release tag
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: https://npm.pkg.github.com
+          scope: "@${{ github.repository_owner }}"
+          package-manager-cache: false
+
+      - name: Resolve the client version
+        id: client
+        working-directory: client
         run: |
-          set -eu
-          version=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' client/package.json)
+          set -euo pipefail
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
           if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "Version '${version}' of client/package.json is not MAJOR.MINOR.PATCH. Refusing to invent a version."
             exit 1
@@ -40,47 +55,44 @@ jobs:
             echo "Tag ${GITHUB_REF_NAME} does not match client version ${version}. Refusing to invent a version."
             exit 1
           fi
-          mkdir -p build
-          echo "client-v${version}" | tee build/client-tag.txt
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
 
-      - name: Pack the client
+      - name: Install, test, and pack
+        working-directory: client
         run: |
-          mkdir -p build
-          podman run --rm \
-            -e HOME=/tmp \
-            -e npm_config_cache=/tmp/npm-cache \
-            -e npm_config_update_notifier=false \
-            -v "$PWD":/work:Z -w /work \
-            node:24-bookworm-slim \
-            bash -c 'npm ci && npm pack --pack-destination /work/build ./client'
+          set -euo pipefail
+          npm ci
+          npm test
+          npm pack
 
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLIENT_NAME: ${{ steps.client.outputs.name }}
+          CLIENT_VERSION: ${{ steps.client.outputs.version }}
         run: |
-          tag=$(tr -d '[:space:]' < build/client-tag.txt)
-          version=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' client/package.json)
-          tarball="build/rbe-ernaehrung-client-${version}.tgz"
-          test -f "$tarball"
+          set -euo pipefail
+          tag="client-v${CLIENT_VERSION}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists"
-          else
-            gh release create "$tag" "$tarball" \
-              --title "$tag" \
-              --notes "TypeScript client @rbe/ernaehrung-client ${version} for GET and PUT /api/tagebuch. The API has no authentication. Depend on it with \"@rbe/ernaehrung-client\": \"${version}\" and @rbe:registry=https://npm.pkg.github.com."
+            echo "Release ${tag} already exists"
+            exit 0
           fi
+          gh release create "$tag" client/*.tgz \
+            --target "$GITHUB_SHA" \
+            --title "${CLIENT_NAME} ${CLIENT_VERSION}" \
+            --notes "Dependency: \"${CLIENT_NAME}\": \"${CLIENT_VERSION}\". Registry: @${GITHUB_REPOSITORY_OWNER}:registry=https://npm.pkg.github.com"
 
       - name: Publish to GitHub Packages
+        working-directory: client
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLIENT_NAME: ${{ steps.client.outputs.name }}
+          CLIENT_VERSION: ${{ steps.client.outputs.version }}
         run: |
-          version=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' client/package.json)
-          podman run --rm \
-            -e HOME=/tmp \
-            -e npm_config_cache=/tmp/npm-cache \
-            -e npm_config_update_notifier=false \
-            -e NODE_AUTH_TOKEN \
-            -e CLIENT_VERSION="$version" \
-            -v "$PWD":/work:Z -w /work \
-            node:24-bookworm-slim \
-            bash -c 'umask 077; printf "%s\n" "@rbe:registry=https://npm.pkg.github.com" "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > /tmp/ernaehrung-npmrc; if npm view "@rbe/ernaehrung-client@${CLIENT_VERSION}" version --userconfig /tmp/ernaehrung-npmrc >/dev/null 2>&1; then echo "GitHub Packages already has @rbe/ernaehrung-client@${CLIENT_VERSION}"; else (cd /work/client && npm publish --userconfig /tmp/ernaehrung-npmrc); fi'
+          set -euo pipefail
+          if npm view "${CLIENT_NAME}@${CLIENT_VERSION}" version >/dev/null 2>&1; then
+            echo "GitHub Packages already has ${CLIENT_NAME}@${CLIENT_VERSION}"
+            exit 0
+          fi
+          npm publish

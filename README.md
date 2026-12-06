@@ -62,7 +62,7 @@ npm install
 npm start
 ```
 
-`make setup` installiert mit `npm ci` im Node-24-Image, lässt `npm audit` als Warnung laufen und packt `node_modules`. Ist der Checkout ein Tag `v*`, prüft es die Version gegen `package.json`. `make test` führt die Tests in diesem Image aus. `make coverage` schreibt den Coverage-Bericht nach `build/coverage/`. `make format` prüft mit Prettier, `make lint` prüft mit ESLint. `make help` zeigt alle Targets.
+`make setup` installiert mit `npm ci` im Node-24-Image, lässt `npm audit` als Warnung laufen und packt `node_modules`. `make test` führt die Tests in diesem Image aus. `make coverage` schreibt den Coverage-Bericht nach `build/coverage/`. `make format` prüft mit Prettier, `make lint` prüft mit ESLint. `make help` zeigt alle Targets.
 
 Der Entwicklungsserver läuft auf http://127.0.0.1:5174. `npm run preview` baut die Oberfläche und liefert sie über https://127.0.0.1:4174 aus. Dieser Server nutzt ein self-signed Zertifikat, `data/tls/cert.pem` und `data/tls/key.pem`, und legt das Paar an, wenn es fehlt. Ein abgelaufenes Paar wird ersetzt. `--cert` und `--key` (oder `ERNAEHRUNG_TLS_CERT` und `ERNAEHRUNG_TLS_KEY`) wählen andere Dateien.
 
@@ -106,7 +106,7 @@ Ein Workflow, `.github/workflows/ci.yml`. Jeder Job ruft das Makefile-Target mit
 
 Die Jobs, in dieser Reihenfolge: `setup`, dann `build`, `test` und `docs` nebeneinander, dann `publish-container`, dann `report`.
 
-`setup` beginnt mit `cleanup-actions-artifacts`, installiert die Abhängigkeiten mit `npm ci` im Image Node 24, führt `npm audit` aus und packt `node_modules`. Meldungen von `npm audit` bleiben eine Warnung. Ist der Checkout ein Tag `v*`, prüft der Lauf die Version gegen `package.json`. Der Job gibt das Abhängigkeitsarchiv weiter. `build` und `test` laden es, auf einem Push und wenn `workflow_dispatch` sie oder `publish-container` auswählt. `make build` speichert das Image-Archiv bei jedem Lauf.
+`setup` beginnt mit `cleanup-actions-artifacts`, installiert die Abhängigkeiten mit `npm ci` im Image Node 24, führt `npm audit` aus und packt `node_modules`. Meldungen von `npm audit` bleiben eine Warnung. Der Job gibt das Abhängigkeitsarchiv weiter. `build` und `test` laden es, auf einem Push und wenn `workflow_dispatch` sie oder `publish-container` auswählt. `make build` speichert das Image-Archiv bei jedem Lauf.
 
 ```mermaid
 flowchart LR
