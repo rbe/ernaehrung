@@ -29,6 +29,15 @@
     "generate": "node ../shared/generate.mjs",
     "build": "npm run generate && node bundle.mjs",
     "prepack": "npm run build",
-    "test": "node ../node_modules/typescript/bin/tsc -p tsconfig.json --noEmit && node ../shared/run-tests.mjs shared/contract.test.mjs client/bundle.test.mjs"
+    "test": "tsc -p tsconfig.json --noEmit && node ../shared/run-tests.mjs shared/contract.test.mjs client/bundle.test.mjs"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.5.0",
+    "ajv": "^8.20.0",
+    "esbuild": "^0.28.2",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^5.0.5"
   }
 }
