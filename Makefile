@@ -11,8 +11,6 @@
 
 NAME ?= ernaehrung
 OWNER ?= rbe
-IMAGE_NAME ?= ghcr.io/$(OWNER)/$(NAME)
-IMAGE ?= $(IMAGE_NAME)
 PACKAGE ?= $(OWNER)/$(NAME)
 KEEP_VERSIONS ?= 2
 
