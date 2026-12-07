@@ -1,4 +1,4 @@
-adr_index[9]{id,status,title,adrs,skills,roadmap}:
+adr_index[8]{id,status,title,adrs,skills,roadmap}:
   ADR-0001,Accepted,The diary is one local JSON file that git never holds,,r-privacy;r-develop;r-review,
   ADR-0002,Accepted,shared/openapi.json is the API contract,ADR-0001,r-api-design;r-node;r-develop;r-review,
   ADR-0003,Accepted,One HTTPS server on 127.0.0.1 serves the UI and the API,ADR-0001;ADR-0002,r-security;r-node;r-develop;r-review,
@@ -6,5 +6,4 @@ adr_index[9]{id,status,title,adrs,skills,roadmap}:
   ADR-0005,Accepted,Import and export use the CSV of the artifact and the JSON of the API,ADR-0002;ADR-0004,r-node;r-develop;r-review,
   ADR-0006,Accepted,The delivery is the container image,,r-github-pipeline;r-shell;r-node;r-release;r-review,
   ADR-0007,Accepted,The client package ships from its own workflow,ADR-0002;ADR-0006,r-github-pipeline;r-node;r-release;r-review,
-  ADR-0009,Accepted,Vitest selects the tests of make test-changed,,r-node;r-develop;r-review,
   ADR-0010,Accepted,Ernährung as a subsystem of OrgMe,,r-security;r-api-design;r-node;r-develop;r-review,W-1
