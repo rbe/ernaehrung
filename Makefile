@@ -19,9 +19,6 @@ NODE_IMAGE ?= docker.io/library/node:$(NODE_VERSION)-bookworm-slim
 CI_IMAGE ?= localhost/$(NAME):ci
 PORT ?= 4174
 HOST_PORT ?= 4174
-# curl runs in this image for the smoke check of make build. It joins
-# the network of the smoke container, so no port of the host is used.
-CURL_IMAGE ?= docker.io/curlimages/curl:8.17.0
 SMOKE_PATH ?= /api/tagebuch
 SMOKE_NEEDLE ?= eintraege
 SMOKE_PAGE_NEEDLE ?= id="root"
