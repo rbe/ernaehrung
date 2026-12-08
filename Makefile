@@ -71,7 +71,7 @@ LINT_CMD = $(NODE_DEPS); $(NODE) npm exec -- eslint .
 INTEGRATION_CMD = true
 # Vitest runs the tests. Its workers write no V8 coverage, so there is
 # no coverage map. test-changed uses the r-node default, which asks Vitest
-# for the tests that import the changed files (ADR-0009).
+# for the tests that import the changed files.
 COVERAGE_CMD = set -eu; \
 	$(NODE_DEPS); \
 	$(NODE) npm test -- --coverage --coverage.reporter=lcov --coverage.reporter=text-summary; \
