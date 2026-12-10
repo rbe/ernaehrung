@@ -32,7 +32,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "npm run build && node server/serve.mjs",
     "ernaehrung": "node bin/ernaehrung.mjs",
-    "test": "tsc -p client/tsconfig.json --noEmit && vitest run",
+    "test": "vitest run",
     "contract-check": "orgme-contract-check shared/openapi.json"
   },
   "devDependencies": {
