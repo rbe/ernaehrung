@@ -1,5 +1,4 @@
 // id: ADR-0001
-// id: ADR-0006
 // id: ADR-0010
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
