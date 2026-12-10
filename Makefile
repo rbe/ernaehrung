@@ -66,7 +66,9 @@ TEST_CMD = set -eu; \
 	printf '\# test\n\nnpm test.\n' > build/summaries/test.md
 FORMAT_CMD = $(NODE_DEPS); $(NODE) npm exec -- prettier --check .
 FORMAT_FIX_CMD = $(NODE_DEPS); $(NODE) npm exec -- prettier --write .
-LINT_CMD = $(NODE_DEPS); $(NODE) npm exec -- eslint .
+# make lint also runs tsc --noEmit for both tsconfig files (NODE_TYPECHECK of r-node).
+TYPECHECK_PROJECTS = tsconfig.json client/tsconfig.json
+LINT_CMD = $(NODE_DEPS); $(NODE) npm exec -- eslint . && $(NODE_TYPECHECK)
 # The project has no integration test.
 INTEGRATION_CMD = true
 # Vitest runs the tests. Its workers write no V8 coverage, so there is
