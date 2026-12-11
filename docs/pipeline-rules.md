@@ -12,10 +12,9 @@ The rules of the pipeline stand once, in the skills `r-project-setup` (the Make 
 | Smoke | `/api/tagebuch` contains `eintraege`, and `/` contains `id="root"` |
 | Delivery | container image only |
 
-`cleanup-container-versions` keeps this run and the next-lower run number on that line for `ghcr.io/rbe/ernaehrung`. It leaves a version that still has `latest` or any tag other than `MAJOR.MINOR.PATCH-<run>`. A missing package is an empty list. The pipeline does not publish a GitHub release.
+`cleanup-container-versions` keeps this run and the next-lower run number on that line for `ghcr.io/rbe/ernaehrung`. It leaves a version that still has `latest` or any tag other than `MAJOR.MINOR.PATCH-<run>`. A missing package is an empty list. The pipeline does not publish a GitHub release. `.github/workflows/publish-client.yml` comes from the template of `r-github-pipeline`. It publishes `@rbe/ernaehrung-client`.
 
 ## Divergences
 
 Each entry names the shared rule, what differs, and why.
 
-- Rule: there is one workflow, `.github/workflows/ci.yml`. Here: `.github/workflows/publish-client.yml` also publishes `@rbe/ernaehrung-client` on `workflow_dispatch` and tags `client-v*`. Why: a depending app needs that TypeScript client, and that release is separate from the container image.
