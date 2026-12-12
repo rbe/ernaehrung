@@ -16,14 +16,13 @@ Die App wird als Image `ghcr.io/rbe/ernaehrung` (linux/amd64 und linux/arm64) au
 podman pull ghcr.io/rbe/ernaehrung:latest
 mkdir -p data
 podman run -d --name ernaehrung \
-  -p 127.0.0.1:4174:4174 \
-  -e PORT=4174 \
+  -p 127.0.0.1:8446:8443 \
   -e ERNAEHRUNG_FILE=/app/data/tagebuch.json \
   -v "$PWD/data:/app/data:Z" \
   ghcr.io/rbe/ernaehrung:latest
 ```
 
-Danach https://127.0.0.1:4174 öffnen. Das Server-Zertifikat ist self-signed. Der erste Start schreibt es nach `data/tls/cert.pem`, und der Browser fragt, ob er ihm vertrauen soll.
+Danach https://127.0.0.1:8446 öffnen. Das Server-Zertifikat ist self-signed. Der erste Start schreibt es nach `data/tls/cert.pem`, und der Browser fragt, ob er ihm vertrauen soll.
 
 ### Checkout
 
@@ -90,7 +89,7 @@ Podman und make reichen. Node.js und TypeScript werden auf dem Rechner nicht geb
 make run
 ```
 
-Danach https://127.0.0.1:4174 öffnen. `make run` baut das Image und startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run PORT=9000` nutzt einen anderen Port.
+Danach https://127.0.0.1:8446 öffnen. `make run` baut das Image und startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run HOST_PORT=9000` nutzt einen anderen Port.
 
 `make help` listet die Targets. Eine Beschreibung, die mit "Match CI" beginnt, ist ein Schritt des GitHub-Workflows. Laptop und CI teilen sich denselben Befehl. Podman ist die einzige Container-Engine.
 

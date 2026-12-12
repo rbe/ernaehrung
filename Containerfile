@@ -50,8 +50,8 @@ COPY shared/validate.mjs shared/openapi.json ./shared/
 # deshalb bleibt die eingebundene Tagebuchdatei im Besitz dieses Benutzers.
 USER root
 
-ENV PORT=4174
-EXPOSE 4174
+ENV PORT=8443
+EXPOSE 8443
 
 # Der Server bindet standardmäßig an 127.0.0.1, das veröffentlichte Ports nicht erreichen.
 ENTRYPOINT ["node", "bin/ernaehrung.mjs"]
