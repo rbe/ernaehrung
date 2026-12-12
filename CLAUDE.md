@@ -12,7 +12,7 @@ This project ships as a container image, with a manual publish from the default 
 | ------------------- | --------------------------------------------------- |
 | Image               | `ghcr.io/rbe/ernaehrung`                            |
 | Vite dev server     | http://127.0.0.1:5174 (`npm start`)                 |
-| Podman HTTPS server | https://127.0.0.1:4174 (`make run`)                 |
+| Podman HTTPS server | https://127.0.0.1:8446 (`make run`)                 |
 | Diary file          | `data/tagebuch.json`, changed by `ERNAEHRUNG_FILE`  |
 | API                 | `/api/tagebuch`, described by `shared/openapi.json` |
 | Smoke needle        | `eintraege`                                         |
