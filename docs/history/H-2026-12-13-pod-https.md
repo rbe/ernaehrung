@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-13-pod-https
 title: HTTPS only inside the OrgMe pod
-status: started
+status: closed
 adrs: [ADR-0010]
 skills: [r-develop, r-node, r-record]
 roadmap: []
@@ -24,4 +24,4 @@ With `ORGME_SUBSYSTEM_DIR` the server listens with HTTPS on `127.0.0.1:4174`. Th
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-liuxgr` into `master` ships this slice.
