@@ -12,3 +12,5 @@ apm_modules/
 .env
 .env.*
 .cursor/
+docs/adr/index.toon
+docs/requirements-index.toon
