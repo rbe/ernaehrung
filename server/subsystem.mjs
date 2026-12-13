@@ -6,7 +6,7 @@ import path from 'node:path'
 
 export const SUBSYSTEM_NAME = 'ernaehrung'
 export const SUBSYSTEM_PORT = 4174
-export const CONTRACT_VERSION = 3
+export const CONTRACT_VERSION = 4
 export const DIARY_FILE_NAME = 'tagebuch.json'
 
 const TOKEN_PATTERN = /^[0-9a-f]{64}$/
