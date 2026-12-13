@@ -6,7 +6,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | --- | --- | --- |
 | ADR | An architecture decision record: one file that states a rule for every change, with the reason. | `docs/adr/` |
 | analysis | The comparison of rated meals with and without a feature, German `Auswertung`, which marks a feature only at `MIN_N` meals and a difference of `MIN_DIFF`. | `src/Analysis.tsx` |
-| board | The files that record open work and rules: the roadmap, the ADRs, the history files, the glossary, and `docs/ids.yaml`. | `docs/` |
+| board | The files that record open work and rules: the roadmap, the ADRs, the history files, and the glossary. | `docs/` |
 | CI | Continuous integration: the GitHub Actions workflow that calls the Make targets. | `.github/workflows/ci.yml` |
 | client | The TypeScript package `@rbe/ernaehrung-client`, which `publish-client.yml` publishes on a tag `client-v*`. | `client/bundle.mjs` |
 | contract | The file `shared/openapi.json`, which describes `GET` and `PUT /api/tagebuch`. | `shared/openapi.json` |
@@ -25,7 +25,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | OrgMe | The organizer application that mounts the diary as a subsystem under the common contract of rbe/orgme-contract. | `docs/adr/ADR-0010.md` |
 | pipeline rules | The document that lists where the pipeline of this repository differs from the pipeline contract. | `docs/pipeline-rules.md` |
 | Podman | The only container engine of this project; every Make target runs its tools in a Podman container. | `Containerfile` |
-| roadmap row | One row of `docs/ROADMAP.md`: a feature, a defect, or a question that is not done. | `docs/ROADMAP.md` |
+| roadmap row | One file of `docs/roadmap/`: a feature, a defect, or a question that is not done. | `docs/roadmap/` |
 | score | The strongest symptom rating of a meal, one for the stomach (fullness, heartburn) and one for the bowel (bloating, wind, pain). | `src/model.ts` |
 | self-signed certificate | The TLS pair `data/tls/cert.pem` and `data/tls/key.pem`, which the server creates on first use and replaces when expired. | `server/tls-cert.mjs` |
 | smoke check | The image check that needs `eintraege` on `/api/tagebuch` and `id="root"` on `/`. | `docs/pipeline-rules.md` |
