@@ -1,7 +1,15 @@
 import path from 'node:path'
 import { createStore } from './tagebuch-api.mjs'
 import { startServer } from './server.mjs'
-import { loadToken, packageVersion, subsystemDiaryFile, subsystemFolder, SUBSYSTEM_PORT } from './subsystem.mjs'
+import {
+  loadToken,
+  packageVersion,
+  subsystemCertFile,
+  subsystemDiaryFile,
+  subsystemFolder,
+  subsystemKeyFile,
+  SUBSYSTEM_PORT,
+} from './subsystem.mjs'
 import { ensureServerCertificate } from './tls-cert.mjs'
 
 export function helpText() {
@@ -23,9 +31,12 @@ HTTPS nutzt ein self-signed Zertifikat. Es wird angelegt, wenn Zertifikat und Sc
 
 Unter OrgMe:
   ORGME_SUBSYSTEM_DIR
-    Das Tagebuch ist tagebuch.json in diesem Ordner. Der Server hört dann mit
-    einfachem HTTP auf 127.0.0.1:4174. Die Variable gilt vor --host, --port,
-    --file, PORT, ERNAEHRUNG_FILE und den TLS-Optionen.
+    Das Tagebuch ist tagebuch.json in diesem Ordner. Der Server hört dann nur
+    mit HTTPS auf 127.0.0.1:4174. Das Zertifikat ist tls/cert.pem, der
+    Schlüssel tls/key.pem in diesem Ordner. Fehlen beide Dateien oder ist
+    das Zertifikat abgelaufen, legt der Server ein neues self-signed Paar an.
+    Die Variable gilt vor --host, --port, --file, PORT, ERNAEHRUNG_FILE und
+    den TLS-Optionen.
   ORGME_TOKEN_FILE
     Jede Anfrage braucht Authorization: Bearer <Token>.
     Fehlt die Datei, legt der Server ein neues Token mit Modus 0600 an.`
@@ -95,22 +106,20 @@ export function parseErnaehrungArgs(argv, env = process.env) {
  */
 export function applySubsystemFolder(options, env = process.env) {
   const folder = subsystemFolder(env)
-  if (!folder) return { ...options, plain: false }
+  if (!folder) return options
   return {
     ...options,
     host: '127.0.0.1',
     port: SUBSYSTEM_PORT,
     file: subsystemDiaryFile(folder),
-    plain: true,
+    cert: subsystemCertFile(folder),
+    key: subsystemKeyFile(folder),
   }
 }
 
 async function listen(options, store, readAsset, token) {
-  let tls = { cert: null, key: null }
-  if (!options.plain) {
-    tls = ensureServerCertificate({ certPath: options.cert, keyPath: options.key })
-    if (tls.wrote) console.log(`Self-signed Zertifikat ${options.cert}`)
-  }
+  const tls = ensureServerCertificate({ certPath: options.cert, keyPath: options.key })
+  if (tls.wrote) console.log(`Self-signed Zertifikat ${options.cert}`)
   return startServer({
     host: options.host,
     port: options.port,
@@ -118,7 +127,6 @@ async function listen(options, store, readAsset, token) {
     readAsset,
     cert: tls.cert,
     key: tls.key,
-    plain: options.plain,
     token,
     version: packageVersion(),
   })
@@ -163,7 +171,7 @@ export async function runErnaehrung({ argv = process.argv.slice(2), env = proces
   }
 
   const address = server.address()
-  console.log(`Tagebuch unter ${options.plain ? 'http' : 'https'}://${options.host}:${address.port}`)
+  console.log(`Tagebuch unter https://${options.host}:${address.port}`)
   const stop = () => process.exit(0)
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)

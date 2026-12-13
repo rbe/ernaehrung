@@ -6,7 +6,7 @@ import path from 'node:path'
 
 export const SUBSYSTEM_NAME = 'ernaehrung'
 export const SUBSYSTEM_PORT = 4174
-export const CONTRACT_VERSION = 2
+export const CONTRACT_VERSION = 3
 export const DIARY_FILE_NAME = 'tagebuch.json'
 
 const TOKEN_PATTERN = /^[0-9a-f]{64}$/
@@ -23,6 +23,16 @@ export function subsystemFolder(env = process.env) {
 /** Returns the diary file inside the subsystem folder. */
 export function subsystemDiaryFile(dir) {
   return path.join(dir, DIARY_FILE_NAME)
+}
+
+/** Returns the certificate file inside the subsystem folder (rule 12 of the contract). */
+export function subsystemCertFile(dir) {
+  return path.join(dir, 'tls', 'cert.pem')
+}
+
+/** Returns the private key file inside the subsystem folder (rule 12 of the contract). */
+export function subsystemKeyFile(dir) {
+  return path.join(dir, 'tls', 'key.pem')
 }
 
 function newToken() {
