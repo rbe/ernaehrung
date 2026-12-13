@@ -13,8 +13,8 @@ WORKDIR /src
 # Repositories. make build übergibt DEPS_TOKEN als Secret deps_token, das in
 # keiner Schicht bleibt. Ohne das Secret hat git keine Zugangsdaten. Nur die
 # Build-Stufe hat git, die Laufzeit-Stufe nicht.
-RUN apt-get update -qq \
-  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git ca-certificates
+RUN apt-get update -qq > /dev/null \
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git ca-certificates > /dev/null
 
 COPY package.json package-lock.json ./
 RUN --mount=type=secret,id=deps_token \
