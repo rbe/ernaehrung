@@ -112,7 +112,7 @@ export interface components {
             name: "ernaehrung";
             version: string;
             /** @enum {integer} */
-            contract: 2;
+            contract: 3;
         };
         Unauthorized: {
             /** @enum {string} */
