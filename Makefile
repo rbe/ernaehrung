@@ -17,8 +17,8 @@ KEEP_VERSIONS ?= 2
 NODE_VERSION ?= 24
 NODE_IMAGE ?= docker.io/library/node:$(NODE_VERSION)-bookworm-slim
 # PORT is the https port inside the container. HOST_PORT is the port of the
-# host that make run and the launcher bind, from references/ports.md of
-# r-github-pipeline, so no two projects share it.
+# host that make run and the launcher bind. This project sets it here, and no
+# two projects share it (references/ports.md of r-github-pipeline).
 PORT ?= 8443
 HOST_PORT ?= 8446
 SMOKE_PATH ?= /api/tagebuch
