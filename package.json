@@ -40,7 +40,7 @@
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/source-sans-3": "^5.3.1",
-    "@rbe/orgme-contract": "github:rbe/orgme-contract#v0.4.0",
+    "@rbe/orgme-contract": "github:rbe/orgme-contract#v0.7.0",
     "@rbe/orgme-ui": "github:rbe/orgme-ui#v0.1.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
