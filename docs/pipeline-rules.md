@@ -18,3 +18,5 @@ The rules of the pipeline stand once, in the skills `r-project-setup` (the Make 
 
 Each entry names the shared rule, what differs, and why.
 
+None.
+

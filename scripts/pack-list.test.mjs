@@ -64,4 +64,14 @@ describe('ignore files', () => {
     expect(image).not.toContain('docs/')
     expect(image).not.toContain('.claude')
   })
+
+  it('stages no private or instruction file in the build output of the image', () => {
+    const copies = read('Makefile')
+      .split('\n')
+      .filter((line) => /^\tcp .* build\/dist\//.test(line))
+    expect(copies.length).toBeGreaterThan(0)
+    for (const line of copies) {
+      expect(line).not.toMatch(/(^|[ /])(data|docs|\.claude|CLAUDE\.md|\.env)([ /;]|$)/)
+    }
+  })
 })

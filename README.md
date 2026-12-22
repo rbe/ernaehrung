@@ -83,13 +83,14 @@ Die Datei `data/tagebuch.json` lässt sich auch direkt sichern oder von Hand les
 
 ## Podman
 
-Podman und make reichen. Node.js und TypeScript werden auf dem Rechner nicht gebraucht. Das Image installiert sie und baut die Oberfläche.
+Podman und make reichen. Node.js und TypeScript werden auf dem Rechner nicht gebraucht. `make build` baut die Oberfläche im Node-Image und schreibt `build/dist`. Das `Containerfile` kopiert nur `build/dist`.
 
 ```sh
+make build
 make run
 ```
 
-Danach https://127.0.0.1:8446 öffnen. `make run` baut das Image und startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run HOST_PORT=9000` nutzt einen anderen Port.
+Danach https://127.0.0.1:8446 öffnen. `make run` baut das Image aus `build/dist` und startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run HOST_PORT=9000` nutzt einen anderen Port.
 
 `make help` listet die Targets. Eine Beschreibung, die mit "Match CI" beginnt, ist ein Schritt des GitHub-Workflows. Laptop und CI teilen sich denselben Befehl. Podman ist die einzige Container-Engine.
 
@@ -105,7 +106,7 @@ Ein Workflow, `.github/workflows/ci.yml`. Jeder Job ruft das Makefile-Target mit
 
 Die Jobs, in dieser Reihenfolge: `setup`, dann `build`, `test` und `docs` nebeneinander, dann `publish-container`, dann `report`.
 
-`setup` beginnt mit `cleanup-actions-artifacts`, installiert die Abhängigkeiten mit `npm ci` im Image Node 24, führt `npm audit` aus und packt `node_modules`. Meldungen von `npm audit` bleiben eine Warnung. Der Job gibt das Abhängigkeitsarchiv weiter. `build` und `test` laden es, auf einem Push und wenn `workflow_dispatch` sie oder `publish-container` auswählt. `make build` speichert das Image-Archiv bei jedem Lauf.
+`setup` beginnt mit `cleanup-actions-artifacts`, installiert die Abhängigkeiten mit `npm ci` im Image Node 24, führt `npm audit` aus und packt `node_modules`. Meldungen von `npm audit` bleiben eine Warnung. Der Job gibt das Abhängigkeitsarchiv weiter. `build` und `test` laden es, auf einem Push und wenn `workflow_dispatch` sie oder `publish-container` auswählt. `make build` schreibt `build/dist` und speichert das Image-Archiv bei jedem Lauf. `publish-container` baut das Image für beide Plattformen aus diesem `build/dist`.
 
 ```mermaid
 flowchart LR
@@ -123,7 +124,7 @@ flowchart LR
 
 Die Linien sind die `needs`-Einträge. `build`, `test` und `docs` laufen nebeneinander, sobald `setup` fertig ist. `docs` braucht nur `setup`. `build` baut das Image und prüft es mit Podman. `test` schreibt Coverage und Testergebnis nach `build/`. `docs` schreibt HTML aus `docs/` nach `build/docs`. Diese HTML-Dateien sind nicht Teil des Images.
 
-`publish-container` wartet auf `build` und `test` und lädt das Image-Archiv aus `build`. Es baut das Image nicht erneut, wenn das Archiv da ist. `workflow_dispatch` startet `publish-container` von Hand. Ein Push auf den Default-Branch `master` startet es nur, wenn die Repository-Variable `AUTO_PUBLISH` den Wert `true` hat, und erst nachdem `build` und `test` erfolgreich waren. Ein Tag-Push startet keinen Lauf und veröffentlicht nicht. Jeder andere Branch überspringt `publish-container`. Beim manuellen Lauf laufen `setup`, `build` und `test` mit. Auf `master` taggt der Lauf die Version und `latest` und behält danach diesen Lauf und die nächstniedrigere Laufnummer auf derselben Zeile. Ein manueller Lauf von einem anderen Ref taggt nur die Version: `latest` bleibt, und `cleanup-container-versions` löscht nichts.
+`publish-container` wartet auf `build` und `test` und lädt `build/dist` aus `build`. Es baut daraus das Image für beide Plattformen. Das `Containerfile` kompiliert nichts. `workflow_dispatch` startet `publish-container` von Hand. Ein Push auf den Default-Branch `master` startet es nur, wenn die Repository-Variable `AUTO_PUBLISH` den Wert `true` hat, und erst nachdem `build` und `test` erfolgreich waren. Ein Tag-Push startet keinen Lauf und veröffentlicht nicht. Jeder andere Branch überspringt `publish-container`. Beim manuellen Lauf laufen `setup`, `build` und `test` mit. Auf `master` taggt der Lauf die Version und `latest` und behält danach diesen Lauf und die nächstniedrigere Laufnummer auf derselben Zeile. Ein manueller Lauf von einem anderen Ref taggt nur die Version: `latest` bleibt, und `cleanup-container-versions` löscht nichts.
 
 `report` ist der letzte Job. Er läuft nach `publish-container` und auch dann, wenn `publish-container` übersprungen wurde oder fehlschlägt. Er sammelt Make- und Skript-Logs, Testergebnis, Coverage und das Publish-Ergebnis in das Artefakt `report`. Darin stehen die Image-Tags, ob gepusht, übersprungen oder fehlgeschlagen wurde, und der Grund. Fehlen Coverage und Testergebnis, steht das im Report, und der übrige Lauf wird trotzdem gesammelt. Hat `test` Dateien geschrieben und `report` kann sie nicht laden, schlägt `report` fehl, nachdem es aufgeschrieben hat, was da ist.
 
