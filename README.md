@@ -106,7 +106,7 @@ Ein Workflow, `.github/workflows/ci.yml`. Jeder Job ruft das Makefile-Target mit
 
 Die Jobs, in dieser Reihenfolge: `setup`, dann `build`, `test` und `docs` nebeneinander, dann `publish-container`, dann `report`.
 
-`setup` beginnt mit `cleanup-actions-artifacts`, installiert die Abhängigkeiten mit `npm ci` im Image Node 24, führt `npm audit` aus und packt `node_modules`. Meldungen von `npm audit` bleiben eine Warnung. Der Job gibt das Abhängigkeitsarchiv weiter. `build` und `test` laden es, auf einem Push und wenn `workflow_dispatch` sie oder `publish-container` auswählt. `make build` schreibt `build/dist` und speichert das Image-Archiv bei jedem Lauf. `publish-container` baut das Image für beide Plattformen aus diesem `build/dist`.
+`setup` beginnt mit `cleanup-actions-artifacts`, installiert die Abhängigkeiten mit `npm ci` im Image Node 24, führt `npm audit` aus und packt `node_modules`. Meldungen von `npm audit` bleiben eine Warnung. Der Job gibt das Abhängigkeitsarchiv weiter. `build` und `test` laden es, auf einem Push und wenn `workflow_dispatch` sie oder `publish-container` auswählt. `make build` schreibt `build/dist`, baut daraus das Image und prüft es. `publish-container` baut das Image für beide Plattformen aus diesem `build/dist`.
 
 ```mermaid
 flowchart LR
