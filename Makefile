@@ -57,9 +57,27 @@ SETUP_CMD = set -eu; \
 	chmod -R a+rX node_modules; \
 	tar -cf build/deps/node_modules.tar node_modules; \
 	printf '\# setup\n\nNode %s. Dependencies packed.\n' "$(NODE_VERSION)" > build/summaries/setup.md
-# build builds, smokes, and saves the image.
+# build writes the built page, the server files, and the production
+# dependencies to build/dist. Then image-ci builds the image from build/dist,
+# smokes it, and saves it. The server imports ajv, so build installs the
+# dependencies of package-lock.json again in build/dist, without dev
+# dependencies and without install scripts. The working node_modules stays
+# whole. One build/dist serves linux/amd64 and linux/arm64, so build fails on a
+# native module.
 BUILD_CMD = set -eu; \
 	$(NODE_DEPS); \
+	$(NODE) npm run build; \
+	rm -rf build/dist; \
+	mkdir -p build/dist/bin build/dist/server build/dist/shared; \
+	cp -R dist build/dist/dist; \
+	cp bin/ernaehrung.mjs build/dist/bin/; \
+	cp server/cli.mjs server/server.mjs server/subsystem.mjs server/tagebuch-api.mjs server/tls-cert.mjs build/dist/server/; \
+	cp shared/validate.mjs shared/openapi.json build/dist/shared/; \
+	cp package.json package-lock.json build/dist/; \
+	$(NODE) sh -c 'cd build/dist && npm ci --omit=dev --ignore-scripts --no-audit --no-fund'; \
+	rm build/dist/package-lock.json; \
+	native=$$(find build/dist/node_modules -name '*.node'); \
+	if [ -n "$$native" ]; then printf 'build: native module in build/dist:\n%s\n' "$$native" >&2; exit 1; fi; \
 	$(THIS_MAKE) --no-print-directory image-ci
 TEST_CMD = set -eu; \
 	$(NODE_DEPS); \
@@ -90,6 +108,16 @@ SDLC_JOBS ?= setup build test docs publish-container
 
 # The image targets come from container.mk. The HTTP smoke check needs the
 # API needle on SMOKE_PATH and the app shell (id="root") on /.
+# The Containerfile copies build/dist, so the image build needs no secret.
+# publish-container builds the image again from the same build/dist.
+CONTAINERFILE = build/image-context/Containerfile
+IMAGE_CONTEXT = build/image-context
+IMAGE_PREPARE = test -f build/dist/dist/index.html || { printf '%s\n' "image: build/dist is missing. Run make build first." >&2; exit 1; }; \
+	rm -rf build/image-context; \
+	mkdir -p build/image-context; \
+	cp Containerfile build/image-context/; \
+	cp -R build/dist build/image-context/dist
+PUBLISH_PREPARE = $(THIS_MAKE) --no-print-directory image
 IMAGE_BUILD_ARGS = --build-arg NODE_VERSION=$(NODE_VERSION)
 # run and stop come from container.mk. The diary file stays on the host.
 RUN_IMAGE = 1
