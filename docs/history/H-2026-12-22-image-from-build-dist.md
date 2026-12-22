@@ -3,7 +3,7 @@ id: H-2026-12-22-image-from-build-dist
 title: The image holds the tested build output
 status: started
 adrs: [ADR-0001]
-skills: [r-develop, r-node, r-record]
+skills: [r-develop, r-review, r-node, r-record]
 roadmap: []
 proposals: []
 ---
@@ -12,15 +12,15 @@ proposals: []
 
 ## Plan
 
-`r-plan` was not invoked. The owner approved this work on 2026-12-22. RalfSkills rule R-202 says that the Containerfile compiles nothing. `make build` writes the tested output to `build/dist`. The image copies only that output. `shared/validate.mjs` imports `ajv`, so `build/dist` holds the production dependencies.
+`r-plan` was not invoked. The owner approved this work on 2026-12-22. The RalfSkills rule R-202 says that the Containerfile compiles nothing.
 
 ## Develop
 
-`make build` runs `npm run build` and copies the page, the server files, `shared/`, and `package.json` to `build/dist`. It then runs `npm ci --omit=dev --ignore-scripts` in `build/dist`. That installs `ajv` and 4 packages that `ajv` needs. `make build` fails if one of them holds a native module. The working `node_modules` stays as it is. The `Containerfile` has one stage and one `COPY`. `make run` and `make image` now need `build/dist`, so `make build` comes first. The CI workflow hands `build/dist` to `publish-container` in place of the image tar. The test `scripts/pack-list.test.mjs` also checks the `Containerfile`. `r-node` was used for the test.
+`make build` writes the page, the server files, `shared/`, and the production dependencies (`ajv` and 4 packages) to `build/dist`. It fails if one of them holds a native module. The `Containerfile` has one stage and one `COPY`. CI hands `build/dist` to `publish-container`. `make run` needs `make build` first.
 
 ## Review
 
-Not invoked yet.
+`make gates` passed. `make build` passed its smoke check. An independent review found that no test checked the files of `build/dist`. `scripts/pack-list.test.mjs` now checks that no private file is staged. The amd64 and arm64 images were built. The arm64 image was not started. The publish was not run.
 
 ## Release
 

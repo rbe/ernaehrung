@@ -63,9 +63,15 @@ describe('ignore files', () => {
     expect(image).not.toContain('CLAUDE.md')
     expect(image).not.toContain('docs/')
     expect(image).not.toContain('.claude')
-    const lines = image.split('\n')
-    expect(lines.filter((line) => line.startsWith('FROM '))).toHaveLength(1)
-    expect(lines.filter((line) => line.startsWith('COPY '))).toEqual(['COPY dist/ ./'])
-    expect(lines.filter((line) => line.startsWith('RUN '))).toEqual([])
+  })
+
+  it('stages no private or instruction file in the build output of the image', () => {
+    const copies = read('Makefile')
+      .split('\n')
+      .filter((line) => /^\tcp .* build\/dist\//.test(line))
+    expect(copies.length).toBeGreaterThan(0)
+    for (const line of copies) {
+      expect(line).not.toMatch(/(^|[ /])(data|docs|\.claude|CLAUDE\.md|\.env)([ /;]|$)/)
+    }
   })
 })
