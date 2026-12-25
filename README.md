@@ -4,6 +4,8 @@ Lokales Ernährungs- und Beschwerdetagebuch. Du trägst Mahlzeiten, Beschwerden 
 
 Das Tagebuch liegt als JSON-Datei auf diesem Rechner, standardmäßig unter `data/tagebuch.json`. Git ignoriert den Ordner `data`. Im Repository liegt nur das Programm, keine Tagebuchdaten.
 
+Dazu gehört ein Essensplaner: wer wann in welcher Wohnung ist, was dort gekocht wird, wer was isst und was dafür eingekauft wird.
+
 Das Tagebuch ersetzt keine ärztliche Untersuchung. Die Auswertung zeigt Zusammenhänge, keine Ursachen.
 
 ## Installieren
@@ -34,9 +36,23 @@ npm install -g .
 
 Die Pipeline veröffentlicht das Container-Image. Sie legt kein GitHub-Release an.
 
+## Essensplaner
+
+Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, Wohnungen und Profile. Die Seiten:
+
+- **Wochenplan**: wer an welchem Tag in welcher Wohnung ist. Ein Klick auf einen Tag setzt die Anwesenheit und öffnet den Tag mit seinen Mahlzeiten.
+- **Einkaufsliste**: was für die geplanten Mahlzeiten der Woche fehlt, wer es kauft und wer es aus einer anderen Wohnung mitbringt. Eine Mahlzeit zählt nur, wenn an dem Tag jemand in der Wohnung ist.
+- **Rezepte**: Rezepte anlegen, bewerten und in den Plan eintragen.
+- **Profile**: was eine Person nicht isst. Vier Startprofile sind angelegt.
+- **Wohnungen** und **Personen**.
+
+Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einrichtung die Personen aus OrgMe vor. Übernommen wird ein Name erst mit einem Klick.
+
+Der Planer schreibt seine Dateien in den Ordner `planer` neben der Tagebuchdatei, also standardmäßig nach `data/planer/`. Ist eine dieser Dateien beschädigt, nennt die App die Datei und ändert sie nicht.
+
 ## HTTP-Client
 
-Ein anderes Programm auf diesem Rechner spricht das Tagebuch über `GET` und `PUT /api/tagebuch` an. Der Vertrag steht in `shared/openapi.json`. Der Build schreibt die TypeScript-Typen nach `shared/types.ts`. Server und Client prüfen jede Anfrage und jede Antwort dagegen.
+Ein anderes Programm auf diesem Rechner spricht das Tagebuch über `GET` und `PUT /api/tagebuch` an, den Essensplaner über die Routen unter `/api/planer/`. Das Client-Paket kennt nur das Tagebuch. Der Vertrag steht in `shared/openapi.json`. Der Build schreibt die TypeScript-Typen nach `shared/types.ts`. Server und Client prüfen jede Anfrage und jede Antwort dagegen.
 
 Das Paket heißt `@rbe/ernaehrung-client`. Der Workflow `.github/workflows/publish-client.yml` packt es, legt ein GitHub-Release an und veröffentlicht es bei GitHub Packages. Auslöser sind ein manueller Lauf und Tags `client-v*`. Dieser Workflow ist nicht die App-Pipeline.
 

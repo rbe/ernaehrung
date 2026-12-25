@@ -1,5 +1,6 @@
 // id: ADR-0002
 // id: ADR-0010
+// id: ADR-2026-12-25-qth
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import https from 'node:https'
@@ -9,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { ConflictError, ContractError, createClient } from '../client/src/index.ts'
 import { createStore, handleTagebuchApi } from '../server/tagebuch-api.mjs'
+import { plannerOperations } from '../server/planer/planner-api.mjs'
 import { startServer } from '../server/server.mjs'
 import { generateSelfSignedCertificate } from '../server/tls-cert.mjs'
 import { blankDay, blankMeal } from '../src/model.ts'
@@ -84,8 +86,36 @@ describe('openapi contract', () => {
     expect(spec.components.securitySchemes).toEqual({
       bearer: expect.objectContaining({ type: 'http', scheme: 'bearer' }),
     })
-    expect(Object.keys(spec.paths)).toEqual(['/health', '/api/tagebuch'])
+    expect(Object.keys(spec.paths)).toEqual([
+      '/health',
+      '/api/tagebuch',
+      '/api/planer/persons',
+      '/api/planer/persons/{id}',
+      '/api/planer/profiles',
+      '/api/planer/profiles/{id}',
+      '/api/planer/flats',
+      '/api/planer/flats/{id}',
+      '/api/planer/trips',
+      '/api/planer/trips/{id}',
+      '/api/planer/recipes',
+      '/api/planer/recipes/{id}',
+      '/api/planer/recipes/{id}/votes/{personId}',
+      '/api/planer/presence/{date}/{personId}',
+      '/api/planer/mealplans/{date}/{flatId}',
+      '/api/planer/mealplans/{date}/{flatId}/meals',
+      '/api/planer/week',
+      '/api/planer/day',
+      '/api/planer/shopping',
+      '/api/planer/onboarding',
+    ])
     expect(Object.keys(spec.paths['/api/tagebuch']).sort()).toEqual(['get', 'put'])
+  })
+
+  it('has one planner handler for each planner operation of the spec, and no other', () => {
+    const operations = Object.entries(spec.paths)
+      .filter(([template]) => template.startsWith('/api/planer/'))
+      .flatMap(([template, methods]) => Object.keys(methods).map((method) => `${method} ${template}`))
+    expect(plannerOperations().sort()).toEqual(operations.sort())
   })
 
   it('keeps the generated types on the spec', () => {

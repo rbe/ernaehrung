@@ -1,6 +1,6 @@
 # ernaehrung
 
-A local food and symptom diary (Verträglichkeitstagebuch): meals, symptoms, and an analysis that compares meals with and without a feature.
+A local food and symptom diary (Verträglichkeitstagebuch): meals, symptoms, and an analysis that compares meals with and without a feature. A food planner stands beside it: presence, meals, recipes, and a shopping list.
 
 `CLAUDE.md` is the only entry file. The skills are under `.claude/skills/`.
 
@@ -8,14 +8,15 @@ Stages, in order: `r-plan`, `r-develop`, `r-review`, `r-release`. A new or vague
 
 This project ships as a container image, with a manual publish from the default branch `master`. The client package `@rbe/ernaehrung-client` ships from `.github/workflows/publish-client.yml` on a tag `client-v*`.
 
-| Product             | Value                                               |
-| ------------------- | --------------------------------------------------- |
-| Image               | `ghcr.io/rbe/ernaehrung`                            |
-| Vite dev server     | http://127.0.0.1:5174 (`npm start`)                 |
-| Podman HTTPS server | https://127.0.0.1:8446 (`make run`)                 |
-| Diary file          | `data/tagebuch.json`, changed by `ERNAEHRUNG_FILE`  |
-| API                 | `/api/tagebuch`, described by `shared/openapi.json` |
-| Smoke needle        | `eintraege`                                         |
+| Product             | Value                                                     |
+| ------------------- | --------------------------------------------------------- |
+| Image               | `ghcr.io/rbe/ernaehrung`                                  |
+| Vite dev server     | http://127.0.0.1:5174 (`npm start`)                       |
+| Podman HTTPS server | https://127.0.0.1:8446 (`make run`)                       |
+| Diary file          | `data/tagebuch.json`, changed by `ERNAEHRUNG_FILE`        |
+| Planner folder      | `planer/` beside the diary file                           |
+| API                 | `/api/tagebuch` and `/api/planer/`, `shared/openapi.json` |
+| Smoke needle        | `eintraege`                                               |
 
 `NAME` in the Makefile is the npm package name and the GitHub repository name. The UI text and the user docs are German.
 

@@ -18,6 +18,13 @@ export class ContractError extends Error {
   }
 }
 
+/** Returns the ajv errors of `data` against a component schema, or null when it fits. */
+export function schemaErrors(name, data) {
+  const validate = ajv.getSchema(`${SCHEMA_BASE}${name}`)
+  if (!validate) throw new ContractError(`unknown schema ${name}`)
+  return validate(data) ? null : validate.errors
+}
+
 export function schemaProblems(name, data) {
   const validate = ajv.getSchema(`${SCHEMA_BASE}${name}`)
   if (!validate) return `unknown schema ${name}`
@@ -35,8 +42,26 @@ function componentName(schema) {
   return ref.slice(prefix.length)
 }
 
-function operation(method) {
-  return spec.paths['/api/tagebuch'][String(method || '').toLowerCase()]
+function operation(method, pathTemplate = '/api/tagebuch') {
+  return spec.paths[pathTemplate]?.[String(method || '').toLowerCase()]
+}
+
+function jsonSchema(part) {
+  return part?.content?.['application/json']?.schema
+}
+
+/** Returns the component name of the request body of a route, or null when the route takes no body. */
+export function requestSchemaName(method, pathTemplate) {
+  const schema = jsonSchema(operation(method, pathTemplate)?.requestBody)
+  return schema ? componentName(schema) : null
+}
+
+/** Returns the ajv errors of an answer of a route, or null. An error status without a schema is an ErrorBody. */
+export function responseErrors(method, pathTemplate, status, body) {
+  const schema = jsonSchema(operation(method, pathTemplate)?.responses?.[String(status)])
+  if (schema) return schemaErrors(componentName(schema), body)
+  if (status >= 400) return schemaErrors('ErrorBody', body)
+  throw new ContractError(`no ${status} response for ${method} ${pathTemplate}`)
 }
 
 export function requestProblems(method, body) {

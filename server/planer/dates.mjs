@@ -1,0 +1,24 @@
+// Calendar days as `YYYY-MM-DD` text. All arithmetic is in UTC, so no time zone moves a day.
+
+export function isCalendarDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const probe = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(probe.getTime()) && probe.toISOString().slice(0, 10) === value
+}
+
+export function addDays(date, days) {
+  const day = new Date(`${date}T00:00:00Z`)
+  day.setUTCDate(day.getUTCDate() + days)
+  return day.toISOString().slice(0, 10)
+}
+
+export function monthOf(date) {
+  return date.slice(0, 7)
+}
+
+/** Returns the Monday and the Sunday of the ISO week of `date`. */
+export function isoWeekOf(date) {
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
+  const weekStart = addDays(date, -((weekday + 6) % 7))
+  return { weekStart, weekEnd: addDays(weekStart, 6) }
+}

@@ -76,6 +76,10 @@ describe('ernaehrung server', () => {
 
         const api = await get(port, '/api/tagebuch')
         expect(api.status).toBe(200)
+        // id: ADR-2026-12-25-qth
+        const unknown = await get(port, '/api/planer/persons')
+        expect(unknown.status).toBe(404)
+        expect(JSON.parse(unknown.body)).toEqual({ error: 'not-found' })
         const body = JSON.parse(api.body)
         expect(body.data.eintraege).toEqual([])
         expect(body.data.hinweis).toContain('Nicht in git')

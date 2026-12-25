@@ -1,0 +1,146 @@
+/*
+ * Styles of the planner pages (docs/adr/ADR-0010.md rule 6). Every rule applies only inside
+ * .ernaehrung-planer, so that the pages change no element of OrgMe. Colours, fonts, and the breakpoint
+ * come from @rbe/orgme-ui.
+ */
+
+.ernaehrung-planer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.ernaehrung-planer a.ui-btn {
+  text-decoration: none;
+}
+.ernaehrung-planer a.ui-btn--primary {
+  color: var(--surface);
+}
+.ernaehrung-planer h2,
+.ernaehrung-planer h3 {
+  margin-block: 0 8px;
+}
+.ernaehrung-planer input:not([type='checkbox'], [type='radio']),
+.ernaehrung-planer select,
+.ernaehrung-planer textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.ernaehrung-planer-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.ernaehrung-planer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ernaehrung-planer-split {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ernaehrung-planer-grow {
+  flex: 1;
+}
+.ernaehrung-planer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ernaehrung-planer-list.ui-grid {
+  display: grid;
+}
+.ernaehrung-planer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ernaehrung-planer-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.ernaehrung-planer-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.ernaehrung-planer-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ernaehrung-planer-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.ernaehrung-planer-ingredient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ernaehrung-planer-name {
+  flex: 3 1 0;
+}
+.ernaehrung-planer-quantity,
+.ernaehrung-planer-unit {
+  flex: 1 1 0;
+  width: 0;
+}
+.ernaehrung-planer-meal {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.ernaehrung-planer-problem {
+  color: var(--bad);
+  font-weight: 600;
+  margin: 0;
+}
+.ernaehrung-planer-week th,
+.ernaehrung-planer-week td {
+  text-align: left;
+  white-space: nowrap;
+}
+.ernaehrung-planer-cell {
+  width: 100%;
+  min-width: 48px;
+  min-height: 40px;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.ernaehrung-planer-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+.ernaehrung-planer-steps [aria-current='step'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .ernaehrung-planer-name {
+    flex-basis: 100%;
+  }
+}
