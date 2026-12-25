@@ -19,7 +19,7 @@ No r-plan: the look at the pages inside OrgMe found a defect. OrgMe loads only t
 
 ## Develop
 
-Language skill: `r-node`. `src/planer/design.css` holds the rules of the package that the planner uses, only inside `.ernaehrung-planer`. `scripts/planner-look.test.mjs` compares them with the package. ADR-0010 rule 6 says so.
+Language skill: `r-node`. `src/planer/design.css` holds the rules of the package that the planner uses, only inside `.ernaehrung-planer`. `scripts/planner-look.test.mjs` compares them with the package. [ADR-0010](../adr/ADR-0010.md) rule 6 says so.
 
 ## Review
 
