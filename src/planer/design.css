@@ -1,0 +1,245 @@
+/*
+ * The look of @rbe/orgme-ui for the planner pages (docs/adr/ADR-0010.md rule 6). A shell such as OrgMe loads only
+ * the variables of that package, because its styles of plain elements would change the pages of the shell. So the
+ * rules that the planner needs stand here again, and they apply only inside .ernaehrung-planer. :where() keeps the
+ * weight of each selector the same as in the package. When the design package changes a rule, change it here too.
+ */
+
+.ernaehrung-planer {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding-block: 20px 48px;
+  padding-inline: max(16px, (100% - 1120px) / 2);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* The shell of this program has its own margins. */
+.ui-main .ernaehrung-planer {
+  padding: 0;
+}
+:where(.ernaehrung-planer) *,
+:where(.ernaehrung-planer) *::before,
+:where(.ernaehrung-planer) *::after {
+  box-sizing: border-box;
+}
+:where(.ernaehrung-planer) button,
+:where(.ernaehrung-planer) input,
+:where(.ernaehrung-planer) select,
+:where(.ernaehrung-planer) textarea {
+  font: inherit;
+  color: inherit;
+}
+:where(.ernaehrung-planer) button {
+  cursor: pointer;
+}
+:where(.ernaehrung-planer) :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:where(.ernaehrung-planer) h1 {
+  font-size: 22px;
+  margin: 0;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+:where(.ernaehrung-planer) a {
+  color: var(--accent);
+}
+:where(.ernaehrung-planer) table {
+  width: 100%;
+  border-collapse: collapse;
+}
+:where(.ernaehrung-planer) th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 4px 8px 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+:where(.ernaehrung-planer) td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+:where(.ernaehrung-planer) tr:last-child td {
+  border-bottom: 0;
+}
+:where(.ernaehrung-planer) th.num,
+:where(.ernaehrung-planer) td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding-right: 16px;
+}
+:where(.ernaehrung-planer) input:not([type='checkbox'], [type='radio']),
+:where(.ernaehrung-planer) select,
+:where(.ernaehrung-planer) textarea {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 6px 8px;
+}
+@media (max-width: 700px) {
+  :where(.ernaehrung-planer) input:not([type='checkbox'], [type='radio']),
+  :where(.ernaehrung-planer) select,
+  :where(.ernaehrung-planer) textarea {
+    font-size: 16px;
+  }
+}
+:where(.ernaehrung-planer) .ui-sub {
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+:where(.ernaehrung-planer) .ui-section-title {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+:where(.ernaehrung-planer) .ui-note {
+  background: var(--accent-soft);
+  color: var(--fg);
+  border-radius: var(--r);
+  padding: 8px 12px;
+  font-size: 13px;
+  margin: 0;
+}
+:where(.ernaehrung-planer) .ui-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 16px;
+  min-width: 0;
+}
+:where(.ernaehrung-planer) .ui-card > * + * {
+  margin-top: 12px;
+}
+:where(.ernaehrung-planer) .ui-card > .ui-section-title + * {
+  margin-top: 0;
+}
+:where(.ernaehrung-planer) .ui-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+:where(.ernaehrung-planer) .ui-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--side-s-soft);
+  color: var(--fg);
+}
+:where(.ernaehrung-planer) .ui-badge--ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+:where(.ernaehrung-planer) .ui-badge--warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+:where(.ernaehrung-planer) .ui-badge--bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+:where(.ernaehrung-planer) .ui-badge--accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+:where(.ernaehrung-planer) .ui-badge--outline-bad {
+  background: transparent;
+  color: var(--bad);
+  border: 1px solid var(--bad);
+}
+:where(.ernaehrung-planer) .ui-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  font-weight: 500;
+  padding: 6px 12px;
+}
+:where(.ernaehrung-planer) .ui-btn--sm {
+  padding: 2px 8px;
+  font-size: 13px;
+}
+:where(.ernaehrung-planer) .ui-btn--primary {
+  background: var(--accent);
+  color: var(--surface);
+}
+:where(.ernaehrung-planer) .ui-btn--secondary {
+  background: var(--surface);
+  border-color: var(--line);
+}
+:where(.ernaehrung-planer) .ui-btn--ghost {
+  background: none;
+  color: var(--accent);
+}
+:where(.ernaehrung-planer) .ui-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+:where(.ernaehrung-planer) .ui-empty {
+  color: var(--muted);
+  padding: 16px 0;
+}
+:where(.ernaehrung-planer) .ui-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  background: var(--bad-soft);
+  color: var(--fg);
+  border: 1px solid var(--bad);
+  border-radius: var(--r);
+  padding: 10px 12px;
+}
+:where(.ernaehrung-planer) .ui-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+:where(.ernaehrung-planer) .ui-modal {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 20px;
+  width: min(520px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+:where(.ernaehrung-planer) .ui-modal h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+:where(.ernaehrung-planer) .ui-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+:where(.ernaehrung-planer) .ui-scroll {
+  overflow-x: auto;
+}
+@media (max-width: 900px) {
+  :where(.ernaehrung-planer) .ui-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  :where(.ernaehrung-planer) .ui-btn {
+    min-height: 40px;
+  }
+}

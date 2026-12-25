@@ -1,6 +1,7 @@
 import type { SubsystemPageProps } from '@rbe/orgme-contract'
 import { createContext, useContext, useMemo, type ComponentType } from 'react'
 import { createPlannerApi, type PlannerApi } from './plannerApi'
+import './design.css'
 import './planer.css'
 
 const PlannerContext = createContext<PlannerApi>(createPlannerApi(''))
