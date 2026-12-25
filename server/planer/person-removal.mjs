@@ -1,6 +1,7 @@
+import { monthChanges } from './months.mjs'
 import { findRecord } from './records.mjs'
 
-// Rule 3: a deleted person leaves the presence, each profile, trip, flat, and vote.
+// Rule 3: a deleted person leaves the presence, each meal, profile, trip, flat, and vote.
 
 const REFERENCES = {
   profiles: ['assignedTo'],
@@ -21,10 +22,11 @@ function listChange(files, list, fields, personId) {
   return () => files.writeList(list, cleaned)
 }
 
-function presenceChange(files, month, personId) {
-  const rows = files.readMonth('presence', month)
-  const others = rows.filter((row) => row.personId !== personId)
-  return others.length === rows.length ? null : () => files.writeMonth('presence', month, others)
+function withoutPlanner(meal, personId) {
+  if (meal.plannedBy !== personId) return meal
+  const rest = { ...meal }
+  delete rest.plannedBy
+  return rest
 }
 
 export function deletePerson(files, personId) {
@@ -32,7 +34,10 @@ export function deletePerson(files, personId) {
   findRecord(persons, 'persons', personId)
   // Every file is read before the first write, so a broken file leaves all of them as they are.
   const changes = [
-    ...files.listMonths('presence').map((month) => presenceChange(files, month, personId)),
+    ...monthChanges(files, 'presence', (rows) => rows.filter((row) => row.personId !== personId)),
+    ...monthChanges(files, 'mealplan', (plans) =>
+      plans.map((plan) => ({ ...plan, meals: plan.meals.map((meal) => withoutPlanner(meal, personId)) })),
+    ),
     ...Object.entries(REFERENCES).map(([list, fields]) => listChange(files, list, fields, personId)),
   ]
   for (const change of changes) change?.()

@@ -7,6 +7,10 @@ import { compatibilityOf } from './views.mjs'
 // The five lists of the planner. Each write changes one record (rule 4).
 
 const PALETTE = ['#4f46e5', '#0f766e', '#b45309', '#be185d', '#15803d', '#1d4ed8']
+// likes, skips, and each list of persons hold 50 ids.
+const MAX_PERSONS = 50
+// The field of a record that names persons.
+const PERSON_FIELDS = { profiles: 'assignedTo', trips: 'persons', flats: 'defaultOccupants' }
 
 export const GONE = {
   persons: 'Diese Person gibt es nicht mehr.',
@@ -27,8 +31,13 @@ function nextColor(persons) {
   return PALETTE.find((color) => !used.has(color)) ?? PALETTE[persons.length % PALETTE.length]
 }
 
+function newPerson(input, persons) {
+  if (persons.length >= MAX_PERSONS) throw new PlannerError(400, `Es sind höchstens ${MAX_PERSONS} Personen möglich.`)
+  return { id: randomUUID(), color: nextColor(persons), ...input }
+}
+
 const CREATE = {
-  persons: (input, persons) => ({ id: randomUUID(), color: nextColor(persons), ...input }),
+  persons: newPerson,
   profiles: (input) => newFoodProfile(input),
   flats: (input) => ({ id: randomUUID(), isPrimary: false, defaultOccupants: [], fridgeContents: [], ...input }),
   trips: (input) => ({ id: randomUUID(), persons: [], kitchenCapability: 'full', ...input }),
@@ -71,6 +80,14 @@ const CHECK = {
   },
 }
 
+// Checks only the ids that the body contains.
+function assertKnownPersons(files, list, input) {
+  const ids = input[PERSON_FIELDS[list]]
+  if (!ids?.length) return
+  const persons = files.readList('persons')
+  for (const id of ids) findRecord(persons, 'persons', id, 400)
+}
+
 // Only one flat is the primary one.
 function arrange(list, records, record) {
   if (list !== 'flats' || !record.isPrimary) return records
@@ -96,6 +113,7 @@ export function createRecord(files, list, input) {
   const records = files.readList(list)
   const record = CREATE[list](trimmed(input), records)
   CHECK[list]?.(files, input, record)
+  assertKnownPersons(files, list, input)
   const present = presenter(files, list)
   files.writeList(list, arrange(list, [...records, record], record))
   return present(record)
@@ -105,6 +123,7 @@ export function updateRecord(files, list, id, patch) {
   const records = files.readList(list)
   const record = { ...findRecord(records, list, id), ...trimmed(patch) }
   CHECK[list]?.(files, patch, record)
+  assertKnownPersons(files, list, patch)
   const present = presenter(files, list)
   const next = records.map((r) => (r.id === id ? record : r))
   files.writeList(list, arrange(list, next, record))

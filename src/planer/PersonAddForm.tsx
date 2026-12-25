@@ -1,9 +1,8 @@
-import { Btn } from '@rbe/orgme-ui'
 import { useState } from 'react'
 import { ColourChoice } from './ColourChoice'
 import { PERSON_COLOURS } from './labels'
 import { usePlanner } from './page'
-import { Field, SaveProblem } from './parts'
+import { ActionBtn, Field, SaveProblem } from './parts'
 import { useSave } from './useSave'
 
 export function PersonAddForm({ onAdded }: { onAdded: () => Promise<void> }) {
@@ -13,6 +12,7 @@ export function PersonAddForm({ onAdded }: { onAdded: () => Promise<void> }) {
   const [colour, setColour] = useState(PERSON_COLOURS[0].hex)
 
   async function add() {
+    if (!name.trim()) return
     await save.run(async () => {
       await api.createPerson({ name: name.trim(), color: colour })
       setName('')
@@ -34,9 +34,9 @@ export function PersonAddForm({ onAdded }: { onAdded: () => Promise<void> }) {
       <ColourChoice legend="Farbe für die neue Person" value={colour} onPick={setColour} />
       <SaveProblem save={save} />
       <div>
-        <Btn type="submit" disabled={save.pending || !name.trim()}>
+        <ActionBtn type="submit" busy={save.pending} idle={!name.trim()}>
           {save.pending ? 'Speichern …' : 'Person hinzufügen'}
-        </Btn>
+        </ActionBtn>
       </div>
     </form>
   )

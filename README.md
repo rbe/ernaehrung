@@ -40,13 +40,13 @@ Die Pipeline veröffentlicht das Container-Image. Sie legt kein GitHub-Release a
 
 Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, Wohnungen und Profile. Die Seiten:
 
-- **Wochenplan**: wer an welchem Tag in welcher Wohnung ist. Ein Klick auf einen Tag setzt die Anwesenheit und öffnet den Tag mit seinen Mahlzeiten.
-- **Einkaufsliste**: was für die geplanten Mahlzeiten der Woche fehlt, wer es kauft und wer es aus einer anderen Wohnung mitbringt. Eine Mahlzeit zählt nur, wenn an dem Tag jemand in der Wohnung ist.
+- **Wochenplan**: wer an welchem Tag in welcher Wohnung ist. Ein Klick auf einen Tag öffnet einen Dialog für die Anwesenheit. Ist sie gesetzt, führt „Tag öffnen“ dort zu den Mahlzeiten.
+- **Einkaufsliste**: was für die geplanten Mahlzeiten der Woche fehlt, und wer es kauft. Eine Mahlzeit zählt nur, wenn an dem Tag jemand in der Wohnung ist.
 - **Rezepte**: Rezepte anlegen, bewerten und in den Plan eintragen.
 - **Profile**: was eine Person nicht isst. Vier Startprofile sind angelegt.
 - **Wohnungen** und **Personen**.
 
-Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einrichtung die Personen aus OrgMe vor. Übernommen wird ein Name erst mit einem Klick.
+Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einrichtung die Personen aus OrgMe vor. Übernommen wird ein Name erst mit einem Klick. In OrgMe schlägt der Planer außerdem mit der dort eingestellten KI Rezepte für einen Tag vor und passt ein Rezept an die Profile an, jeweils auf Knopfdruck. Gesendet werden die Angaben der Profile und das Rezept, aber keine Namen von Personen. Ohne OrgMe fehlen nur diese beiden Knöpfe.
 
 Der Planer schreibt seine Dateien in den Ordner `planer` neben der Tagebuchdatei, also standardmäßig nach `data/planer/`. Ist eine dieser Dateien beschädigt, nennt die App die Datei und ändert sie nicht.
 
@@ -116,7 +116,7 @@ make ci
 
 `make ci` führt lokal `setup`, `build`, `test`, `docs` und `report` aus und veröffentlicht nichts. Die Abhängigkeiten stehen unter Pipeline. `make docs` schreibt HTML nach `build/docs`.
 
-`make demo-data` schreibt ein erfundenes Tagebuch und eine CSV-Datei für den Import nach `build/demo`, zum Testen ohne eigene Daten. `make demo-data` von `rbe/finanzdesk` ruft das Target für die Testdaten von OrgMe auf.
+`make demo-data` schreibt ein erfundenes Tagebuch, einen erfundenen Essensplan und eine CSV-Datei für den Import nach `build/demo`, zum Testen ohne eigene Daten. `make demo-data` von `rbe/finanzdesk` ruft das Target für die Testdaten von OrgMe auf.
 
 ## Pipeline
 

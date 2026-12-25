@@ -12,7 +12,9 @@ export function PresenceDialog({ cell, flats, onClose, onSaved }: Props) {
   const api = usePlanner()
   const save = useSave()
   const stored = cell.presence
-  const [flatId, setFlatId] = useState(stored?.flatId ?? '')
+  // A flat that no longer exists counts as no entry.
+  const storedFlatId = flats.some((flat) => flat.id === stored?.flatId) ? stored?.flatId : undefined
+  const [flatId, setFlatId] = useState(storedFlatId ?? '')
 
   function write() {
     if (!flatId) return api.deletePresence(cell.date, cell.person.id)
@@ -42,11 +44,8 @@ export function PresenceDialog({ cell, flats, onClose, onSaved }: Props) {
       onClose={onClose}
       onSubmit={() => void submit()}
       extra={
-        stored && (
-          <a
-            className="ui-btn ui-btn--ghost"
-            href={`tag?date=${cell.date}&flatId=${encodeURIComponent(stored.flatId)}`}
-          >
+        storedFlatId && (
+          <a className="ui-btn ui-btn--ghost" href={`tag?date=${cell.date}&flatId=${encodeURIComponent(storedFlatId)}`}>
             Tag öffnen
           </a>
         )

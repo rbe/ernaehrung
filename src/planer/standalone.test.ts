@@ -11,6 +11,7 @@ describe('own application', () => {
       title: 'Wochenplan · Ernährung',
     })
     expect(standaloneRoute('/rezept').currentId).toBe('ernaehrung-rezepte')
+    expect(standaloneRoute('/vorschlaege').currentId).toBe('ernaehrung-rezepte')
     expect(standaloneRoute('/einrichtung')).toEqual({
       Page: SetupPage,
       currentId: undefined,

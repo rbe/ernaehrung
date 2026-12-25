@@ -126,7 +126,10 @@ function seedPlanner(planner) {
   try {
     planner.seed()
   } catch (error) {
-    console.error(`Die Startprofile wurden nicht geschrieben (${error.code ?? error.name}).`)
+    console.error(
+      `Die Startprofile wurden nicht in den Planer-Ordner ${planner.dir} geschrieben (${error.code ?? error.name}). ` +
+        'Der Planer startet ohne sie.',
+    )
   }
 }
 

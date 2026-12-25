@@ -1,9 +1,10 @@
-import { Btn, Card } from '@rbe/orgme-ui'
+import { Card } from '@rbe/orgme-ui'
 import { useCallback, useState } from 'react'
 import type { Flat, MealType, Recipe } from '../../shared/types'
+import { readDayQuery } from './dayQuery'
 import { MEAL_TYPE_LABEL, MEAL_TYPES } from './labels'
 import { usePlanner } from './page'
-import { Field, LoadView, SaveProblem } from './parts'
+import { ActionBtn, Field, LoadView, SaveProblem } from './parts'
 import { useLoad } from './useLoad'
 import { useSave } from './useSave'
 
@@ -12,9 +13,10 @@ type Props = { recipe: Recipe; flats: Flat[]; onPlanned: () => Promise<void> }
 export function PlanRecipe({ recipe, flats, onPlanned }: Props) {
   const api = usePlanner()
   const save = useSave()
-  const [date, setDate] = useState('')
-  const [flatId, setFlatId] = useState('')
-  const [type, setType] = useState<MealType>('dinner')
+  const [query] = useState(() => readDayQuery())
+  const [date, setDate] = useState(query.date)
+  const [flatId, setFlatId] = useState(() => (flats.some((flat) => flat.id === query.flatId) ? query.flatId : ''))
+  const [type, setType] = useState<MealType>(query.mealType ?? 'dinner')
   const [planned, setPlanned] = useState(false)
 
   function choose(change: () => void) {
@@ -24,10 +26,11 @@ export function PlanRecipe({ recipe, flats, onPlanned }: Props) {
 
   async function plan() {
     const ok = await save.run(async () => {
+      setPlanned(false)
       await api.planRecipe(date, flatId, { recipeId: recipe.id, type })
       await onPlanned()
     })
-    setPlanned(ok)
+    if (ok) setPlanned(true)
   }
 
   return (
@@ -59,9 +62,9 @@ export function PlanRecipe({ recipe, flats, onPlanned }: Props) {
       {date && flatId && <Agreement recipe={recipe} date={date} flatId={flatId} />}
       <SaveProblem save={save} />
       <div className="ernaehrung-planer-row">
-        <Btn disabled={!date || !flatId || save.pending} onClick={() => void plan()}>
+        <ActionBtn busy={save.pending} disabled={!date || !flatId} onClick={() => void plan()}>
           In Plan eintragen
-        </Btn>
+        </ActionBtn>
         {planned && <span role="status">Eingetragen.</span>}
       </div>
     </Card>

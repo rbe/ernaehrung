@@ -1,6 +1,7 @@
 // id: ADR-2026-12-25-qth
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sendChecked } from './planner-api.mjs'
 import { startPlanner } from './test-harness.mjs'
 
 let app
@@ -84,10 +85,39 @@ describe('rule 2: safe files', () => {
     expect(log.mock.calls[0][0]).not.toContain(app.root)
   })
 
-  it('answers 500 and logs only schema path and keyword when an answer misses the contract', async () => {
+  it('answers 500 for an onboarding file with an unknown step', async () => {
     app.plant('onboarding.json', '{"currentStep":"Geheim"}')
     const answer = await app.call('GET', '/api/planer/onboarding')
     expect(answer.status).toBe(500)
     expect(log.mock.calls.flat().join('\n')).not.toContain('Geheim')
+  })
+
+  it('answers 500 and logs only schema path and keyword when an answer misses the contract', () => {
+    const res = { setHeader: vi.fn(), end: vi.fn() }
+    const answer = { status: 200, body: { currentStep: 'Geheim', status: 'pending' } }
+    sendChecked(res, 'get', '/api/planer/onboarding', answer)
+    expect(res.statusCode).toBe(500)
+    expect(res.end).toHaveBeenCalledWith(JSON.stringify({ error: 'Der Planer konnte die Anfrage nicht ausführen.' }))
+    expect(log.mock.calls).toEqual([
+      [
+        'Planer: Antwort 200 passt nicht zum Vertrag (get /api/planer/onboarding): ' +
+          '#/properties/currentStep/enum enum',
+      ],
+    ])
+  })
+
+  it('logs the file name of a write that the planner refuses', async () => {
+    // 50 likes are full, so the vote of one more person makes a list that the next read refuses.
+    const persons = Array.from({ length: 51 }, (_, n) => ({ id: `p${n}`, name: 'Geheim', color: '#000000' }))
+    app.plant('persons.json', JSON.stringify(persons))
+    const soup = await app.create('recipes', { title: 'Suppe', ingredients: [] })
+    const full = { ...app.json('recipes.json')[0], likes: persons.slice(0, 50).map((p) => p.id) }
+    app.plant('recipes.json', JSON.stringify([full]))
+    const answer = await app.call('PUT', `/api/planer/recipes/${soup.id}/votes/p50`, { vote: 'like' })
+    expect(answer.status).toBe(500)
+    const text = log.mock.calls.flat().join('\n')
+    expect(text).toMatch(/^Planer: refused to write a misfit into recipes\.json\n {4}at /)
+    expect(text).not.toContain('Geheim')
+    expect(text).not.toContain(app.root)
   })
 })

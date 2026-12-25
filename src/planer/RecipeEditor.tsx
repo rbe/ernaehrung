@@ -5,22 +5,28 @@ import { IngredientRows } from './IngredientRows'
 import { hasText } from './mealDraft'
 import { wholeNumber } from './numbers'
 import { usePlanner } from './page'
-import { Field, SaveProblem } from './parts'
+import { ActionBtn, Field, SaveProblem } from './parts'
 import { useSave } from './useSave'
 
-type Props = { recipe: Recipe; onSaved: () => Promise<void>; onClose: () => void }
+type Props = {
+  recipe: Recipe
+  /** Ingredients that are proposed and not stored yet. */
+  draft?: RecipeIngredient[]
+  onSaved: () => Promise<void>
+  onClose: () => void
+}
 
 /**
  * The draft is a copy that is taken when editing starts. A reload of the recipe (a vote on this page)
  * does not touch it, so unsaved edits survive. Leaving the editor discards it.
  */
-export function RecipeEditor({ recipe, onSaved, onClose }: Props) {
+export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
   const api = usePlanner()
   const save = useSave()
   const [title, setTitle] = useState(recipe.title)
   const [servings, setServings] = useState(String(recipe.servings))
   const [prep, setPrep] = useState(String(recipe.prepTimeMins))
-  const [ingredients, setIngredients] = useState<RecipeIngredient[]>(recipe.ingredients)
+  const [ingredients, setIngredients] = useState<RecipeIngredient[]>(draft ?? recipe.ingredients)
   const servingsValue = wholeNumber(servings, 100)
   const prepValue = wholeNumber(prep, 1440)
 
@@ -46,8 +52,16 @@ export function RecipeEditor({ recipe, onSaved, onClose }: Props) {
           void submit()
         }}
       >
+        {draft && <p className="ui-note">Vorschlag der KI – noch nicht gespeichert.</p>}
         <Field label="Titel">
-          <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} required />
+          <input
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            maxLength={200}
+            required
+            // The button that asked for the draft is gone, so the focus comes here.
+            autoFocus={!!draft}
+          />
         </Field>
         <Field label="Portionen">
           <input inputMode="numeric" value={servings} onChange={(event) => setServings(event.target.value)} />
@@ -64,12 +78,13 @@ export function RecipeEditor({ recipe, onSaved, onClose }: Props) {
         <IngredientRows ingredients={ingredients} onChange={setIngredients} />
         <SaveProblem save={save} />
         <div className="ernaehrung-planer-row">
-          <Btn
+          <ActionBtn
             type="submit"
-            disabled={save.pending || !title.trim() || servingsValue === undefined || prepValue === undefined}
+            busy={save.pending}
+            disabled={!title.trim() || servingsValue === undefined || prepValue === undefined}
           >
             {save.pending ? 'Speichern …' : 'Speichern'}
-          </Btn>
+          </ActionBtn>
           <Btn variant="secondary" onClick={onClose}>
             Abbrechen
           </Btn>

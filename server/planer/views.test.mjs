@@ -115,6 +115,20 @@ describe('rule 6: computed, not stored', () => {
     ])
   })
 
+  it('finds the buyer on the Sunday of the month before', async () => {
+    await at('2027-02-28', alex, home.id)
+    await at('2027-03-01', kim, home.id)
+    await api('PUT', `mealplans/2027-03-01/${home.id}`, { meals: [meal('Lauch')] })
+    const list = (await api('GET', 'shopping?date=2027-03-01')).body
+    expect(list.items.map((item) => item.assignedTo)).toEqual([alex.id])
+  })
+
+  it('reads each month of a week over a month boundary once', async () => {
+    await at('2026-11-30', kim, home.id)
+    await api('PUT', `mealplans/2026-11-30/${home.id}`, { meals: [meal('Lauch')] })
+    expect((await api('GET', 'shopping?date=2026-12-03')).body.items).toHaveLength(1)
+  })
+
   it('takes the latest travel day as carrier, whatever the order of the rows', () => {
     const source = { id: 's', type: 'home', isPrimary: true, fridgeContents: [{ ingredient: 'Reis' }] }
     const target = { id: 't', type: 'home', isPrimary: false, fridgeContents: [] }

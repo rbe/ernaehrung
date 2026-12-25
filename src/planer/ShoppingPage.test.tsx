@@ -81,3 +81,21 @@ describe('change of the week', () => {
     expect(screen.queryByText('Milch')).toBeNull()
   })
 })
+
+describe('a week without shopping', () => {
+  it('says which meals count and links to the week', async () => {
+    fakeServer({
+      'GET /api/planer/shopping': { weekStart: '2026-12-21', weekEnd: '2026-12-27', items: [] },
+      'GET /api/planer/flats': [HOME],
+      'GET /api/planer/persons': [],
+    })
+    render(<ShoppingPage apiBase="" />)
+
+    expect(
+      await screen.findByText(
+        'Keine Einkäufe in dieser Woche. Es zählen nur Zutaten von geplanten Mahlzeiten an Tagen, an denen jemand in der Wohnung ist.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Zum Wochenplan' }).getAttribute('href')).toBe('woche')
+  })
+})

@@ -42,7 +42,8 @@ export function RecipeVotes({ recipe, persons, onSaved }: Props) {
                   className={`ui-btn ${on ? 'ui-btn--primary' : 'ui-btn--secondary'}`}
                   aria-label={`${person.name}: ${label}${on ? ' (ausgewählt)' : ''}`}
                   aria-pressed={on}
-                  disabled={save.pending}
+                  aria-disabled={save.pending || undefined}
+                  aria-busy={save.pending || undefined}
                   // A second press takes the vote back.
                   onClick={() => vote(person.id, on ? null : choice)}
                 >

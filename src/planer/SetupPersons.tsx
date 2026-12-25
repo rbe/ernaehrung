@@ -1,7 +1,7 @@
 import { EmptyState } from '@rbe/orgme-ui'
 import type { Person } from '../../shared/types'
 import { ColourChoice } from './ColourChoice'
-import { usePlanner, useShellPersons } from './page'
+import { usePlanner, useShell } from './page'
 import { SaveProblem } from './parts'
 import { PersonAddForm } from './PersonAddForm'
 import { ShellPersons } from './ShellPersons'
@@ -9,7 +9,7 @@ import { useSave } from './useSave'
 
 export function SetupPersons({ persons, onSaved }: { persons: Person[]; onSaved: () => Promise<void> }) {
   const api = usePlanner()
-  const readShellPersons = useShellPersons()
+  const { persons: readShellPersons } = useShell()
   const recolour = useSave()
   return (
     <>
@@ -19,7 +19,7 @@ export function SetupPersons({ persons, onSaved }: { persons: Person[]; onSaved:
           key={person.id}
           legend={`Farbe für ${person.name}`}
           value={person.color}
-          disabled={recolour.pending}
+          busy={recolour.pending}
           onPick={(color) =>
             void recolour.run(async () => {
               await api.updatePerson(person.id, { color })

@@ -1,7 +1,7 @@
 import { navGroup, routes } from '../ui'
 
 /** The nav item that a page without its own item belongs to. */
-const PARENT: Record<string, string> = { tag: 'woche', rezept: 'rezepte' }
+const PARENT: Record<string, string> = { tag: 'woche', rezept: 'rezepte', vorschlaege: 'rezepte' }
 
 /** What the own application shows at a path. An unknown path shows the diary. */
 export function standaloneRoute(pathname: string) {

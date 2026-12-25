@@ -13,13 +13,14 @@ import { RecipePage } from '../planer/RecipePage'
 import { RecipesPage } from '../planer/RecipesPage'
 import { SetupPage } from '../planer/SetupPage'
 import { ShoppingPage } from '../planer/ShoppingPage'
+import { SuggestPage } from '../planer/SuggestPage'
 import { WeekPage } from '../planer/WeekPage'
 import '@rbe/orgme-ui/tokens.css'
 import '../styles.css'
 
 export type { DiaryPageProps } from '../DiaryPage'
 export { DayPage, DiaryPage, FlatsPage, PersonsPage, ProfilesPage, RecipePage, RecipesPage, SetupPage }
-export { ShoppingPage, WeekPage }
+export { ShoppingPage, SuggestPage, WeekPage }
 
 /** The pages of the diary and of the food planner. */
 export const routes: SubsystemRoute[] = [
@@ -29,6 +30,7 @@ export const routes: SubsystemRoute[] = [
   { path: 'einkauf', Page: ShoppingPage },
   { path: 'rezepte', Page: RecipesPage },
   { path: 'rezept', Page: RecipePage },
+  { path: 'vorschlaege', Page: SuggestPage },
   { path: 'profile', Page: ProfilesPage },
   { path: 'wohnungen', Page: FlatsPage },
   { path: 'personen', Page: PersonsPage },

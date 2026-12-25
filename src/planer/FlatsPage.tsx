@@ -4,7 +4,7 @@ import type { Flat } from '../../shared/types'
 import { FlatDialog, type FlatDraft } from './FlatDialog'
 import { FLAT_TYPE_LABEL } from './labels'
 import { plannerPage, usePlanner } from './page'
-import { LoadView, SaveProblem } from './parts'
+import { ActionBtn, LoadView, SaveProblem } from './parts'
 import { useLoad } from './useLoad'
 import { useSave } from './useSave'
 
@@ -15,7 +15,13 @@ function Flats() {
   const [editing, setEditing] = useState<FlatDraft | null>(null)
 
   async function deleteFlat(flat: Flat) {
-    if (!window.confirm(`Wohnung „${flat.name}“ löschen?`)) return
+    if (
+      remove.pending ||
+      !window.confirm(
+        `Wohnung „${flat.name}“ löschen? Auch die Anwesenheiten, Mahlzeiten und Reisen dieser Wohnung werden gelöscht.`,
+      )
+    )
+      return
     await remove.run(async () => {
       await api.deleteFlat(flat.id)
       await load.reload()
@@ -52,14 +58,14 @@ function Flats() {
                         >
                           Bearbeiten
                         </Btn>
-                        <Btn
+                        <ActionBtn
                           variant="ghost"
                           aria-label={`${flat.name} löschen`}
-                          disabled={remove.pending}
+                          busy={remove.pending}
                           onClick={() => void deleteFlat(flat)}
                         >
                           Löschen
-                        </Btn>
+                        </ActionBtn>
                       </span>
                     </div>
                   </Card>

@@ -68,7 +68,7 @@ export interface paths {
         /** Change fields of a person */
         put: operations["updatePerson"];
         post?: never;
-        /** Delete a person with its presence and its profile assignments */
+        /** Delete a person with its presence, and take it out of meals, profiles, trips, flats, and votes */
         delete: operations["deletePerson"];
         options?: never;
         head?: never;
@@ -140,7 +140,7 @@ export interface paths {
         /** Change fields of a flat */
         put: operations["updateFlat"];
         post?: never;
-        /** Delete a flat */
+        /** Delete a flat with its presence, meal plans, and trips */
         delete: operations["deleteFlat"];
         options?: never;
         head?: never;
@@ -176,7 +176,7 @@ export interface paths {
         /** Change fields of a trip */
         put: operations["updateTrip"];
         post?: never;
-        /** Delete a trip */
+        /** Delete a trip and take it out of the presence */
         delete: operations["deleteTrip"];
         options?: never;
         head?: never;
@@ -1177,6 +1177,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description The token file is set and the request has no valid bearer token. */
             401: {
                 headers: {
@@ -1432,6 +1441,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
             };
             /** @description The token file is set and the request has no valid bearer token. */
             401: {
@@ -1689,6 +1707,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description The token file is set and the request has no valid bearer token. */
             401: {
                 headers: {
@@ -1945,6 +1972,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description The token file is set and the request has no valid bearer token. */
             401: {
                 headers: {
@@ -2200,6 +2236,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
             };
             /** @description The token file is set and the request has no valid bearer token. */
             401: {

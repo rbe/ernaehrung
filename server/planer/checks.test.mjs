@@ -62,6 +62,22 @@ describe('rule 5: checks', () => {
     )
   })
 
+  it('accepts days of the years 1900 to 2999 only', async () => {
+    for (const date of ['9999-12-31', '0000-01-01', '1899-12-31', '3000-01-01']) {
+      for (const pathname of [`week?date=${date}`, `shopping?date=${date}`]) {
+        const answer = await api('GET', pathname)
+        expect([answer.status, answer.body], pathname).toEqual([
+          400,
+          { error: 'date muss ein Datum im Format JJJJ-MM-TT sein' },
+        ])
+      }
+    }
+    for (const date of ['1900-01-01', '2999-12-31']) {
+      expect((await api('GET', `week?date=${date}`)).status, date).toBe(200)
+      expect((await api('GET', `shopping?date=${date}`)).status, date).toBe(200)
+    }
+  })
+
   it('refuses a body that a form of another page can send', async () => {
     for (const headers of [{}, { 'content-type': 'text/plain' }]) {
       const answer = await app.call('POST', '/api/planer/persons', { name: 'Kim' }, headers)

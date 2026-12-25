@@ -35,6 +35,14 @@ export class UnreadableFileError extends PlannerError {
   }
 }
 
+/** A write that the planner refuses, because the next read would refuse the file. */
+export class MisfitError extends Error {
+  constructor(name) {
+    super(`refused to write a misfit into ${name}`)
+    this.name = 'MisfitError'
+  }
+}
+
 /** Returns the planner folder beside the diary file. */
 export function plannerFolder(diaryFile) {
   return path.join(path.dirname(diaryFile), 'planer')
@@ -91,7 +99,7 @@ export function createPlannerFiles(dir) {
     return value
   }
   const writeRecords = (name, kind, records) => {
-    if (!records.every((record) => fits(kind, record))) throw new Error(`refused to write a misfit into ${name}`)
+    if (!records.every((record) => fits(kind, record))) throw new MisfitError(name)
     writeAtomically(fileOf(name), records)
   }
 

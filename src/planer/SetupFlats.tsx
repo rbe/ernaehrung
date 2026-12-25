@@ -13,6 +13,8 @@ const SUGGESTIONS: Pick<Flat, 'name' | 'type'>[] = [
 export function SetupFlats({ flats, onSaved }: { flats: Flat[]; onSaved: () => Promise<void> }) {
   const [editing, setEditing] = useState<FlatDraft | null>(null)
   const isPrimary = flats.length === 0
+  const taken = new Set(flats.map((flat) => flat.name.trim().toLowerCase()))
+  const suggestions = SUGGESTIONS.filter((suggestion) => !taken.has(suggestion.name.toLowerCase()))
   return (
     <>
       {flats.length === 0 && (
@@ -28,7 +30,7 @@ export function SetupFlats({ flats, onSaved }: { flats: Flat[]; onSaved: () => P
         ))}
       </ul>
       <div className="ernaehrung-planer-row" role="group" aria-label="Vorschläge">
-        {SUGGESTIONS.map((suggestion) => (
+        {suggestions.map((suggestion) => (
           <Btn key={suggestion.name} variant="secondary" onClick={() => setEditing({ ...suggestion, isPrimary })}>
             {suggestion.name} übernehmen
           </Btn>

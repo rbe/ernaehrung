@@ -1,15 +1,17 @@
-import type { ShellPerson, SubsystemPageProps } from '@rbe/orgme-contract'
+import type { SubsystemPageProps } from '@rbe/orgme-contract'
 import { createContext, useContext, useMemo, type ComponentType } from 'react'
 import { createPlannerApi, type PlannerApi } from './plannerApi'
 import './planer.css'
 
 const PlannerContext = createContext<PlannerApi>(createPlannerApi(''))
 
-const ShellPersonsContext = createContext<(() => Promise<ShellPerson[]>) | undefined>(undefined)
+/** What a shell such as OrgMe gives the pages. Both are undefined when this program runs on its own. */
+type ShellOffers = Pick<SubsystemPageProps, 'persons' | 'askAi'>
 
-/** Reads the persons of the shell, such as OrgMe. Undefined when this program runs on its own. */
-export function useShellPersons() {
-  return useContext(ShellPersonsContext)
+const ShellContext = createContext<ShellOffers>({})
+
+export function useShell(): ShellOffers {
+  return useContext(ShellContext)
 }
 
 export function usePlanner(): PlannerApi {
@@ -18,15 +20,16 @@ export function usePlanner(): PlannerApi {
 
 /** One page of the package: the API under apiBase and the element that scopes the styles. */
 export function plannerPage(Page: ComponentType): ComponentType<SubsystemPageProps> {
-  function PlannerPage({ apiBase, persons }: SubsystemPageProps) {
+  function PlannerPage({ apiBase, persons, askAi }: SubsystemPageProps) {
     const api = useMemo(() => createPlannerApi(apiBase), [apiBase])
+    const shell = useMemo(() => ({ persons, askAi }), [persons, askAi])
     return (
       <PlannerContext.Provider value={api}>
-        <ShellPersonsContext.Provider value={persons}>
+        <ShellContext.Provider value={shell}>
           <div className="ernaehrung-planer">
             <Page />
           </div>
-        </ShellPersonsContext.Provider>
+        </ShellContext.Provider>
       </PlannerContext.Provider>
     )
   }

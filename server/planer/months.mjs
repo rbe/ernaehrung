@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { monthOf } from './dates.mjs'
 import { PlannerError } from './errors.mjs'
 import { findRecord } from './records.mjs'
@@ -9,6 +10,15 @@ import { presentAt } from './views.mjs'
 const MAX_MEALS = 50
 
 const isOf = (date, key, value) => (row) => row.date === date && row[key] === value
+
+/** Reads each month of `kind` now, and returns the writes for the months that `revise` changes. */
+export function monthChanges(files, kind, revise) {
+  return files.listMonths(kind).flatMap((month) => {
+    const rows = files.readMonth(kind, month)
+    const next = revise(rows)
+    return isDeepStrictEqual(rows, next) ? [] : [() => files.writeMonth(kind, month, next)]
+  })
+}
 
 /** Puts a person at a flat on a day. It replaces the flat of that person on that day. */
 export function setPresence(files, date, personId, input) {

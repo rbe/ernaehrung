@@ -1,8 +1,8 @@
-import { Btn, Card, PageHead } from '@rbe/orgme-ui'
+import { Card, PageHead } from '@rbe/orgme-ui'
 import { useCallback, useState } from 'react'
 import type { OnboardingPatch } from '../../shared/types'
 import { plannerPage, usePlanner } from './page'
-import { LoadView, SaveProblem } from './parts'
+import { ActionBtn, LoadView, SaveProblem } from './parts'
 import { SetupFlats } from './SetupFlats'
 import { SetupPersons } from './SetupPersons'
 import { SetupProfiles } from './SetupProfiles'
@@ -31,8 +31,11 @@ function Setup() {
   const index = SETUP_STEPS.indexOf(step)
 
   function goTo(next: SetupStep) {
-    setVisited(next)
-    void progress.run(() => api.updateOnboarding({ currentStep: next }))
+    // Inside the write: a press while another write runs changes nothing.
+    void progress.run(() => {
+      setVisited(next)
+      return api.updateOnboarding({ currentStep: next })
+    })
   }
 
   async function settle(patch: OnboardingPatch) {
@@ -42,9 +45,9 @@ function Setup() {
   return (
     <>
       <PageHead title="Essen einrichten" sub={STEP_TEXT[step].hint}>
-        <Btn variant="secondary" disabled={progress.pending} onClick={() => void settle({ status: 'skipped' })}>
+        <ActionBtn variant="secondary" busy={progress.pending} onClick={() => void settle({ status: 'skipped' })}>
           Überspringen
-        </Btn>
+        </ActionBtn>
       </PageHead>
       <ol className="ernaehrung-planer-steps" aria-label="Einrichtungsschritte">
         {SETUP_STEPS.map((each, at) => (
@@ -67,28 +70,29 @@ function Setup() {
             <div className="ernaehrung-planer-row">
               {step === 'done' ? (
                 <>
-                  <Btn variant="secondary" disabled={progress.pending} onClick={() => goTo('persons')}>
+                  <ActionBtn variant="secondary" busy={progress.pending} onClick={() => goTo('persons')}>
                     Einrichtung erneut durchgehen
-                  </Btn>
-                  <Btn
-                    disabled={progress.pending}
+                  </ActionBtn>
+                  <ActionBtn
+                    busy={progress.pending}
                     onClick={() => void settle({ currentStep: 'done', status: 'completed' })}
                   >
                     Zum Wochenplan
-                  </Btn>
+                  </ActionBtn>
                 </>
               ) : (
                 <>
-                  <Btn
+                  <ActionBtn
                     variant="secondary"
-                    disabled={index === 0 || progress.pending}
+                    busy={progress.pending}
+                    idle={index === 0}
                     onClick={() => goTo(SETUP_STEPS[index - 1])}
                   >
                     Zurück
-                  </Btn>
-                  <Btn disabled={progress.pending} onClick={() => goTo(SETUP_STEPS[index + 1])}>
+                  </ActionBtn>
+                  <ActionBtn busy={progress.pending} onClick={() => goTo(SETUP_STEPS[index + 1])}>
                     Weiter
-                  </Btn>
+                  </ActionBtn>
                 </>
               )}
             </div>

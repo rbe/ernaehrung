@@ -50,6 +50,14 @@ describe('guided setup from the week page', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('einrichtung'))
   })
 
+  it('opens when there is one person and one flat', async () => {
+    server({ 'GET /api/planer/persons': [ANNA] })
+    const replace = replaced()
+    render(<WeekPage apiBase="" />)
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('einrichtung'))
+  })
+
   it.each([
     ['the setup is completed', { 'GET /api/planer/onboarding': { currentStep: 'done', status: 'completed' } }],
     ['the setup was skipped', { 'GET /api/planer/onboarding': { currentStep: 'persons', status: 'skipped' } }],
@@ -118,5 +126,44 @@ describe('presence in the week', () => {
 
     expect(await screen.findByRole('table')).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+const weekWith = (presence: object) => ({
+  weekStart: '2026-12-21',
+  weekEnd: '2026-12-27',
+  cells: [{ personId: 'p1', date: '2026-12-25', ...presence }],
+  trips: [],
+})
+
+describe('a stored presence', () => {
+  it('counts as no entry when its flat is gone', async () => {
+    const calls = server({ 'GET /api/planer/week': weekWith({ flatId: 'gone' }) })
+    const user = userEvent.setup()
+    render(<WeekPage apiBase="" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Anna am 25.12.2026 ohne Eintrag' }))
+    expect(screen.getByLabelText<HTMLSelectElement>('Wohnung').value).toBe('')
+    expect(screen.queryByRole('link', { name: 'Tag öffnen' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.filter((call) => call.method !== 'GET').map((call) => call.method)).toEqual(['DELETE'])
+  })
+
+  it('keeps its trip and its origin when the flat stays', async () => {
+    const presence = { flatId: 'f1', tripId: 't1', travelOriginFlatId: 'f2' }
+    const calls = server({
+      'GET /api/planer/week': weekWith(presence),
+      'PUT /api/planer/presence/2026-12-25/p1': {},
+    })
+    const user = userEvent.setup()
+    render(<WeekPage apiBase="" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Anna am 25.12.2026 bei Wohnung A' }))
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual(presence)
   })
 })

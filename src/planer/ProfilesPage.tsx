@@ -2,7 +2,7 @@ import { Badge, Btn, Card, EmptyState, PageHead } from '@rbe/orgme-ui'
 import { Fragment, useCallback, useState } from 'react'
 import type { FoodProfile, Person } from '../../shared/types'
 import { plannerPage, usePlanner } from './page'
-import { LoadView, SaveProblem } from './parts'
+import { ActionBtn, LoadView, SaveProblem } from './parts'
 import { ProfileDialog } from './ProfileDialog'
 import { useLoad } from './useLoad'
 import { useSave } from './useSave'
@@ -19,7 +19,11 @@ function Profiles() {
   const [editing, setEditing] = useState<{ profile: FoodProfile | null } | null>(null)
 
   async function deleteProfile(profile: FoodProfile) {
-    if (!window.confirm(`Profil „${profile.name}“ löschen? Das kann nicht rückgängig gemacht werden.`)) return
+    if (
+      remove.pending ||
+      !window.confirm(`Profil „${profile.name}“ löschen? Das kann nicht rückgängig gemacht werden.`)
+    )
+      return
     await remove.run(async () => {
       await api.deleteProfile(profile.id)
       await load.reload()
@@ -53,14 +57,14 @@ function Profiles() {
                         >
                           Bearbeiten
                         </Btn>
-                        <Btn
+                        <ActionBtn
                           variant="ghost"
                           aria-label={`${profile.name} löschen`}
-                          disabled={remove.pending}
+                          busy={remove.pending}
                           onClick={() => void deleteProfile(profile)}
                         >
                           Löschen
-                        </Btn>
+                        </ActionBtn>
                       </span>
                     </div>
                   </Card>

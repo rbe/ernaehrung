@@ -27,7 +27,8 @@ export function SetupProfiles({ persons, profiles, onSaved }: Props) {
         <Field key={person.id} label={`Profil für ${person.name}`}>
           <select
             value={profiles.find((profile) => profile.assignedTo.includes(person.id))?.id ?? ''}
-            disabled={save.pending}
+            aria-disabled={save.pending || undefined}
+            aria-busy={save.pending || undefined}
             onChange={(event) => {
               const profileId = event.target.value
               // Reload also after a failure: a part of the writes can have succeeded.

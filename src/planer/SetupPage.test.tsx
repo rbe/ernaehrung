@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 // id: ADR-2026-12-25-qth
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Onboarding } from '../../shared/types'
-import { fakeServer, type Call } from './fakeServer.test.helper'
+import { fakeServer, held, type Call } from './fakeServer.test.helper'
 import { SetupPage } from './SetupPage'
 import { proposedNames } from './ShellPersons'
-import { ANNA, PROFILE } from './testData.test.helper'
+import { ANNA, HOME, PROFILE } from './testData.test.helper'
 
 afterEach(() => {
   cleanup()
@@ -109,5 +109,108 @@ describe('guided setup', () => {
 
     expect(puts(calls)).toEqual([{ currentStep: 'flats' }])
     expect(screen.getByRole('heading', { name: 'Eure Wohnungen' })).toBeTruthy()
+  })
+})
+
+function setup(step: Onboarding['currentStep'], answers: Record<string, unknown>) {
+  return fakeServer({
+    'GET /api/planer/onboarding': { currentStep: step, status: 'pending' },
+    'GET /api/planer/persons': [ANNA],
+    'GET /api/planer/flats': [],
+    'GET /api/planer/profiles': [PROFILE],
+    ...answers,
+  })
+}
+
+describe('a write of the setup that still runs', () => {
+  it('keeps the focus and the step, and takes no second press', async () => {
+    const write = held()
+    const calls = setup('flats', { 'PUT /api/planer/onboarding': write.answer })
+    const user = userEvent.setup()
+    render(<SetupPage apiBase="" />)
+
+    const next = await screen.findByRole('button', { name: 'Weiter' })
+    await user.click(next)
+    expect(document.activeElement).toBe(next)
+    expect(next.getAttribute('aria-busy')).toBe('true')
+    expect(next.hasAttribute('disabled')).toBe(false)
+    await user.click(next)
+
+    expect(screen.getByRole('heading', { name: 'Ernährungsprofile' })).toBeTruthy()
+    expect(puts(calls)).toEqual([{ currentStep: 'profiles' }])
+    write.resolve({})
+    await waitFor(() => expect(next.getAttribute('aria-busy')).toBeNull())
+  })
+
+  it('keeps the focus on a colour and shows the stored one', async () => {
+    const write = held()
+    const calls = setup('persons', { 'PUT /api/planer/persons/p1': write.answer })
+    const user = userEvent.setup()
+    render(<SetupPage apiBase="" />)
+
+    const group = await screen.findByRole('group', { name: 'Farbe für Anna' })
+    const radio = (name: string) => within(group).getByRole<HTMLInputElement>('radio', { name })
+    await user.click(radio('Blau'))
+    expect(document.activeElement).toBe(radio('Blau'))
+    expect(radio('Blau').hasAttribute('disabled')).toBe(false)
+    await user.click(radio('Grün'))
+
+    expect(radio('Indigo').checked).toBe(true)
+    expect(radio('Grün').checked).toBe(false)
+    expect(puts(calls)).toEqual([{ color: '#1d4ed8' }])
+    write.resolve(ANNA)
+  })
+
+  it('keeps the focus on the profile select and shows the stored profile', async () => {
+    const write = held()
+    const other = { ...PROFILE, id: 'prof2', name: 'Vegan' }
+    const calls = setup('profiles', {
+      'GET /api/planer/profiles': [PROFILE, other],
+      'PUT /api/planer/profiles/prof1': write.answer,
+    })
+    const user = userEvent.setup()
+    render(<SetupPage apiBase="" />)
+
+    const select = await screen.findByLabelText<HTMLSelectElement>('Profil für Anna')
+    await user.selectOptions(select, 'prof1')
+    expect(document.activeElement).toBe(select)
+    expect(select.hasAttribute('disabled')).toBe(false)
+    await user.selectOptions(select, 'prof2')
+
+    expect(select.value).toBe('')
+    expect(puts(calls)).toEqual([{ assignedTo: ['p1'] }])
+    write.resolve(PROFILE)
+  })
+})
+
+describe('profile of a person', () => {
+  it('takes the person out of the old profile', async () => {
+    const old = { ...PROFILE, assignedTo: ['p1'] }
+    const other = { ...PROFILE, id: 'prof2', name: 'Vegan' }
+    const calls = setup('profiles', {
+      'GET /api/planer/profiles': [old, other],
+      'PUT /api/planer/profiles/prof1': PROFILE,
+      'PUT /api/planer/profiles/prof2': other,
+    })
+    const user = userEvent.setup()
+    render(<SetupPage apiBase="" />)
+
+    await user.selectOptions(await screen.findByLabelText('Profil für Anna'), 'prof2')
+
+    await waitFor(() => expect(puts(calls)).toEqual([{ assignedTo: [] }, { assignedTo: ['p1'] }]))
+    expect(calls.filter((call) => call.method === 'PUT').map((call) => call.url)).toEqual([
+      '/api/planer/profiles/prof1',
+      '/api/planer/profiles/prof2',
+    ])
+  })
+})
+
+describe('suggestions for flats', () => {
+  it('leaves out a name that a flat has', async () => {
+    setup('flats', { 'GET /api/planer/flats': [{ ...HOME, name: ' wohnung a ' }] })
+    render(<SetupPage apiBase="" />)
+
+    expect(await screen.findByRole('button', { name: 'Wohnung B übernehmen' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Wohnung A übernehmen' })).toBeNull()
   })
 })

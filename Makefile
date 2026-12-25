@@ -45,7 +45,7 @@ BUILD_CMD = set -eu; \
 	cp -R dist build/dist/dist; \
 	cp bin/ernaehrung.mjs build/dist/bin/; \
 	cp server/cli.mjs server/server.mjs server/subsystem.mjs server/tagebuch-api.mjs server/tls-cert.mjs build/dist/server/; \
-	cp server/planer/dates.mjs server/planer/errors.mjs server/planer/files.mjs server/planer/months.mjs server/planer/person-removal.mjs server/planer/planner-api.mjs server/planer/problems.mjs server/planer/records.mjs server/planer/starter-profiles.mjs server/planer/views.mjs build/dist/server/planer/; \
+	cp server/planer/dates.mjs server/planer/errors.mjs server/planer/files.mjs server/planer/months.mjs server/planer/person-removal.mjs server/planer/place-removal.mjs server/planer/planner-api.mjs server/planer/problems.mjs server/planer/records.mjs server/planer/starter-profiles.mjs server/planer/views.mjs build/dist/server/planer/; \
 	cp shared/validate.mjs shared/openapi.json build/dist/shared/; \
 	cp package.json package-lock.json build/dist/; \
 	$(NODE) sh -c 'cd build/dist && npm ci --omit=dev --ignore-scripts --no-audit --no-fund'; \

@@ -31,7 +31,10 @@ function Shopping() {
         {({ list, flats, persons }) =>
           list.items.length === 0 ? (
             <>
-              <EmptyState>Noch keine Einkäufe nötig. Plane zuerst Mahlzeiten an einem Tag.</EmptyState>
+              <EmptyState>
+                Keine Einkäufe in dieser Woche. Es zählen nur Zutaten von geplanten Mahlzeiten an Tagen, an denen jemand
+                in der Wohnung ist.
+              </EmptyState>
               <a href="woche">Zum Wochenplan</a>
             </>
           ) : (

@@ -118,6 +118,16 @@ describe('openapi contract', () => {
     expect(plannerOperations().sort()).toEqual(operations.sort())
   })
 
+  it('declares 400 for each planner operation with a part in the address', () => {
+    // id: ADR-2026-12-25-qth
+    for (const [template, methods] of Object.entries(spec.paths)) {
+      if (!template.startsWith('/api/planer/') || !template.includes('{')) continue
+      for (const [method, operation] of Object.entries(methods)) {
+        expect(operation.responses, `${method} ${template}`).toHaveProperty('400')
+      }
+    }
+  })
+
   it('keeps the generated types on the spec', () => {
     execFileSync(process.execPath, ['shared/generate.mjs', '--check'], { cwd: root, stdio: 'pipe' })
   })

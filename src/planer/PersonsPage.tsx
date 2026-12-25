@@ -4,7 +4,7 @@ import type { Person } from '../../shared/types'
 import { ColourChoice, Swatch } from './ColourChoice'
 import { colourName } from './labels'
 import { plannerPage, usePlanner } from './page'
-import { Field, FormDialog, LoadView, SaveProblem } from './parts'
+import { ActionBtn, Field, FormDialog, LoadView, SaveProblem } from './parts'
 import { PersonAddForm } from './PersonAddForm'
 import { useLoad } from './useLoad'
 import { useSave } from './useSave'
@@ -17,7 +17,7 @@ function Persons() {
 
   async function deletePerson(person: Person) {
     const question = `„${person.name}“ löschen? Auch die Anwesenheiten, Abstimmungen und Zuordnungen dieser Person werden gelöscht.`
-    if (!window.confirm(question)) return
+    if (remove.pending || !window.confirm(question)) return
     await remove.run(async () => {
       await api.deletePerson(person.id)
       await load.reload()
@@ -49,14 +49,14 @@ function Persons() {
                         >
                           Bearbeiten
                         </Btn>
-                        <Btn
+                        <ActionBtn
                           variant="ghost"
                           aria-label={`${person.name} löschen`}
-                          disabled={remove.pending}
+                          busy={remove.pending}
                           onClick={() => void deletePerson(person)}
                         >
                           Löschen
-                        </Btn>
+                        </ActionBtn>
                       </span>
                     </div>
                   </Card>

@@ -439,7 +439,7 @@
       },
       "delete": {
         "operationId": "deletePerson",
-        "summary": "Delete a person with its presence and its profile assignments",
+        "summary": "Delete a person with its presence, and take it out of meals, profiles, trips, flats, and votes",
         "parameters": [
           {
             "name": "id",
@@ -453,6 +453,16 @@
         "responses": {
           "204": {
             "description": "Deleted"
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           },
           "401": {
             "description": "The token file is set and the request has no valid bearer token.",
@@ -767,6 +777,16 @@
           "204": {
             "description": "Deleted"
           },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "401": {
             "description": "The token file is set and the request has no valid bearer token.",
             "headers": {
@@ -1065,7 +1085,7 @@
       },
       "delete": {
         "operationId": "deleteFlat",
-        "summary": "Delete a flat",
+        "summary": "Delete a flat with its presence, meal plans, and trips",
         "parameters": [
           {
             "name": "id",
@@ -1079,6 +1099,16 @@
         "responses": {
           "204": {
             "description": "Deleted"
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           },
           "401": {
             "description": "The token file is set and the request has no valid bearer token.",
@@ -1378,7 +1408,7 @@
       },
       "delete": {
         "operationId": "deleteTrip",
-        "summary": "Delete a trip",
+        "summary": "Delete a trip and take it out of the presence",
         "parameters": [
           {
             "name": "id",
@@ -1392,6 +1422,16 @@
         "responses": {
           "204": {
             "description": "Deleted"
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           },
           "401": {
             "description": "The token file is set and the request has no valid bearer token.",
@@ -1705,6 +1745,16 @@
         "responses": {
           "204": {
             "description": "Deleted"
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           },
           "401": {
             "description": "The token file is set and the request has no valid bearer token.",

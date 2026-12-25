@@ -26,6 +26,11 @@
   min-width: 0;
   max-width: 100%;
 }
+/* The counterpart of :disabled of @rbe/orgme-ui, for a control that keeps the focus while it cannot act. */
+.ernaehrung-planer :is(.ui-btn, select, input[type='radio'])[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .ernaehrung-planer-stack {
   display: flex;
   flex-direction: column;

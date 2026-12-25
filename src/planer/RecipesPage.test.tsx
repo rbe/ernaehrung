@@ -48,3 +48,37 @@ describe('recipe list', () => {
     })
   })
 })
+
+describe('recipe filters and badges', () => {
+  it('explains an invalid preparation time and filters nothing by it', async () => {
+    fakeServer({ 'GET /api/planer/recipes': [{ ...RECIPE, prepTimeMins: 2000 }] })
+    const user = userEvent.setup()
+    render(<RecipesPage apiBase="" />)
+
+    await screen.findByRole('link', { name: 'Reispfanne' })
+    const maxPrep = screen.getByLabelText('Max. Vorbereitungszeit (Min.)')
+    expect(screen.queryByText('Bitte eine ganze Zahl von 0 bis 1440 eingeben.')).toBeNull()
+    await user.type(maxPrep, '1500')
+
+    expect(screen.getByText('Bitte eine ganze Zahl von 0 bis 1440 eingeben.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Reispfanne' })).toBeTruthy()
+  })
+
+  it('names a conflict', async () => {
+    fakeServer({ 'GET /api/planer/recipes': [{ ...RECIPE, incompatibleProfileIds: ['prof1'] }] })
+    render(<RecipesPage apiBase="" />)
+
+    await screen.findByRole('link', { name: 'Reispfanne' })
+    expect(screen.getByRole('listitem').textContent).toContain('Konflikt')
+  })
+
+  it('passes the day of the query on to the recipe', async () => {
+    window.history.replaceState(null, '', '/rezepte?date=2026-12-25&flatId=f1&mealType=lunch')
+    fakeServer({ 'GET /api/planer/recipes': [RECIPE] })
+    render(<RecipesPage apiBase="" />)
+
+    const link = await screen.findByRole('link', { name: 'Reispfanne' })
+    expect(link.getAttribute('href')).toBe('rezept?id=r1&date=2026-12-25&flatId=f1&mealType=lunch')
+    window.history.replaceState(null, '', '/')
+  })
+})

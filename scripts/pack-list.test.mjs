@@ -23,6 +23,7 @@ const packedNames = [
   'server/tagebuch-api.mjs',
   'server/tls-cert.mjs',
   'shared/openapi.json',
+  'shared/types.ts',
   'shared/validate.mjs',
 ]
 
@@ -41,7 +42,7 @@ describe('packed files', () => {
     for (const name of [...packedNames, ...plannerModules]) expect(files, name).toContain(name)
     for (const file of files) {
       expect(file, file).toMatch(
-        /^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(cli|server|subsystem|tagebuch-api|tls-cert)\.mjs|server\/planer\/[a-z-]+\.mjs|shared\/(openapi\.json|validate\.mjs)|dist\/|src\/)/,
+        /^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(cli|server|subsystem|tagebuch-api|tls-cert)\.mjs|server\/planer\/[a-z-]+\.mjs|shared\/(openapi\.json|types\.ts|validate\.mjs)|dist\/|src\/)/,
       )
       expect(file, file).not.toMatch(/\.test\.|test-harness/)
       expect(file, file).not.toMatch(

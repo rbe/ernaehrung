@@ -1,10 +1,11 @@
-import { Card, EmptyState, PageHead } from '@rbe/orgme-ui'
+import { Card, PageHead } from '@rbe/orgme-ui'
 import { useCallback, useState } from 'react'
 import type { DayDetail } from '../../shared/types'
+import { dayParams } from './dayQuery'
 import { KITCHEN_LABEL } from './labels'
 import { MealEditor } from './MealEditor'
-import { plannerPage, usePlanner } from './page'
-import { LoadView } from './parts'
+import { plannerPage, usePlanner, useShell } from './page'
+import { BackLink, LoadView, NoDay } from './parts'
 import { useLoad } from './useLoad'
 import { formatDate } from './weekDates'
 
@@ -23,39 +24,32 @@ function Day() {
   return <ChosenDay date={date} flatId={flatId} />
 }
 
-function NoDay({ text }: { text: string }) {
-  return (
-    <>
-      <EmptyState>{text}</EmptyState>
-      <a href="woche">Zum Wochenplan</a>
-    </>
-  )
-}
-
 function ChosenDay({ date, flatId }: { date: string; flatId: string }) {
   const api = usePlanner()
+  const { askAi } = useShell()
   const load = useLoad(useCallback(() => api.getDay(date, flatId), [api, date, flatId]))
   const day = load.data
   const present = !!day && day.presentPersonIds.length > 0
   return (
     <>
-      <a href="woche">‹ Woche</a>
+      <BackLink href="woche">Woche</BackLink>
       <PageHead title={`${day?.flatName ?? 'Tag'} · ${formatDate(date)}`} sub={present ? subtitle(day) : undefined} />
       <LoadView load={load}>
         {(loaded) => {
           if (loaded.presentPersonIds.length === 0)
             return <NoDay text="Keine Anwesenheit für diesen Tag und diese Wohnung" />
-          if (loaded.mergedProfile.kitchenCapability === 'none')
-            return (
-              <Card title="Keine Küche verfügbar">
-                <p>Hier sind nur Snacks und Fertiges vorgesehen.</p>
-              </Card>
-            )
           return (
             <>
-              <p>
-                <a href="rezepte">Rezept eintragen</a>
-              </p>
+              {loaded.mergedProfile.kitchenCapability === 'none' ? (
+                <Card title="Keine Küche verfügbar">
+                  <p>Hier sind nur Snacks und Fertiges vorgesehen.</p>
+                </Card>
+              ) : (
+                <p className="ernaehrung-planer-row">
+                  <a href={`rezepte?${dayParams({ date, flatId })}`}>Rezept eintragen</a>
+                  {askAi && <a href={`vorschlaege?${dayParams({ date, flatId })}`}>Rezept finden</a>}
+                </p>
+              )}
               <MealEditor day={loaded} onSaved={load.reload} />
             </>
           )

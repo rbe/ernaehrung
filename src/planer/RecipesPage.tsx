@@ -1,6 +1,7 @@
 import { Badge, Btn, Card, EmptyState, PageHead, type BadgeTone } from '@rbe/orgme-ui'
 import { useCallback, useState } from 'react'
 import type { Recipe } from '../../shared/types'
+import { dayParams, readDayQuery, recipeHref } from './dayQuery'
 import { SOURCE_LABEL } from './labels'
 import { NewRecipeDialog } from './NewRecipeDialog'
 import { plannerPage, usePlanner } from './page'
@@ -16,6 +17,8 @@ function Recipes() {
   const load = useLoad(useCallback(() => api.listRecipes(), [api]))
   const [filter, setFilter] = useState(NO_FILTER)
   const [creating, setCreating] = useState(false)
+  // Set when the person comes from a day.
+  const [day] = useState(() => dayParams(readDayQuery()))
 
   return (
     <>
@@ -31,7 +34,7 @@ function Recipes() {
           return (
             <ul className="ui-grid ernaehrung-planer-list">
               {shown.map((recipe) => (
-                <RecipeCard key={recipe.id} recipe={recipe} />
+                <RecipeCard key={recipe.id} recipe={recipe} day={day} />
               ))}
             </ul>
           )
@@ -42,14 +45,14 @@ function Recipes() {
   )
 }
 
-function RecipeCard({ recipe }: { recipe: Recipe }) {
+function RecipeCard({ recipe, day }: { recipe: Recipe; day: string }) {
   const state = compatibility(recipe)
   const count = recipe.ingredients.length
   return (
     <li>
       <Card>
         <h2>
-          <a href={`rezept?id=${encodeURIComponent(recipe.id)}`}>{recipe.title}</a>
+          <a href={recipeHref(recipe.id, day)}>{recipe.title}</a>
         </h2>
         <Badge tone={TONE[state]}>{COMPATIBILITY_LABEL[state]}</Badge>
         <p className="ui-sub">

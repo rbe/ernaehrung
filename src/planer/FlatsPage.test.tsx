@@ -33,6 +33,21 @@ describe('flats page', () => {
     })
   })
 
+  it('says what a delete takes with it', async () => {
+    const calls = fakeServer({ 'GET /api/planer/flats': [HOME] })
+    const confirm = vi.fn<(question: string) => boolean>(() => false)
+    vi.stubGlobal('confirm', confirm)
+    const user = userEvent.setup()
+    render(<FlatsPage apiBase="" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Wohnung A löschen' }))
+
+    expect(confirm).toHaveBeenCalledWith(
+      'Wohnung „Wohnung A“ löschen? Auch die Anwesenheiten, Mahlzeiten und Reisen dieser Wohnung werden gelöscht.',
+    )
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+  })
+
   it('shows a failed delete beside the list', async () => {
     fakeServer({
       'GET /api/planer/flats': [HOME],

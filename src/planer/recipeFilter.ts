@@ -22,7 +22,7 @@ export const NO_FILTER: RecipeFilter = { source: '', compatibility: '', search: 
 
 export function filterRecipes(recipes: Recipe[], filter: RecipeFilter): Recipe[] {
   const search = filter.search.trim().toLowerCase()
-  const maxPrep = wholeNumber(filter.maxPrep, Number.MAX_SAFE_INTEGER)
+  const maxPrep = wholeNumber(filter.maxPrep, 1440)
   return recipes.filter(
     (recipe) =>
       (!filter.source || recipe.sourceType === filter.source) &&

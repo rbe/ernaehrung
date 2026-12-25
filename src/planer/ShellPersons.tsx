@@ -1,9 +1,8 @@
 import type { ShellPerson } from '@rbe/orgme-contract'
-import { Btn } from '@rbe/orgme-ui'
 import { useId, useState } from 'react'
 import type { Person } from '../../shared/types'
 import { usePlanner } from './page'
-import { Field, LoadView, SaveProblem } from './parts'
+import { ActionBtn, Field, LoadView, SaveProblem } from './parts'
 import { useLoad } from './useLoad'
 import { useSave } from './useSave'
 
@@ -61,15 +60,15 @@ function Proposals({ names, onAdded }: { names: string[]; onAdded: () => Promise
       )}
       <div className="ernaehrung-planer-row">
         {found.slice(0, SHOWN).map((name) => (
-          <Btn
+          <ActionBtn
             key={name}
             variant="secondary"
-            disabled={save.pending}
+            busy={save.pending}
             aria-label={`${name} übernehmen`}
             onClick={() => void add(name)}
           >
             + {name}
-          </Btn>
+          </ActionBtn>
         ))}
       </div>
       {found.length === 0 && <p className="ui-sub">Keine Person mit diesem Namen.</p>}

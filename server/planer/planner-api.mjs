@@ -1,9 +1,10 @@
 import { requestSchemaName, responseErrors, schemaErrors } from '../../shared/validate.mjs'
-import { isCalendarDay, isoWeekOf, monthOf } from './dates.mjs'
+import { addDays, isCalendarDay, isoWeekOf, monthOf } from './dates.mjs'
 import { PlannerError } from './errors.mjs'
-import { createPlannerFiles } from './files.mjs'
+import { createPlannerFiles, MisfitError } from './files.mjs'
 import { deletePresence, planRecipe, setMealPlan, setPresence } from './months.mjs'
 import { deletePerson } from './person-removal.mjs'
+import { deleteFlat, deleteTrip } from './place-removal.mjs'
 import { problemText } from './problems.mjs'
 import {
   changeOnboarding,
@@ -33,10 +34,12 @@ function requiredDay(value, field) {
   return value
 }
 
-function monthsOfWeek(files, kind, week) {
-  const months = new Set([monthOf(week.weekStart), monthOf(week.weekEnd)])
-  return [...months].flatMap((month) => files.readMonth(kind, month))
+// Each month of the days is read once.
+function monthsOfDays(files, kind, days) {
+  return [...new Set(days.map(monthOf))].flatMap((month) => files.readMonth(kind, month))
 }
+
+const monthsOfWeek = (files, kind, week) => monthsOfDays(files, kind, [week.weekStart, week.weekEnd])
 
 function getWeek(files, { query }) {
   const week = isoWeekOf(requiredDay(query.get('date'), 'date'))
@@ -66,10 +69,19 @@ function getShopping(files, { query }) {
     shoppingList({
       week,
       flats: files.readList('flats'),
-      presence: monthsOfWeek(files, 'presence', week),
+      // The buyer of Monday is who is there on the Sunday before.
+      presence: monthsOfDays(files, 'presence', [addDays(week.weekStart, -1), week.weekStart, week.weekEnd]),
       plans: monthsOfWeek(files, 'mealplan', week),
     }),
   )
+}
+
+// The lists whose records other files name.
+const REMOVALS = { persons: deletePerson, flats: deleteFlat, trips: deleteTrip }
+
+function removeRecord(files, list, id) {
+  if (REMOVALS[list]) REMOVALS[list](files, id)
+  else deleteRecord(files, list, id)
 }
 
 function listRoutes(list, path) {
@@ -81,8 +93,7 @@ function listRoutes(list, path) {
     [`${BASE}/${path}/{id}`]: {
       put: (files, { params, body }) => ok(updateRecord(files, list, params.id, body)),
       delete: (files, { params }) => {
-        if (list === 'persons') deletePerson(files, params.id)
-        else deleteRecord(files, list, params.id)
+        removeRecord(files, list, params.id)
         return done()
       },
     },
@@ -213,8 +224,11 @@ function emit(res, status, body) {
   res.end(JSON.stringify(body))
 }
 
-// Only the schema path and the keyword are logged: an answer holds personal data.
-function send(res, method, template, { status, body }) {
+/**
+ * Writes an answer, or 500 when it misses the contract.
+ * Only the schema path and the keyword are logged: an answer holds personal data.
+ */
+export function sendChecked(res, method, template, { status, body }) {
   const errors = body === undefined ? null : responseErrors(method, template, status, body)
   if (!errors) {
     emit(res, status, body)
@@ -226,15 +240,17 @@ function send(res, method, template, { status, body }) {
 }
 
 // The text of a foreign error can quote data or an absolute path, so only its kind and its place are logged.
+// A MisfitError is our own and names only a file.
 function logFailure(error) {
   if (error instanceof PlannerError) {
     console.error(`Planer: ${error.message}`)
     return
   }
+  const what = error instanceof MisfitError ? error.message : (error?.code ?? error?.name ?? 'Fehler')
   const frames = String(error?.stack ?? '')
     .split('\n')
     .filter((line) => line.startsWith('    at '))
-  console.error([`Planer: ${error?.code ?? error?.name ?? 'Fehler'}`, ...frames].join('\n'))
+  console.error([`Planer: ${what}`, ...frames].join('\n'))
 }
 
 function errorAnswer(error) {
@@ -269,7 +285,7 @@ async function handle(files, req, res) {
   } catch (error) {
     result = errorAnswer(error)
   }
-  send(res, method, route.template, result)
+  sendChecked(res, method, route.template, result)
 }
 
 /** The planner of one folder: its request handler and its start work. */

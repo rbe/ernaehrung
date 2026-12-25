@@ -1,7 +1,7 @@
 // id: ADR-2026-12-25-qth
 import { existsSync } from 'node:fs'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { seedStarterProfiles } from './starter-profiles.mjs'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { newFoodProfile, seedStarterProfiles } from './starter-profiles.mjs'
 import { createPlannerFiles } from './files.mjs'
 import { startPlanner } from './test-harness.mjs'
 
@@ -223,5 +223,107 @@ describe('rule 8: starter profiles', () => {
       expect(seedStarterProfiles(createPlannerFiles(app.dir))).toBe(false)
       expect(app.text('profiles.json')).toBe(content)
     }
+  })
+})
+
+describe('rule 2: a deleted flat or trip leaves no reference', () => {
+  const day = '2026-12-25'
+  const earlier = '2026-11-30'
+  const meals = [{ id: 'm1', type: 'lunch', ingredients: [] }]
+  let kim
+  let north
+  let away
+  let trip
+
+  beforeEach(async () => {
+    kim = await app.create('persons', { name: 'Kim' })
+    north = await app.create('flats', { name: 'Nord', type: 'home' })
+    away = await app.create('flats', { name: 'Reise', type: 'travel' })
+    trip = await app.create('trips', { flatId: away.id, startDate: day, endDate: day, persons: [kim.id] })
+    const alex = await app.create('persons', { name: 'Alex' })
+    await api('PUT', `presence/${day}/${alex.id}`, { flatId: away.id, tripId: trip.id })
+    for (const date of [earlier, day]) {
+      await api('PUT', `presence/${date}/${kim.id}`, { flatId: north.id, travelOriginFlatId: away.id, tripId: trip.id })
+      for (const flat of [north, away]) await api('PUT', `mealplans/${date}/${flat.id}`, { meals })
+    }
+  })
+
+  it('removes the presence, meals, trips, and references of a deleted flat in every month', async () => {
+    const soup = await app.create('recipes', { title: 'Suppe', ingredients: [] })
+    await api('POST', `mealplans/${day}/${away.id}/meals`, { recipeId: soup.id, type: 'dinner' })
+
+    expect((await api('DELETE', `flats/${away.id}`)).status).toBe(204)
+
+    for (const month of ['2026-11', '2026-12']) {
+      const rows = app.json(`presence_${month}.json`)
+      expect(rows.map((row) => Object.keys(row).sort())).toEqual([['date', 'flatId', 'personId']])
+      expect(app.json(`mealplan_${month}.json`).map((plan) => plan.flatId)).toEqual([north.id])
+    }
+    expect(app.json('trips.json')).toEqual([])
+    expect(app.json('flats.json').map((flat) => flat.id)).toEqual([north.id])
+    expect(app.json('recipes.json')[0].usageHistory).toHaveLength(1)
+  })
+
+  it('takes a deleted trip out of the presence rows and keeps the rows', async () => {
+    expect((await api('DELETE', `trips/${trip.id}`)).status).toBe(204)
+    const rows = [...app.json('presence_2026-11.json'), ...app.json('presence_2026-12.json')]
+    expect(rows).toHaveLength(3)
+    expect(rows.filter((row) => 'tripId' in row)).toEqual([])
+    expect(rows.filter((row) => row.travelOriginFlatId === away.id)).toHaveLength(2)
+    expect(app.json('trips.json')).toEqual([])
+  })
+
+  it('writes nothing when a file that the delete needs is broken', async () => {
+    app.plant('mealplan_2026-12.json', 'kaputt')
+    const names = [
+      'presence_2026-11.json',
+      'presence_2026-12.json',
+      'mealplan_2026-11.json',
+      'trips.json',
+      'flats.json',
+    ]
+    const before = names.map((name) => app.text(name))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect((await api('DELETE', `flats/${away.id}`)).status).toBe(500)
+    log.mockRestore()
+    expect(names.map((name) => app.text(name))).toEqual(before)
+  })
+
+  it('takes a deleted person out of the meals that the person planned', async () => {
+    await api('PUT', `mealplans/${earlier}/${north.id}`, { meals: [{ ...meals[0], plannedBy: kim.id }] })
+    await api('DELETE', `persons/${kim.id}`)
+    expect(app.json('mealplan_2026-11.json').flatMap((plan) => plan.meals)).toEqual([meals[0], meals[0]])
+  })
+})
+
+describe('rule 3: only persons that exist', () => {
+  const unknown = { error: 'Diese Person gibt es nicht mehr.' }
+
+  it.each([
+    ['profiles', 'assignedTo', { name: 'A' }],
+    ['trips', 'persons', { startDate: '2026-12-01', endDate: '2026-12-02' }],
+    ['flats', 'defaultOccupants', { name: 'B', type: 'home' }],
+  ])('refuses an unknown person in %s.%s on create and change', async (list, field, input) => {
+    const flat = await app.create('flats', { name: 'Nord', type: 'home' })
+    const kim = await app.create('persons', { name: 'Kim' })
+    const body = list === 'trips' ? { ...input, flatId: flat.id } : input
+    const refused = await api('POST', list, { ...body, [field]: [kim.id, 'nope'] })
+    expect([refused.status, refused.body]).toEqual([400, unknown])
+    const record = await app.create(list, { ...body, [field]: [kim.id] })
+    const changed = await api('PUT', `${list}/${record.id}`, { [field]: ['nope'] })
+    expect([changed.status, changed.body]).toEqual([400, unknown])
+    expect(app.json(`${list}.json`).at(-1)[field]).toEqual([kim.id])
+  })
+
+  it('does not check the stored ids when the body has none', async () => {
+    app.plant('profiles.json', JSON.stringify([newFoodProfile({ id: 'p', name: 'A', assignedTo: ['gone'] })]))
+    expect((await api('PUT', 'profiles/p', { name: 'B' })).status).toBe(200)
+  })
+
+  it('refuses the 51st person', async () => {
+    for (let i = 1; i <= 50; i += 1) expect((await api('POST', 'persons', { name: `P${i}` })).status).toBe(201)
+    const refused = await api('POST', 'persons', { name: 'P51' })
+    expect([refused.status, refused.body]).toEqual([400, { error: 'Es sind höchstens 50 Personen möglich.' }])
+    expect(app.json('persons.json')).toHaveLength(50)
   })
 })

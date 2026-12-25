@@ -15,6 +15,7 @@ import {
   routes,
   SetupPage,
   ShoppingPage,
+  SuggestPage,
   WeekPage,
 } from './index'
 
@@ -31,6 +32,7 @@ describe('UI package of the diary', () => {
       { path: 'einkauf', Page: ShoppingPage },
       { path: 'rezepte', Page: RecipesPage },
       { path: 'rezept', Page: RecipePage },
+      { path: 'vorschlaege', Page: SuggestPage },
       { path: 'profile', Page: ProfilesPage },
       { path: 'wohnungen', Page: FlatsPage },
       { path: 'personen', Page: PersonsPage },
