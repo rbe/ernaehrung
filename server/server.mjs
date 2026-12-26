@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import https from 'node:https'
 import path from 'node:path'
+import { isPlannerPath } from './planer/planner-api.mjs'
 import { hasBearerToken, healthBody } from './subsystem.mjs'
 import { handleTagebuchApi } from './tagebuch-api.mjs'
 
@@ -94,7 +95,7 @@ function createListener({ cert, key }, handler) {
   return https.createServer({ cert, key }, handler)
 }
 
-export function startServer({ host, port, readAsset, store, cert, key, token = null, version = '0.0.0' }) {
+export function startServer({ host, port, readAsset, store, planner, cert, key, token = null, version = '0.0.0' }) {
   const server = createListener({ cert, key }, (req, res) => {
     const pathname = requestPathname(req.url)
     if (!pathname) {
@@ -112,6 +113,15 @@ export function startServer({ host, port, readAsset, store, cert, key, token = n
     }
     if (pathname === '/api/tagebuch') {
       handleTagebuchApi(req, res, store)
+      return
+    }
+    if (planner && isPlannerPath(pathname)) {
+      planner.handle(req, res)
+      return
+    }
+    // An unknown API path is an error, never the page.
+    if (pathname.startsWith('/api/')) {
+      sendJson(res, 404, { error: 'not-found' })
       return
     }
     const relative = safeRelative(pathname)

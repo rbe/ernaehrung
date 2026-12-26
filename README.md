@@ -4,6 +4,8 @@ Lokales Ernährungs- und Beschwerdetagebuch. Du trägst Mahlzeiten, Beschwerden 
 
 Das Tagebuch liegt als JSON-Datei auf diesem Rechner, standardmäßig unter `data/tagebuch.json`. Git ignoriert den Ordner `data`. Im Repository liegt nur das Programm, keine Tagebuchdaten.
 
+Dazu gehört ein Essensplaner: wer wann in welcher Wohnung ist, was dort gekocht wird, wer was isst und was dafür eingekauft wird.
+
 Das Tagebuch ersetzt keine ärztliche Untersuchung. Die Auswertung zeigt Zusammenhänge, keine Ursachen.
 
 ## Installieren
@@ -34,9 +36,23 @@ npm install -g .
 
 Die Pipeline veröffentlicht das Container-Image. Sie legt kein GitHub-Release an.
 
+## Essensplaner
+
+Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, Wohnungen und Profile. Die Seiten:
+
+- **Wochenplan**: wer an welchem Tag in welcher Wohnung ist. Ein Klick auf einen Tag öffnet einen Dialog für die Anwesenheit. Ist sie gesetzt, führt „Tag öffnen“ dort zu den Mahlzeiten.
+- **Einkaufsliste**: was für die geplanten Mahlzeiten der Woche fehlt, und wer es kauft. Eine Mahlzeit zählt nur, wenn an dem Tag jemand in der Wohnung ist.
+- **Rezepte**: Rezepte anlegen, bewerten und in den Plan eintragen.
+- **Profile**: was eine Person nicht isst. Vier Startprofile sind angelegt.
+- **Wohnungen** und **Personen**.
+
+Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einrichtung die Personen aus OrgMe vor. Übernommen wird ein Name erst mit einem Klick. In OrgMe schlägt der Planer außerdem mit der dort eingestellten KI Rezepte für einen Tag vor und passt ein Rezept an die Profile an, jeweils auf Knopfdruck. Gesendet werden die Angaben der Profile und das Rezept, aber keine Namen von Personen. Ohne OrgMe fehlen nur diese beiden Knöpfe.
+
+Der Planer schreibt seine Dateien in den Ordner `planer` neben der Tagebuchdatei, also standardmäßig nach `data/planer/`. Ist eine dieser Dateien beschädigt, nennt die App die Datei und ändert sie nicht.
+
 ## HTTP-Client
 
-Ein anderes Programm auf diesem Rechner spricht das Tagebuch über `GET` und `PUT /api/tagebuch` an. Der Vertrag steht in `shared/openapi.json`. Der Build schreibt die TypeScript-Typen nach `shared/types.ts`. Server und Client prüfen jede Anfrage und jede Antwort dagegen.
+Ein anderes Programm auf diesem Rechner spricht das Tagebuch über `GET` und `PUT /api/tagebuch` an, den Essensplaner über die Routen unter `/api/planer/`. Das Client-Paket kennt nur das Tagebuch. Der Vertrag steht in `shared/openapi.json`. Der Build schreibt die TypeScript-Typen nach `shared/types.ts`. Server und Client prüfen jede Anfrage und jede Antwort dagegen.
 
 Das Paket heißt `@rbe/ernaehrung-client`. Der Workflow `.github/workflows/publish-client.yml` packt es, legt ein GitHub-Release an und veröffentlicht es bei GitHub Packages. Auslöser sind ein manueller Lauf und Tags `client-v*`. Dieser Workflow ist nicht die App-Pipeline.
 
@@ -100,7 +116,7 @@ make ci
 
 `make ci` führt lokal `setup`, `build`, `test`, `docs` und `report` aus und veröffentlicht nichts. Die Abhängigkeiten stehen unter Pipeline. `make docs` schreibt HTML nach `build/docs`.
 
-`make demo-data` schreibt ein erfundenes Tagebuch und eine CSV-Datei für den Import nach `build/demo`, zum Testen ohne eigene Daten. `make demo-data` von `rbe/finanzdesk` ruft das Target für die Testdaten von OrgMe auf.
+`make demo-data` schreibt ein erfundenes Tagebuch, einen erfundenen Essensplan und eine CSV-Datei für den Import nach `build/demo`, zum Testen ohne eigene Daten. `make demo-data` von `rbe/finanzdesk` ruft das Target für die Testdaten von OrgMe auf.
 
 ## Pipeline
 

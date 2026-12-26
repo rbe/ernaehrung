@@ -1,4 +1,6 @@
 import path from 'node:path'
+import { plannerFolder } from './planer/files.mjs'
+import { createPlanner } from './planer/planner-api.mjs'
 import { createStore } from './tagebuch-api.mjs'
 import { startServer } from './server.mjs'
 import {
@@ -27,6 +29,7 @@ Optionen:
   -h, --help  Diese Hilfe anzeigen
 
 Das Tagebuch bleibt in der gewählten Datei auf diesem Rechner.
+Der Essensplaner legt seine Dateien in den Ordner planer neben dieser Datei.
 HTTPS nutzt ein self-signed Zertifikat. Es wird angelegt, wenn Zertifikat und Schlüssel fehlen, und ersetzt, wenn es abläuft.
 
 Unter OrgMe:
@@ -35,6 +38,7 @@ Unter OrgMe:
     mit HTTPS auf 127.0.0.1:4174. Das Zertifikat ist tls/cert.pem, der
     Schlüssel tls/key.pem in diesem Ordner. Fehlen beide Dateien oder ist
     das Zertifikat abgelaufen, legt der Server ein neues self-signed Paar an.
+    Der Planer-Ordner ist dann planer in diesem Ordner.
     Die Variable gilt vor --host, --port, --file, PORT, ERNAEHRUNG_FILE und
     den TLS-Optionen.
   ORGME_TOKEN_FILE
@@ -117,13 +121,26 @@ export function applySubsystemFolder(options, env = process.env) {
   }
 }
 
-async function listen(options, store, readAsset, token) {
+// A planner that cannot write its profiles must not stop the diary.
+function seedPlanner(planner) {
+  try {
+    planner.seed()
+  } catch (error) {
+    console.error(
+      `Die Startprofile wurden nicht in den Planer-Ordner ${planner.dir} geschrieben (${error.code ?? error.name}). ` +
+        'Der Planer startet ohne sie.',
+    )
+  }
+}
+
+async function listen(options, store, planner, readAsset, token) {
   const tls = ensureServerCertificate({ certPath: options.cert, keyPath: options.key })
   if (tls.wrote) console.log(`Self-signed Zertifikat ${options.cert}`)
   return startServer({
     host: options.host,
     port: options.port,
     store,
+    planner,
     readAsset,
     cert: tls.cert,
     key: tls.key,
@@ -162,9 +179,11 @@ export async function runErnaehrung({ argv = process.argv.slice(2), env = proces
   }
 
   const store = createStore(options.file)
+  const planner = createPlanner(plannerFolder(options.file))
+  seedPlanner(planner)
   let server
   try {
-    server = await listen(options, store, readAsset, token)
+    server = await listen(options, store, planner, readAsset, token)
   } catch (error) {
     console.error(error.code === 'EADDRINUSE' ? `Port ${options.port} ist schon belegt` : error.message)
     process.exit(1)
@@ -172,6 +191,7 @@ export async function runErnaehrung({ argv = process.argv.slice(2), env = proces
 
   const address = server.address()
   console.log(`Tagebuch unter https://${options.host}:${address.port}`)
+  console.log(`Planer-Ordner ${planner.dir}`)
   const stop = () => process.exit(0)
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)

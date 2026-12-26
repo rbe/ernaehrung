@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applySubsystemFolder, parseErnaehrungArgs } from './cli.mjs'
+import { plannerFolder } from './planer/files.mjs'
 import { createStore } from './tagebuch-api.mjs'
 import { startServer } from './server.mjs'
 import { hasBearerToken, healthBody, loadToken, packageVersion } from './subsystem.mjs'
@@ -91,6 +92,13 @@ describe('diary as a subsystem of OrgMe', () => {
     })
   })
 
+  it('keeps the planner folder inside ORGME_SUBSYSTEM_DIR', () => {
+    // id: ADR-2026-12-25-qth
+    const env = { ORGME_SUBSYSTEM_DIR: dir }
+    const options = applySubsystemFolder(parseErnaehrungArgs([], env), env)
+    expect(plannerFolder(options.file)).toBe(path.join(dir, 'planer'))
+  })
+
   it('keeps the flags without ORGME_SUBSYSTEM_DIR', () => {
     const options = applySubsystemFolder(parseErnaehrungArgs(['--host', '0.0.0.0', '--port', '1234'], {}), {})
     expect(options).toMatchObject({ host: '0.0.0.0', port: 1234 })
@@ -153,6 +161,9 @@ describe('diary as a subsystem of OrgMe', () => {
       })
       expect(saved.status).toBe(200)
       expect(JSON.parse(readFileSync(path.join(folder, 'tagebuch.json'), 'utf8')).eintraege[0].essen).toBe('Reis')
+
+      // id: ADR-2026-12-25-qth
+      expect((await request(port, pair.cert, { pathname: '/api/planer/persons' })).status).toBe(401)
 
       const page = await request(port, pair.cert, { pathname: '/', headers: auth })
       expect(page.status).toBe(200)

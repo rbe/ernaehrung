@@ -2,7 +2,9 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { plannerFolder } from '../../server/planer/files.mjs'
+import { createPlanner } from '../../server/planer/planner-api.mjs'
 import { analyse, LABEL, normalizeDiary, OPTS, scores } from '../../src/model'
 import { fromCsv } from '../../src/transfer'
 import { writeDemoData } from './demo-data.mjs'
@@ -58,6 +60,38 @@ describe('the CSV file to import', () => {
     expect(diary.eintraege).toHaveLength(3)
     expect(skipped).toBe(1)
     expect(unknownLabels).toEqual(['Maniok'])
+  })
+})
+
+describe('the demo planner', () => {
+  // id: ADR-2026-12-25-qth
+  const ask = async (url) => {
+    const planner = createPlanner(plannerFolder(diaryFile()))
+    const res = { setHeader: () => {}, end: vi.fn() }
+    await planner.handle({ method: 'GET', url: `/api/planer/${url}`, headers: {} }, res)
+    expect(res.statusCode, url).toBe(200)
+    return JSON.parse(res.end.mock.calls[0][0])
+  }
+
+  it('has a week, a day, a shopping list, and recipes that the planner answers', async () => {
+    const week = await ask(`week?date=${TODAY}`)
+    expect(week.weekStart).toBe(TODAY)
+    expect(week.cells.length).toBeGreaterThan(7)
+    const day = await ask(`day?date=${TODAY}&flatId=demo-flat-home`)
+    // Mia is away on each fifth day, and today is one.
+    expect(day.presentPersonIds).toEqual(['demo-person-alex'])
+    expect(day.meals).toHaveLength(1)
+    expect((await ask(`shopping?date=${TODAY}`)).items.length).toBeGreaterThan(0)
+    expect((await ask('recipes')).map((recipe) => recipe.title)).toEqual(['Kartoffelsuppe', 'Linsensalat'])
+    expect((await ask('persons')).map((person) => person.name)).toEqual(['Alex', 'Mia'])
+    expect((await ask('onboarding')).status).toBe('completed')
+  })
+
+  it('splits presence and meal plans over the months', () => {
+    const names = fs.readdirSync(plannerFolder(diaryFile()))
+    for (const month of ['2026-02', '2026-03']) {
+      expect(names).toEqual(expect.arrayContaining([`presence_${month}.json`, `mealplan_${month}.json`]))
+    }
   })
 })
 

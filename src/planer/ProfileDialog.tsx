@@ -1,0 +1,113 @@
+import { useState } from 'react'
+import type { FoodProfile, Person } from '../../shared/types'
+import { wholeNumber } from './numbers'
+import { usePlanner } from './page'
+import { Field, FormDialog } from './parts'
+import { useSave } from './useSave'
+
+/** 'Rotes Fleisch, Lachs,' as ['Rotes Fleisch', 'Lachs']. */
+function splitList(text: string): string[] {
+  return text
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+type Props = {
+  /** null creates a profile. */
+  profile: FoodProfile | null
+  persons: Person[]
+  onClose: () => void
+  onSaved: () => Promise<void>
+}
+
+export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
+  const api = usePlanner()
+  const save = useSave()
+  const [name, setName] = useState(profile?.name ?? '')
+  const [description, setDescription] = useState(profile?.description ?? '')
+  // The list fields keep what the person typed and are split only on blur and on save. Splitting on each
+  // key and showing the joined result dropped every comma and space the moment it was typed.
+  const [excluded, setExcluded] = useState((profile?.excludedIngredients ?? []).join(', '))
+  const [cuisines, setCuisines] = useState((profile?.cuisinePreferences ?? []).join(', '))
+  const [complexity, setComplexity] = useState(profile?.complexityRange ?? 2)
+  const [maxPrep, setMaxPrep] = useState(String(profile?.maxPrepTimeMins ?? ''))
+  const [assignedTo, setAssignedTo] = useState(profile?.assignedTo ?? [])
+  const maxPrepTimeMins = maxPrep.trim() === '' ? null : wholeNumber(maxPrep, 1440)
+  const maxPrepInvalid = maxPrepTimeMins === undefined
+
+  function toggle(personId: string) {
+    setAssignedTo((ids) => (ids.includes(personId) ? ids.filter((id) => id !== personId) : [...ids, personId]))
+  }
+
+  async function submit() {
+    // From the raw text: Enter submits without a blur.
+    const fields = {
+      name: name.trim(),
+      description,
+      excludedIngredients: splitList(excluded),
+      cuisinePreferences: splitList(cuisines),
+      complexityRange: complexity,
+      maxPrepTimeMins,
+      assignedTo,
+    }
+    const saved = await save.run(async () => {
+      await (profile ? api.updateProfile(profile.id, fields) : api.createProfile(fields))
+      await onSaved()
+    })
+    if (saved) onClose()
+  }
+
+  return (
+    <FormDialog
+      title={profile ? 'Profil bearbeiten' : 'Neues Profil'}
+      save={save}
+      submitDisabled={!name.trim() || maxPrepInvalid}
+      onClose={onClose}
+      onSubmit={() => void submit()}
+    >
+      <Field label="Name">
+        <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required />
+      </Field>
+      <Field label="Beschreibung">
+        <textarea rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />
+      </Field>
+      <Field label="Ausgeschlossene Zutaten (kommagetrennt)">
+        <input
+          value={excluded}
+          onChange={(event) => setExcluded(event.target.value)}
+          onBlur={() => setExcluded(splitList(excluded).join(', '))}
+        />
+      </Field>
+      <Field label="Küchen (kommagetrennt)">
+        <input
+          value={cuisines}
+          onChange={(event) => setCuisines(event.target.value)}
+          onBlur={() => setCuisines(splitList(cuisines).join(', '))}
+        />
+      </Field>
+      <Field label="Komplexität (1–3)">
+        <select value={complexity} onChange={(event) => setComplexity(Number(event.target.value) as 1 | 2 | 3)}>
+          <option value={1}>1</option>
+          <option value={2}>2</option>
+          <option value={3}>3</option>
+        </select>
+      </Field>
+      <Field label="Max. Zubereitungszeit (Min.)">
+        <input inputMode="numeric" value={maxPrep} onChange={(event) => setMaxPrep(event.target.value)} />
+      </Field>
+      {maxPrepInvalid && <p className="ernaehrung-planer-problem">Bitte eine ganze Zahl von 0 bis 1440 eingeben.</p>}
+      {persons.length > 0 && (
+        <fieldset className="ernaehrung-planer-choices">
+          <legend>Zugewiesen an</legend>
+          {persons.map((person) => (
+            <label key={person.id}>
+              <input type="checkbox" checked={assignedTo.includes(person.id)} onChange={() => toggle(person.id)} />
+              {person.name}
+            </label>
+          ))}
+        </fieldset>
+      )}
+    </FormDialog>
+  )
+}

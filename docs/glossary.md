@@ -9,11 +9,13 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | board | The files that record open work and rules: the roadmap, the ADRs, the history files, and the glossary. | `docs/` |
 | CI | Continuous integration: the GitHub Actions workflow that calls the Make targets. | `.github/workflows/ci.yml` |
 | client | The TypeScript package `@rbe/ernaehrung-client`, which `publish-client.yml` publishes on a tag `client-v*`. | `client/bundle.mjs` |
-| contract | The file `shared/openapi.json`, which describes `GET` and `PUT /api/tagebuch`. | `shared/openapi.json` |
+| contract | The file `shared/openapi.json`, which describes `/api/tagebuch` and the routes under `/api/planer/`. | `shared/openapi.json` |
 | day review | The once-a-day entry (German `Tag`) for stool, sleep, stress, exercise, and medication. | `src/DayForm.tsx` |
 | diary | The whole record of meal entries and day reviews, which the program stores in one JSON file (German `Tagebuch`). | `src/model.ts` |
 | diary file | The file `data/tagebuch.json` that holds the diary; `--file` or `ERNAEHRUNG_FILE` changes the path. | `server/tagebuch-api.mjs` |
 | feature | A property of a meal, such as onion, rye bread, or eating fast, which the analysis compares (German `Merkmal`). | `src/model.ts` |
+| flat | A place where persons eat, at home or on a trip (German `Wohnung`). | `server/planer/records.mjs` |
+| food profile | What a person does not eat and prefers (German `Ernährungsprofil`). | `server/planer/starter-profiles.mjs` |
 | gate | One of the six checks `make editorconfig`, `make format`, `make lint`, `make test`, `make integration`, and `make coverage`. | `Makefile` |
 | history file | The record of one closed task: what each stage did and what each gate returned. | `docs/history/` |
 | image | The container image `ghcr.io/rbe/ernaehrung`, which is the delivery of this project. | `Containerfile` |
@@ -24,7 +26,10 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | MIN_N | The smallest number of rated meals with a feature, 3, at which the analysis marks the feature. | `src/model.ts` |
 | OrgMe | The organizer application that mounts the diary as a subsystem under the common contract of rbe/orgme-contract. | `docs/adr/ADR-0010.md` |
 | pipeline rules | The document that lists where the pipeline of this repository differs from the pipeline contract. | `docs/pipeline-rules.md` |
+| planner | The food planner: persons, flats, presence, food profiles, recipes, meal plans, and the shopping list (German `Essensplaner`). | `server/planer/planner-api.mjs` |
+| planner folder | The folder `planer/` beside the diary file, which holds the files of the planner. | `server/planer/files.mjs` |
 | Podman | The only container engine of this project; every Make target runs its tools in a Podman container. | `Containerfile` |
+| presence | The record that a person is at a flat on a day (German `Anwesenheit`). | `server/planer/months.mjs` |
 | roadmap row | One file of `docs/roadmap/`: a feature, a defect, or a question that is not done. | `docs/roadmap/` |
 | score | The strongest symptom rating of a meal, one for the stomach (fullness, heartburn) and one for the bowel (bloating, wind, pain). | `src/model.ts` |
 | self-signed certificate | The TLS pair `data/tls/cert.pem` and `data/tls/key.pem`, which the server creates on first use and replaces when expired. | `server/tls-cert.mjs` |
