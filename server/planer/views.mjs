@@ -88,17 +88,17 @@ function buyer(presence, flatId, date) {
   return at(addDays(date, -1)) ?? at(date)
 }
 
-// Who last travels from the source flat on or before the day carries.
-function carrier(presence, sourceFlatId, date) {
+// Who last travels from the source flat to the flat on or before the day carries.
+function carrier(presence, sourceFlatId, flatId, date) {
   return presence
-    .filter((row) => row.travelOriginFlatId === sourceFlatId && row.date <= date)
+    .filter((row) => row.travelOriginFlatId === sourceFlatId && row.flatId === flatId && row.date <= date)
     .sort((a, b) => a.date.localeCompare(b.date))
     .at(-1)?.personId
 }
 
 function shoppingItem(ingredient, flat, date, flats, presence) {
   const source = flats.find((other) => other.id !== flat.id && fridgeHas(other, ingredient.name))
-  const assignedTo = source ? carrier(presence, source.id, date) : buyer(presence, flat.id, date)
+  const assignedTo = source ? carrier(presence, source.id, flat.id, date) : buyer(presence, flat.id, date)
   return {
     ingredient: ingredient.name,
     quantity: ingredient.quantity,

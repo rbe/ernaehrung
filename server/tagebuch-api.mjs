@@ -11,6 +11,9 @@ export function emptyDiary() {
   return { hinweis: HINWEIS, version: 1, eintraege: [], tage: {} }
 }
 
+// An input that the store refuses. Its message is the error code of the answer.
+export class DiaryInputError extends Error {}
+
 function isPlainObject(value) {
   return value != null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -19,18 +22,18 @@ function isPlainObject(value) {
 // but ids, dates and the top-level layout must hold so a bad request cannot
 // replace the diary with something the UI cannot read back.
 export function validateDiary(data) {
-  if (!isPlainObject(data)) throw new Error('invalid-data')
-  if (!Array.isArray(data.eintraege) || !isPlainObject(data.tage)) throw new Error('invalid-data')
+  if (!isPlainObject(data)) throw new DiaryInputError('invalid-data')
+  if (!Array.isArray(data.eintraege) || !isPlainObject(data.tage)) throw new DiaryInputError('invalid-data')
   const ids = new Set()
   for (const entry of data.eintraege) {
-    if (!isPlainObject(entry)) throw new Error('invalid-entry')
-    if (typeof entry.id !== 'string' || !entry.id || entry.id.length > 200) throw new Error('invalid-entry')
-    if (ids.has(entry.id)) throw new Error('duplicate-id')
+    if (!isPlainObject(entry)) throw new DiaryInputError('invalid-entry')
+    if (typeof entry.id !== 'string' || !entry.id || entry.id.length > 200) throw new DiaryInputError('invalid-entry')
+    if (ids.has(entry.id)) throw new DiaryInputError('duplicate-id')
     ids.add(entry.id)
-    if (typeof entry.datum !== 'string' || !DATE.test(entry.datum)) throw new Error('invalid-entry')
+    if (typeof entry.datum !== 'string' || !DATE.test(entry.datum)) throw new DiaryInputError('invalid-entry')
   }
   for (const [day, value] of Object.entries(data.tage)) {
-    if (!DATE.test(day) || !isPlainObject(value)) throw new Error('invalid-day')
+    if (!DATE.test(day) || !isPlainObject(value)) throw new DiaryInputError('invalid-day')
   }
   return { ...data, hinweis: HINWEIS, version: 1 }
 }
@@ -56,7 +59,7 @@ export function createStore(file) {
     write(data, revision) {
       const valid = validateDiary(data)
       const text = `${JSON.stringify(valid, null, 2)}\n`
-      if (Buffer.byteLength(text) > MAX_BYTES) throw new Error('too-large')
+      if (Buffer.byteLength(text) > MAX_BYTES) throw new DiaryInputError('too-large')
       ensure()
       if (revision != null && revision !== revisionOf(fs.readFileSync(file, 'utf8'))) throw new Error('conflict')
       const tmp = `${file}.tmp`
@@ -141,7 +144,12 @@ export function handleTagebuchApi(req, res, activeStore = store) {
           send(res, method, 200, { ok: true, revision })
         } catch (error) {
           if (error.message === 'conflict') send(res, method, 409, { error: 'conflict' })
-          else send(res, method, 400, { error: error.message || 'invalid-data' })
+          else if (error instanceof DiaryInputError) send(res, method, 400, { error: error.message })
+          else {
+            // The text of an fs error holds an absolute path, so only its code is logged.
+            console.error(`Tagebuch: write failed (${error.code ?? error.name})`)
+            send(res, method, 500, { error: 'write-failed' })
+          }
         }
       })
       .catch(() => {

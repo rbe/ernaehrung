@@ -20,10 +20,20 @@ export function monthChanges(files, kind, revise) {
   })
 }
 
+// Rule 12: a write that names an unknown record is an error. Reads the list only when the body names an id.
+function assertKnown(files, list, ids) {
+  const named = ids.filter((id) => id !== undefined)
+  if (named.length === 0) return
+  const records = files.readList(list)
+  for (const id of named) findRecord(records, list, id, 400)
+}
+
 /** Puts a person at a flat on a day. It replaces the flat of that person on that day. */
 export function setPresence(files, date, personId, input) {
   findRecord(files.readList('persons'), 'persons', personId)
   findRecord(files.readList('flats'), 'flats', input.flatId, 400)
+  assertKnown(files, 'flats', [input.travelOriginFlatId])
+  assertKnown(files, 'trips', [input.tripId])
   const rows = files.readMonth('presence', monthOf(date))
   const row = { personId, date, ...input }
   const same = isOf(date, 'personId', personId)
@@ -49,9 +59,27 @@ function storePlan(files, plans, plan) {
   return plan
 }
 
+// The usage history of a deleted recipe stays (rule 12), and so does a meal that already names it:
+// the day can be saved again. A recipe id that the stored day does not hold must be known.
+function assertKnownInMeals(files, meals, stored) {
+  const kept = new Set(stored.map((meal) => meal.recipeId))
+  assertKnown(
+    files,
+    'recipes',
+    meals.map((meal) => meal.recipeId).filter((id) => !kept.has(id)),
+  )
+  assertKnown(
+    files,
+    'persons',
+    meals.map((meal) => meal.plannedBy),
+  )
+}
+
 export function setMealPlan(files, date, flatId, { meals }) {
   findRecord(files.readList('flats'), 'flats', flatId)
-  return storePlan(files, files.readMonth('mealplan', monthOf(date)), { date, flatId, meals })
+  const plans = files.readMonth('mealplan', monthOf(date))
+  assertKnownInMeals(files, meals, plans.find(isOf(date, 'flatId', flatId))?.meals ?? [])
+  return storePlan(files, plans, { date, flatId, meals })
 }
 
 function mealFromRecipe(recipe, type, plannedBy) {

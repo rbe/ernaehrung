@@ -115,6 +115,26 @@ describe('rule 6: computed, not stored', () => {
     ])
   })
 
+  // id: ADR-2026-12-25-qth
+  it('names no carrier who travels from the source flat to another flat', () => {
+    const flat = (id, fridgeContents = []) => ({ id, type: 'home', isPrimary: id === 's', fridgeContents })
+    const row = (personId, date, flatId, travelOriginFlatId) => ({ personId, date, flatId, travelOriginFlatId })
+    const list = shoppingList({
+      week: isoWeekOf('2026-12-25'),
+      flats: [flat('s', [{ ingredient: 'Reis' }]), flat('t'), flat('other')],
+      presence: [row('here', '2026-12-22', 't', 's'), row('elsewhere', '2026-12-24', 'other', 's')],
+      plans: [{ date: '2026-12-22', flatId: 't', meals: [meal('Reis')] }],
+    })
+    expect(list.items[0].assignedTo).toBe('here')
+    const later = shoppingList({
+      week: isoWeekOf('2026-12-25'),
+      flats: [flat('s', [{ ingredient: 'Reis' }]), flat('t'), flat('other')],
+      presence: [row('elsewhere', '2026-12-24', 'other', 's'), row('stays', '2026-12-25', 't')],
+      plans: [{ date: '2026-12-25', flatId: 't', meals: [meal('Reis')] }],
+    })
+    expect(later.items[0]).not.toHaveProperty('assignedTo')
+  })
+
   it('finds the buyer on the Sunday of the month before', async () => {
     await at('2027-02-28', alex, home.id)
     await at('2027-03-01', kim, home.id)
