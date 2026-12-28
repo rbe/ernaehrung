@@ -42,8 +42,8 @@ export default defineConfig({
       'shared/**/*.test.mjs',
       'client/**/*.test.mjs',
     ],
-    // The design package ships TypeScript sources, which Node cannot load by itself.
-    server: { deps: { inline: ['@rbe/orgme-ui'] } },
+    // The two packages ship TypeScript sources, which Node cannot load by itself.
+    server: { deps: { inline: ['@rbe/orgme-contract', '@rbe/orgme-ui'] } },
     reporters: ['default', 'json'],
     outputFile: {
       json: 'build/test-results.json',

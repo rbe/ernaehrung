@@ -143,21 +143,15 @@ describe('a day without a kitchen', () => {
 })
 
 describe('links of a day', () => {
-  it('passes the day to the recipes, and offers the AI search only with an AI', async () => {
+  it('passes the day to the recipes and to the AI search', async () => {
     fakeServer({ 'GET /api/planer/day': DAY })
-    const alone = render(<DayPage apiBase="" />)
+    render(<DayPage apiBase="" />)
 
     const own = await screen.findByRole('link', { name: 'Rezept eintragen' })
     expect(own.getAttribute('href')).toBe('rezepte?date=2026-12-25&flatId=f1')
-    expect(screen.queryByRole('link', { name: 'Rezept finden' })).toBeNull()
+    const find = screen.getByRole('link', { name: 'Rezept finden' })
+    expect(find.getAttribute('href')).toBe('vorschlaege?date=2026-12-25&flatId=f1')
     // The arrow is not part of the name of the link.
     expect(screen.getByRole('link', { name: 'Woche' }).getAttribute('href')).toBe('woche')
-    alone.unmount()
-
-    const askAi = vi.fn(async () => '')
-    render(<DayPage apiBase="" askAi={askAi} />)
-    const find = await screen.findByRole('link', { name: 'Rezept finden' })
-    expect(find.getAttribute('href')).toBe('vorschlaege?date=2026-12-25&flatId=f1')
-    expect(askAi).not.toHaveBeenCalled()
   })
 })

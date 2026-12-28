@@ -1,4 +1,6 @@
 import type {
+  AdaptedIngredients,
+  AiState,
   DayDetail,
   Flat,
   FlatInput,
@@ -19,56 +21,19 @@ import type {
   Recipe,
   RecipeInput,
   RecipePatch,
+  RecipeSuggestions,
+  RecipeSuggestionsRequest,
   ShoppingList,
   Vote,
   WeekOverview,
 } from '../../shared/types'
-
-/** A failed call. The message is German and can be shown as it is. */
-export class ApiProblem extends Error {
-  readonly status: number
-
-  constructor(message: string, status: number) {
-    super(message)
-    this.name = 'ApiProblem'
-    this.status = status
-  }
-}
-
-const NO_ANSWER = 'Der Server antwortet nicht.'
-
-async function problemOf(response: Response): Promise<ApiProblem> {
-  const body: unknown = await response.json().catch(() => null)
-  const text = (body as { error?: unknown } | null)?.error
-  const message = typeof text === 'string' && text ? text : `Der Server meldet den Fehler ${response.status}.`
-  return new ApiProblem(message, response.status)
-}
-
-async function send(url: string, init: RequestInit): Promise<Response> {
-  try {
-    return await fetch(url, init)
-  } catch {
-    throw new ApiProblem(NO_ANSWER, 0)
-  }
-}
-
-async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
-  const init: RequestInit = { method, cache: 'no-store' }
-  if (body !== undefined) {
-    init.headers = { 'content-type': 'application/json' }
-    init.body = JSON.stringify(body)
-  }
-  const response = await send(url, init)
-  if (!response.ok) throw await problemOf(response)
-  if (response.status === 204) return undefined as T
-  return (await response.json()) as T
-}
-
-const part = encodeURIComponent
+import { askAi } from './aiJob'
+import { call, part } from './request'
 
 /** One typed function for each operation below /api/planer/ that a page uses. */
 export function createPlannerApi(apiBase: string) {
-  const root = `${apiBase.replace(/\/+$/, '')}/api/planer`
+  const base = apiBase.replace(/\/+$/, '')
+  const root = `${base}/api/planer`
   return {
     listPersons: () => call<Person[]>('GET', `${root}/persons`),
     createPerson: (input: PersonInput) => call<Person>('POST', `${root}/persons`, input),
@@ -92,6 +57,16 @@ export function createPlannerApi(apiBase: string) {
     deleteRecipe: (id: string) => call<void>('DELETE', `${root}/recipes/${part(id)}`),
     voteRecipe: (id: string, personId: string, vote: Vote['vote']) =>
       call<Recipe>('PUT', `${root}/recipes/${part(id)}/votes/${part(personId)}`, { vote }),
+
+    getAiState: () => call<AiState>('GET', `${root}/ai`),
+    suggestRecipes: async (day: RecipeSuggestionsRequest, signal: AbortSignal) => {
+      const answer = await askAi(base, '/api/planer/recipe-suggestions', day, signal)
+      return (answer as RecipeSuggestions).recipes
+    },
+    adaptRecipe: async (recipeId: string, signal: AbortSignal) => {
+      const answer = await askAi(base, '/api/planer/recipe-adaptations', { recipeId }, signal)
+      return (answer as AdaptedIngredients).ingredients
+    },
 
     setPresence: (date: string, personId: string, input: PresenceInput) =>
       call<Presence>('PUT', `${root}/presence/${part(date)}/${part(personId)}`, input),

@@ -1,12 +1,21 @@
 import type { BtnVariant } from '@rbe/orgme-ui'
 import { useRef } from 'react'
+import type { AiState } from '../../shared/types'
+import { aiReceiver } from './aiReceiver'
 import { ActionBtn } from './parts'
 import type { AiAsk } from './useAiQuestion'
 
-type Props = { label: string; runningLabel: string; question: AiAsk; variant?: BtnVariant; onAsk: () => void }
+type Props = {
+  ai: AiState
+  label: string
+  runningLabel: string
+  question: AiAsk
+  variant?: BtnVariant
+  onAsk: () => void
+}
 
-/** The button that asks the AI, „Abbrechen" while it runs, and the failure beside them. */
-export function AiButton({ label, runningLabel, question, variant, onAsk }: Props) {
+/** The button that asks the AI, „Abbrechen" while it runs, who receives the question, and the failure. */
+export function AiButton({ ai, label, runningLabel, question, variant, onAsk }: Props) {
   const start = useRef<HTMLButtonElement>(null)
 
   function cancel() {
@@ -25,6 +34,7 @@ export function AiButton({ label, runningLabel, question, variant, onAsk }: Prop
           Abbrechen
         </ActionBtn>
       )}
+      <span className="ui-sub">Die Anfrage geht an {aiReceiver(ai)}.</span>
       {question.error && (
         <span className="ernaehrung-planer-problem" role="alert">
           {question.error}

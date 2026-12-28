@@ -1,7 +1,9 @@
 import { requestSchemaName, responseErrors, schemaErrors } from '../../shared/validate.mjs'
+import { AiServiceError, AI_FAILURE_TEXT, createAiService } from './ai-service.mjs'
 import { addDays, isCalendarDay, isoWeekOf, monthOf } from './dates.mjs'
 import { PlannerError } from './errors.mjs'
 import { createPlannerFiles, MisfitError } from './files.mjs'
+import { createJobs } from './jobs.mjs'
 import { deletePresence, planRecipe, setMealPlan, setPresence } from './months.mjs'
 import { deletePerson } from './person-removal.mjs'
 import { deleteFlat, deleteTrip } from './place-removal.mjs'
@@ -15,6 +17,13 @@ import {
   updateRecord,
   voteRecipe,
 } from './records.mjs'
+import {
+  adaptPrompt,
+  parseAdaptedIngredients,
+  parseSuggestedRecipes,
+  RecipeReplyError,
+  suggestPrompt,
+} from './recipe-ai.mjs'
 import { seedStarterProfiles } from './starter-profiles.mjs'
 import { dayDetail, shoppingList, weekOverview } from './views.mjs'
 
@@ -26,6 +35,7 @@ const FAILED = 'Der Planer konnte die Anfrage nicht ausführen.'
 
 const ok = (body) => ({ status: 200, body })
 const created = (body) => ({ status: 201, body })
+const accepted = (id) => ({ status: 202, body: { id } })
 const done = () => ({ status: 204 })
 
 function requiredDay(value, field) {
@@ -46,20 +56,51 @@ function getWeek(files, { query }) {
   return ok(weekOverview(week, monthsOfWeek(files, 'presence', week), files.readList('trips')))
 }
 
+function readDay(files, date, flatId) {
+  const flat = findRecord(files.readList('flats'), 'flats', flatId)
+  return dayDetail({
+    date,
+    flat,
+    presence: files.readMonth('presence', monthOf(date)),
+    profiles: files.readList('profiles'),
+    trips: files.readList('trips'),
+    plans: files.readMonth('mealplan', monthOf(date)),
+  })
+}
+
 function getDay(files, { query }) {
   const date = requiredDay(query.get('date'), 'date')
   const flatId = query.get('flatId')
   if (!flatId) throw new PlannerError(400, 'flatId fehlt')
-  const flat = findRecord(files.readList('flats'), 'flats', flatId)
-  return ok(
-    dayDetail({
-      date,
-      flat,
-      presence: files.readMonth('presence', monthOf(date)),
-      profiles: files.readList('profiles'),
-      trips: files.readList('trips'),
-      plans: files.readMonth('mealplan', monthOf(date)),
-    }),
+  return ok(readDay(files, date, flatId))
+}
+
+/** Asks for recipes that fit the profiles of a day. */
+function suggestRecipes(files, { body, ai, jobs }) {
+  const { mealType, count } = body
+  const { presentPersonIds, mergedProfile } = readDay(files, requiredDay(body.date, 'date'), body.flatId)
+  if (presentPersonIds.length === 0) throw new PlannerError(400, 'An diesem Tag ist niemand in dieser Wohnung.')
+  const prompt = suggestPrompt({ mealType, count, mergedProfile })
+  return accepted(
+    jobs.start(async (signal) => ({
+      recipes: parseSuggestedRecipes(await ai.ask(prompt, signal)).slice(0, count),
+    })),
+  )
+}
+
+/** Asks for ingredients without what the profiles that do not fit the recipe exclude. */
+function adaptRecipe(files, { body, ai, jobs }) {
+  const { title, ingredients, incompatibleProfileIds } = findRecord(
+    listRecords(files, 'recipes'),
+    'recipes',
+    body.recipeId,
+  )
+  const profiles = files.readList('profiles').filter((profile) => incompatibleProfileIds.includes(profile.id))
+  if (profiles.length === 0) throw new PlannerError(400, 'Das Rezept passt schon zu jedem Profil.')
+  const excluded = [...new Set(profiles.flatMap((profile) => profile.excludedIngredients))]
+  const prompt = adaptPrompt({ title, ingredients, excluded })
+  return accepted(
+    jobs.start(async (signal) => ({ ingredients: parseAdaptedIngredients(await ai.ask(prompt, signal)) })),
   )
 }
 
@@ -127,6 +168,17 @@ const ROUTES = {
   [`${BASE}/week`]: { get: getWeek },
   [`${BASE}/day`]: { get: getDay },
   [`${BASE}/shopping`]: { get: getShopping },
+  [`${BASE}/ai`]: { get: async (_files, { ai }) => ok(await ai.state()) },
+  [`${BASE}/recipe-suggestions`]: { post: suggestRecipes },
+  [`${BASE}/recipe-adaptations`]: { post: adaptRecipe },
+  // The common contract fixes this path for every subsystem (rule 4 of ADR-0001 of rbe/orgme-contract).
+  '/jobs/{id}': {
+    get: (_files, { params, jobs }) => ok(jobs.state(params.id)),
+    delete: (_files, { params, jobs }) => {
+      jobs.stop(params.id)
+      return done()
+    },
+  },
   [`${BASE}/onboarding`]: {
     get: (files) => ok(files.readOnboarding()),
     put: (files, { body }) => ok(changeOnboarding(files, body)),
@@ -141,7 +193,7 @@ export function plannerOperations() {
 }
 
 export function isPlannerPath(pathname) {
-  return pathname.startsWith(`${BASE}/`)
+  return pathname.startsWith(`${BASE}/`) || pathname.startsWith('/jobs/')
 }
 
 function matchTemplate(template, segments) {
@@ -260,15 +312,26 @@ function errorAnswer(error) {
   return { status, body: { error: known ? error.message : FAILED } }
 }
 
-async function answer(files, req, route, method) {
+/** The text that a person reads for a question that failed. The cause goes to the log. */
+function questionFailure(error) {
+  if (error instanceof RecipeReplyError) return error.message
+  if (error instanceof AiServiceError) {
+    console.error(`Planer: ${error.message}`)
+    return AI_FAILURE_TEXT[error.failure]
+  }
+  logFailure(error)
+  return FAILED
+}
+
+async function answer({ files, ai, jobs }, req, route, method) {
   const params = decodeParams(route.params)
   const query = new URLSearchParams(req.url.split('#')[0].split('?').slice(1).join('?'))
   const schema = requestSchemaName(method, route.template)
   const body = schema ? await checkedBody(req, schema) : undefined
-  return route.methods[method](files, { params, query, body })
+  return route.methods[method](files, { params, query, body, ai, jobs })
 }
 
-async function handle(files, req, res) {
+async function handle(services, req, res) {
   const route = findRoute(req.url.split(/[?#]/)[0])
   if (!route) {
     emit(res, 404, { error: 'not-found' })
@@ -281,7 +344,7 @@ async function handle(files, req, res) {
   }
   let result
   try {
-    result = await answer(files, req, route, method)
+    result = await answer(services, req, route, method)
   } catch (error) {
     result = errorAnswer(error)
   }
@@ -289,11 +352,12 @@ async function handle(files, req, res) {
 }
 
 /** The planner of one folder: its request handler and its start work. */
-export function createPlanner(dir) {
+export function createPlanner(dir, ai = createAiService()) {
   const files = createPlannerFiles(dir)
+  const services = { files, ai, jobs: createJobs(questionFailure) }
   return {
     dir,
     seed: () => seedStarterProfiles(files),
-    handle: (req, res) => handle(files, req, res).catch(logFailure),
+    handle: (req, res) => handle(services, req, res).catch(logFailure),
   }
 }

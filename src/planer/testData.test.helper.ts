@@ -1,4 +1,4 @@
-import type { DayDetail, Flat, FoodProfile, Person, Recipe } from '../../shared/types'
+import type { AiState, DayDetail, Flat, FoodProfile, Person, Recipe } from '../../shared/types'
 
 export const ANNA: Person = { id: 'p1', name: 'Anna', color: '#4f46e5' }
 export const BEN: Person = { id: 'p2', name: 'Ben', color: '#0f766e' }
@@ -64,3 +64,29 @@ export const DAY: DayDetail = {
   meals: [],
   fridgeIngredients: ['butter'],
 }
+
+export const LOCAL_AI: AiState = {
+  state: 'ready',
+  provider: 'ollama',
+  model: 'llama3',
+  host: 'localhost:11434',
+  external: false,
+}
+
+export const noAi = (state: AiState['state']): AiState => ({
+  state,
+  provider: null,
+  model: null,
+  host: null,
+  external: false,
+})
+
+/** The answer of GET /jobs/j1 in one state. */
+export const job = (state: string, more: object = {}) => ({
+  id: 'j1',
+  state,
+  progress: null,
+  result: null,
+  error: null,
+  ...more,
+})

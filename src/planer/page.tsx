@@ -6,8 +6,8 @@ import './planer.css'
 
 const PlannerContext = createContext<PlannerApi>(createPlannerApi(''))
 
-/** What a shell such as OrgMe gives the pages. Both are undefined when this program runs on its own. */
-type ShellOffers = Pick<SubsystemPageProps, 'persons' | 'askAi'>
+/** What a shell such as OrgMe gives the pages. It is undefined when this program runs on its own. */
+type ShellOffers = Pick<SubsystemPageProps, 'persons'>
 
 const ShellContext = createContext<ShellOffers>({})
 
@@ -21,9 +21,9 @@ export function usePlanner(): PlannerApi {
 
 /** One page of the package: the API under apiBase and the element that scopes the styles. */
 export function plannerPage(Page: ComponentType): ComponentType<SubsystemPageProps> {
-  function PlannerPage({ apiBase, persons, askAi }: SubsystemPageProps) {
+  function PlannerPage({ apiBase, persons }: SubsystemPageProps) {
     const api = useMemo(() => createPlannerApi(apiBase), [apiBase])
-    const shell = useMemo(() => ({ persons, askAi }), [persons, askAi])
+    const shell = useMemo(() => ({ persons }), [persons])
     return (
       <PlannerContext.Provider value={api}>
         <ShellContext.Provider value={shell}>

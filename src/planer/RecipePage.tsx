@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import type { Recipe, RecipeIngredient } from '../../shared/types'
 import { AdaptRecipe } from './AdaptRecipe'
 import { dayParams, readDayQuery } from './dayQuery'
-import { plannerPage, usePlanner, useShell } from './page'
+import { plannerPage, usePlanner } from './page'
 import { ActionBtn, BackLink, LoadView, SaveProblem } from './parts'
 import { PlanRecipe } from './PlanRecipe'
 import { RecipeEditor } from './RecipeEditor'
@@ -14,7 +14,6 @@ import { useSave } from './useSave'
 
 function RecipeDetail() {
   const api = usePlanner()
-  const { askAi } = useShell()
   const [day] = useState(() => dayParams(readDayQuery()))
   const [id] = useState(() => new URLSearchParams(window.location.search).get('id') ?? '')
   const load = useLoad(
@@ -52,12 +51,12 @@ function RecipeDetail() {
                       Bearbeiten
                     </Btn>
                   )}
-                  {!editor && askAi && recipe.incompatibleProfileIds.length > 0 && (
-                    <AdaptRecipe recipe={recipe} askAi={askAi} onAdapted={(draft) => setEditor({ draft })} />
-                  )}
                   <ActionBtn variant="ghost" busy={remove.pending} onClick={() => void deleteRecipe(recipe)}>
                     Löschen
                   </ActionBtn>
+                  {!editor && recipe.incompatibleProfileIds.length > 0 && (
+                    <AdaptRecipe recipe={recipe} onAdapted={(draft) => setEditor({ draft })} />
+                  )}
                 </div>
                 <SaveProblem save={remove} />
               </PageHead>

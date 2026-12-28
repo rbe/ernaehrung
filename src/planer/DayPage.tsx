@@ -4,7 +4,7 @@ import type { DayDetail } from '../../shared/types'
 import { dayParams } from './dayQuery'
 import { KITCHEN_LABEL } from './labels'
 import { MealEditor } from './MealEditor'
-import { plannerPage, usePlanner, useShell } from './page'
+import { plannerPage, usePlanner } from './page'
 import { BackLink, LoadView, NoDay } from './parts'
 import { useLoad } from './useLoad'
 import { formatDate } from './weekDates'
@@ -26,7 +26,6 @@ function Day() {
 
 function ChosenDay({ date, flatId }: { date: string; flatId: string }) {
   const api = usePlanner()
-  const { askAi } = useShell()
   const load = useLoad(useCallback(() => api.getDay(date, flatId), [api, date, flatId]))
   const day = load.data
   const present = !!day && day.presentPersonIds.length > 0
@@ -47,7 +46,7 @@ function ChosenDay({ date, flatId }: { date: string; flatId: string }) {
               ) : (
                 <p className="ernaehrung-planer-row">
                   <a href={`rezepte?${dayParams({ date, flatId })}`}>Rezept eintragen</a>
-                  {askAi && <a href={`vorschlaege?${dayParams({ date, flatId })}`}>Rezept finden</a>}
+                  <a href={`vorschlaege?${dayParams({ date, flatId })}`}>Rezept finden</a>
                 </p>
               )}
               <MealEditor day={loaded} onSaved={load.reload} />

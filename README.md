@@ -46,13 +46,24 @@ Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, 
 - **Profile**: was eine Person nicht isst. Vier Startprofile sind angelegt.
 - **Wohnungen** und **Personen**.
 
-Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einrichtung die Personen aus OrgMe vor. Übernommen wird ein Name erst mit einem Klick. In OrgMe schlägt der Planer außerdem mit der dort eingestellten KI Rezepte für einen Tag vor und passt ein Rezept an die Profile an, jeweils auf Knopfdruck. Gesendet werden die Angaben der Profile und das Rezept, aber keine Namen von Personen. Ohne OrgMe fehlen nur diese beiden Knöpfe.
+Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einrichtung die Personen aus OrgMe vor. Übernommen wird ein Name erst mit einem Klick.
+
+### Rezeptvorschläge mit KI
+
+Der Planer schlägt Rezepte für einen Tag vor und passt ein Rezept an die Profile an, jeweils auf Knopfdruck. Das geht mit und ohne OrgMe. Gesendet werden die Angaben der Profile und das Rezept, aber keine Namen von Personen. Neben jedem Knopf steht, an wen die Anfrage geht.
+
+Die KI stellst du einmal im KI-Dienst `rbe/orgme-ai` ein, nicht hier. Er läuft neben diesem Programm:
+
+- **Mit OrgMe** startet OrgMe den KI-Dienst. Die Einstellungen stehen in OrgMe unter Einstellungen → KI-Einstellungen.
+- **Ohne OrgMe** startet `make run` ihn mit. Dafür muss sein Image einmal gebaut sein: in einem Checkout von `rbe/orgme-ai` mit `make setup` und `make build`. Die Einstellungen öffnet dort `make run` auf https://127.0.0.1:8451.
+
+Eine lokale KI wie Ollama reicht. Eine Cloud-KI antwortet nur, wenn dort der Schalter für ernaehrung an ist. Ohne KI fehlen nur die Vorschläge. Der Befehl `ernaehrung` aus `make install` und das Image allein starten keinen KI-Dienst.
 
 Der Planer schreibt seine Dateien in den Ordner `planer` neben der Tagebuchdatei, also standardmäßig nach `data/planer/`. Ist eine dieser Dateien beschädigt, nennt die App die Datei und ändert sie nicht.
 
 ## HTTP-Client
 
-Ein anderes Programm auf diesem Rechner spricht das Tagebuch über `GET` und `PUT /api/tagebuch` an, den Essensplaner über die Routen unter `/api/planer/`. Das Client-Paket kennt nur das Tagebuch. Der Vertrag steht in `shared/openapi.json`. Der Build schreibt die TypeScript-Typen nach `shared/types.ts`. Server und Client prüfen jede Anfrage und jede Antwort dagegen.
+Ein anderes Programm auf diesem Rechner spricht das Tagebuch über `GET` und `PUT /api/tagebuch` an, den Essensplaner über die Routen unter `/api/planer/`. Eine Anfrage an die KI ist ein Job: Die Route antwortet mit einer `id`, und `GET /jobs/{id}` liefert den Stand. Das Client-Paket kennt nur das Tagebuch. Der Vertrag steht in `shared/openapi.json`. Der Build schreibt die TypeScript-Typen nach `shared/types.ts`. Server und Client prüfen jede Anfrage und jede Antwort dagegen.
 
 Das Paket heißt `@rbe/ernaehrung-client`. Der Workflow `.github/workflows/publish-client.yml` packt es, legt ein GitHub-Release an und veröffentlicht es bei GitHub Packages. Auslöser sind ein manueller Lauf und Tags `client-v*`. Dieser Workflow ist nicht die App-Pipeline.
 
@@ -106,7 +117,7 @@ make build
 make run
 ```
 
-Danach https://127.0.0.1:8446 öffnen. `make run` baut das Image aus `build/dist` und startet den Container im Hintergrund, `make stop` stoppt und entfernt ihn. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run HOST_PORT=9000` nutzt einen anderen Port.
+Danach https://127.0.0.1:8446 öffnen. `make run` baut das Image aus `build/dist` und startet es im Hintergrund in einem Pod, zusammen mit dem KI-Dienst, wenn dessen Image da ist. `make stop` stoppt und entfernt den Pod. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run HOST_PORT=9000` nutzt einen anderen Port.
 
 `make help` listet die Targets. Eine Beschreibung, die mit "Match CI" beginnt, ist ein Schritt des GitHub-Workflows. Laptop und CI teilen sich denselben Befehl. Podman ist die einzige Container-Engine.
 

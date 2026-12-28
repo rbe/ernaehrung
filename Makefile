@@ -45,7 +45,7 @@ BUILD_CMD = set -eu; \
 	cp -R dist build/dist/dist; \
 	cp bin/ernaehrung.mjs build/dist/bin/; \
 	cp server/cli.mjs server/server.mjs server/subsystem.mjs server/tagebuch-api.mjs server/tls-cert.mjs build/dist/server/; \
-	cp server/planer/dates.mjs server/planer/errors.mjs server/planer/files.mjs server/planer/months.mjs server/planer/person-removal.mjs server/planer/place-removal.mjs server/planer/planner-api.mjs server/planer/problems.mjs server/planer/records.mjs server/planer/starter-profiles.mjs server/planer/views.mjs build/dist/server/planer/; \
+	cp server/planer/ai-service.mjs server/planer/dates.mjs server/planer/errors.mjs server/planer/files.mjs server/planer/jobs.mjs server/planer/months.mjs server/planer/person-removal.mjs server/planer/place-removal.mjs server/planer/planner-api.mjs server/planer/problems.mjs server/planer/recipe-ai.mjs server/planer/records.mjs server/planer/starter-profiles.mjs server/planer/views.mjs build/dist/server/planer/; \
 	cp shared/validate.mjs shared/openapi.json build/dist/shared/; \
 	cp package.json package-lock.json build/dist/; \
 	$(NODE) sh -c 'cd build/dist && npm ci --omit=dev --ignore-scripts --no-audit --no-fund'; \
@@ -82,11 +82,28 @@ PUBLISH_IMAGE = 1
 IMAGE_FROM_DIST = 1
 IMAGE_BUILD_ARGS = --build-arg NODE_VERSION=$(NODE_VERSION)
 # run and stop come from container.mk. The diary file stays on the host.
+# run starts the pod $(POD) with two containers: this image and the AI service of
+# rbe/orgme-ai, which gives the planner its AI (docs/adr/ADR-2026-12-28-qgc.md).
+# make build in the checkout of rbe/orgme-ai builds AI_IMAGE. Without that image the
+# program starts and has no AI. The service writes its TLS key and one client folder for
+# each app to AI_DATA_DIR. This image mounts only its own client folder, read only, so it
+# sees neither the key nor the token of another app. The AI settings are in
+# AI_SETTINGS_DIR, which every copy of the service on this machine mounts. Two containers
+# mount each of these folders, so their label z is shared. On a Mac the service needs
+# ORGME_PODMAN_MACHINE=1 to find a model server of the Mac.
 RUN_IMAGE = 1
-RUN_PREPARE = mkdir -p data
-RUN_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$(CURDIR)/data:/app/data:Z"
+AI_IMAGE ?= localhost/orgme-ai:local
+AI_SETTINGS_DIR ?= $${XDG_CONFIG_HOME:-$$HOME/.config}/orgme-ai
+AI_DATA_DIR ?= $${XDG_STATE_HOME:-$$HOME/.local/state}/orgme-ai/$(POD)
+AI_MAC_ENV = $(if $(filter Darwin,$(shell uname -s)),-e ORGME_PODMAN_MACHINE=1)
+RUN_PREPARE = mkdir -p data "$(AI_SETTINGS_DIR)" "$(AI_DATA_DIR)/clients/$(NAME)" && chmod 700 "$(AI_SETTINGS_DIR)" "$(AI_DATA_DIR)"
+RUN_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$(CURDIR)/data:/app/data:Z" \
+	-e ORGME_AI_CLIENT_DIR=/ai-client -v "$(AI_DATA_DIR)/clients/$(NAME):/ai-client:ro,z"
+POD_MEMBERS_CMD = printf '%s\n' "ai $(AI_IMAGE)"
+POD_MEMBER_ARGS = -e ORGME_SUBSYSTEM_DIR=/data -v "$(AI_DATA_DIR):/data:z" -v "$(AI_SETTINGS_DIR):/settings:z" $(AI_MAC_ENV)
 # make install writes a launcher that runs the image. The launcher keeps the
-# diary in ~/.local/share/ernaehrung, and creates that directory first.
+# diary in ~/.local/share/ernaehrung, and creates that directory first. It starts no
+# AI service: only make run does.
 INSTALL_LAUNCHER = 1
 LAUNCH_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$$(d="$${XDG_DATA_HOME:-$$HOME/.local/share}/$(NAME)"; mkdir -p "$$d"; printf '%s' "$$d"):/app/data:Z"
 

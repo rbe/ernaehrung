@@ -9,7 +9,7 @@ export type AiAsk = {
   cancel: () => void
 }
 
-/** One question to the AI of the shell at a time. Leaving the page aborts it. */
+/** One question to the AI at a time. Leaving the page aborts it. */
 export function useAiQuestion(): AiAsk {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
