@@ -949,7 +949,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The reply did not match the contract */
+            /** @description The diary could not be saved, or the reply did not match the contract */
             500: {
                 headers: {
                     [name: string]: unknown;

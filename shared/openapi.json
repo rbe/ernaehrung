@@ -180,7 +180,7 @@
             }
           },
           "500": {
-            "description": "The reply did not match the contract",
+            "description": "The diary could not be saved, or the reply did not match the contract",
             "content": {
               "application/json": {
                 "schema": {

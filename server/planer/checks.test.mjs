@@ -135,3 +135,43 @@ describe('routes', () => {
     expect((await api('PUT', 'persons/a%20b', { name: 'Alex' })).status).toBe(200)
   })
 })
+
+// id: ADR-2026-12-25-qth
+describe('rule 12: a write names only known records', () => {
+  const date = '2026-12-25'
+  let kim
+  let flat
+  let recipe
+  beforeEach(async () => {
+    kim = await app.create('persons', { name: 'Kim' })
+    flat = await app.create('flats', { name: 'A', type: 'home' })
+    recipe = await app.create('recipes', { title: 'Suppe', ingredients: [] })
+  })
+  const meal = (extra) => ({ id: 'm', type: 'dinner', ingredients: [], ...extra })
+  const plan = (day, extra) => api('PUT', `mealplans/${day}/${flat.id}`, { meals: [meal(extra)] })
+
+  it.each([
+    [{ tripId: 'nope' }, 'Diese Reise gibt es nicht mehr.'],
+    [{ travelOriginFlatId: 'nope' }, 'Diese Wohnung gibt es nicht mehr.'],
+  ])('refuses a presence with an unknown reference: %j', async (extra, error) => {
+    const answer = await api('PUT', `presence/${date}/${kim.id}`, { flatId: flat.id, ...extra })
+    expect([answer.status, answer.body]).toEqual([400, { error }])
+    expect(existsSync(app.file('presence_2026-12.json'))).toBe(false)
+  })
+
+  it.each([
+    [{ plannedBy: 'nope' }, 'Diese Person gibt es nicht mehr.'],
+    [{ recipeId: 'nope' }, 'Dieses Rezept gibt es nicht mehr.'],
+  ])('refuses a meal plan with an unknown reference: %j', async (extra, error) => {
+    const answer = await plan(date, extra)
+    expect([answer.status, answer.body]).toEqual([400, { error }])
+    expect(existsSync(app.file('mealplan_2026-12.json'))).toBe(false)
+  })
+
+  it('saves a day again after its recipe was deleted, but takes that recipe to no other day', async () => {
+    expect((await plan(date, { recipeId: recipe.id, plannedBy: kim.id })).status).toBe(200)
+    expect((await api('DELETE', `recipes/${recipe.id}`)).status).toBe(204)
+    expect((await plan(date, { recipeId: recipe.id, plannedBy: kim.id })).status).toBe(200)
+    expect((await plan('2026-12-26', { recipeId: recipe.id })).status).toBe(400)
+  })
+})
