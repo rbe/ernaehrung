@@ -84,13 +84,12 @@ Die API hat keine Authentifizierung. Der Server bindet standardmäßig nur an 12
 ## Aus einem Checkout starten
 
 ```sh
-npm install
-npm start
+make dev
 ```
 
 `make setup` installiert mit `npm ci` im Node-24-Image, lässt `npm audit` als Warnung laufen und packt `node_modules`. `make test` führt die Tests in diesem Image aus. `make coverage` schreibt den Coverage-Bericht nach `build/coverage/`. `make format` prüft mit Prettier, `make lint` prüft mit ESLint. `make help` zeigt alle Targets.
 
-Der Entwicklungsserver läuft auf http://127.0.0.1:5174. `npm run preview` baut die Oberfläche und liefert sie über https://127.0.0.1:4174 aus. Dieser Server nutzt ein self-signed Zertifikat, `data/tls/cert.pem` und `data/tls/key.pem`, und legt das Paar an, wenn es fehlt. Ein abgelaufenes Paar wird ersetzt. `--cert` und `--key` (oder `ERNAEHRUNG_TLS_CERT` und `ERNAEHRUNG_TLS_KEY`) wählen andere Dateien.
+`make dev` startet den Quelltext in Podman. Der Rechner braucht dafür kein Node. Der Entwicklungsserver läuft auf http://127.0.0.1:5174 und nutzt die Tagebuchdatei `data/tagebuch.json`. Eine geänderte Datei erscheint ohne Build, und Strg-C beendet den Server. `npm run preview` baut die Oberfläche und liefert sie über https://127.0.0.1:4174 aus. Dieser Server nutzt ein self-signed Zertifikat, `data/tls/cert.pem` und `data/tls/key.pem`, und legt das Paar an, wenn es fehlt. Ein abgelaufenes Paar wird ersetzt. `--cert` und `--key` (oder `ERNAEHRUNG_TLS_CERT` und `ERNAEHRUNG_TLS_KEY`) wählen andere Dateien.
 
 ```sh
 ernaehrung --help
