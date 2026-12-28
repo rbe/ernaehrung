@@ -21,6 +21,9 @@ NODE_IMAGE ?= docker.io/library/node:$(NODE_VERSION)-bookworm-slim
 # two projects share it (references/ports.md of r-github-pipeline).
 PORT ?= 8443
 HOST_PORT ?= 8446
+# DEV_PORT is the port of the dev server that make dev of r-node starts.
+DEV_SERVER = 1
+DEV_PORT ?= 5174
 SMOKE_PATH ?= /api/tagebuch
 SMOKE_NEEDLE ?= eintraege
 SMOKE_PAGE_NEEDLE ?= id="root"

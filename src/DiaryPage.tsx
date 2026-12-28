@@ -190,8 +190,8 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
 
         {loadError && (
           <div className="status">
-            Die lokale Tagebuchdatei ließ sich nicht lesen. Starte die App mit <code>npm start</code> oder{' '}
-            <code>ernaehrung</code>, damit sie lokal speichern kann.{' '}
+            Die lokale Tagebuchdatei ließ sich nicht lesen. Starte die App mit <code>make dev</code>,{' '}
+            <code>make run</code> oder <code>ernaehrung</code>, damit sie lokal speichern kann.{' '}
             <button type="button" className="link" onClick={() => void reload()}>
               Erneut versuchen
             </button>
