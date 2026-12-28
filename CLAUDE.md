@@ -11,7 +11,7 @@ This project ships as a container image, with a manual publish from the default 
 | Product             | Value                                                     |
 | ------------------- | --------------------------------------------------------- |
 | Image               | `ghcr.io/rbe/ernaehrung`                                  |
-| Vite dev server     | http://127.0.0.1:5174 (`npm start`)                       |
+| Vite dev server     | http://127.0.0.1:5174 (`make dev`)                        |
 | Podman HTTPS server | https://127.0.0.1:8446 (`make run`)                       |
 | Diary file          | `data/tagebuch.json`, changed by `ERNAEHRUNG_FILE`        |
 | Planner folder      | `planer/` beside the diary file                           |
