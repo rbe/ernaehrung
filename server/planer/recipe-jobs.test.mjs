@@ -1,9 +1,9 @@
 // id: ADR-2026-12-25-qth
 // id: ADR-2026-12-28-qgc
-import { writeFileSync } from 'node:fs'
+import { renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import * as contract from '@rbe/orgme-contract'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as client from './ai-service.mjs'
 import { createJobs } from './jobs.mjs'
 import { startAiService, startPlanner } from './test-harness.mjs'
@@ -14,7 +14,7 @@ afterEach(async () => {
   for (const each of started.splice(0)) await each.stop()
 })
 
-const STATUS = { ready: true, provider: 'ollama', model: 'llama3', host: 'localhost:11434', external: false }
+const HOST = 'localhost:11434'
 const SOUP = '[{"title":"Suppe","ingredients":[{"name":"Lauch"}]},{"title":"Eintopf","ingredients":[{"name":"Kohl"}]}]'
 const reply = (content) => [200, { model: 'llama3', choices: [{ message: { content } }] }]
 const DATE = '2026-12-28'
@@ -36,6 +36,7 @@ async function planner(answer) {
       flatId: flat.id,
       mealType: 'dinner',
       count: 1,
+      aiHost: HOST,
       ...more,
     })
   return { app, service, kim, flat, suggest }
@@ -68,18 +69,22 @@ describe('the client of the AI service', () => {
   })
 
   it('tells which AI there is, with the token', async () => {
-    let status = STATUS
-    const { app, service } = await planner(() => [200, status])
+    const { app, service } = await planner()
     const state = async () => (await app.call('GET', '/api/planer/ai')).body
 
-    const { provider, model, host, external } = STATUS
-    expect(await state()).toEqual({ state: 'ready', provider, model, host, external })
-    expect(service.requests[0]).toMatchObject({
+    expect(await state()).toEqual({
+      state: 'ready',
+      provider: 'ollama',
+      model: 'llama3',
+      host: HOST,
+      external: false,
+    })
+    expect(service.stateRequests[0]).toMatchObject({
       method: 'GET',
       path: '/status',
       headers: { authorization: `Bearer ${service.token}` },
     })
-    status = { ready: false, provider: null, model: null, host: null, external: false }
+    service.state = { ready: false, provider: null, model: null, host: null, external: false }
     expect((await state()).state).toBe('not-set-up')
   })
 
@@ -88,7 +93,7 @@ describe('the client of the AI service', () => {
     started.push(alone)
     expect((await alone.call('GET', '/api/planer/ai')).body.state).toBe('not-started')
 
-    const { app, service } = await planner(() => [200, STATUS])
+    const { app, service } = await planner()
     await service.stop()
     expect((await app.call('GET', '/api/planer/ai')).body.state).toBe('not-started')
     const gone = client.createAiService({ ...service.env, ORGME_AI_CLIENT_DIR: path.join(service.folder, 'fehlt') })
@@ -96,17 +101,31 @@ describe('the client of the AI service', () => {
     started.splice(started.indexOf(service), 1)
   })
 
+  it('reads the token and the certificate at each request, because the service writes them later', async () => {
+    const service = await startAiService()
+    started.push(service)
+    const ai = client.createAiService(service.env)
+    const move = (from, to) =>
+      ['token', 'cert.pem'].forEach((name) =>
+        renameSync(path.join(service.folder, name + from), path.join(service.folder, name + to)),
+      )
+    move('', '.later')
+    expect((await ai.state()).state).toBe('not-started')
+    move('.later', '')
+    expect((await ai.state()).state).toBe('ready')
+  })
+
   it('trusts only the certificate in its folder, sends nothing over http, and logs no token', async () => {
     const log = errorLog()
-    const { service } = await planner(() => [200, STATUS])
+    const { service } = await planner()
     const plain = client.createAiService({ ...service.env, ORGME_AI_URL: 'http://127.0.0.1:1' })
     expect((await plain.state()).state).toBe('failed')
-    const other = await startAiService(() => [200, STATUS])
+    const other = await startAiService()
     started.push(other)
     const { generateSelfSignedCertificate } = await import('../tls-cert.mjs')
     writeFileSync(path.join(service.folder, 'cert.pem'), generateSelfSignedCertificate().cert)
     expect((await client.createAiService(service.env).state()).state).toBe('failed')
-    expect(service.requests).toHaveLength(0)
+    expect(service.stateRequests).toHaveLength(0)
     expect(JSON.stringify(log.mock.calls)).not.toContain(service.token)
   })
 })
@@ -147,9 +166,19 @@ describe('recipe suggestions', () => {
     expect(service.requests).toHaveLength(0)
   })
 
+  it('asks nothing when the question would go to another host than the page shows', async () => {
+    const { suggest, service } = await planner(() => reply(SOUP))
+    service.state = { ...service.state, provider: 'anthropic', host: 'api.anthropic.com', external: true }
+
+    expect(await suggest()).toMatchObject({ status: 409, body: { error: expect.stringContaining('geändert') } })
+
+    expect(service.requests).toHaveLength(0)
+    expect((await suggest({ aiHost: 'api.anthropic.com' })).status).toBe(202)
+  })
+
   it('refuses a body without the content type JSON, so that no other page can start a question', async () => {
     const { app, service, flat } = await planner(() => reply(SOUP))
-    const body = { date: DATE, flatId: flat.id, mealType: 'dinner', count: 1 }
+    const body = { date: DATE, flatId: flat.id, mealType: 'dinner', count: 1, aiHost: HOST }
 
     const answer = await app.call('POST', '/api/planer/recipe-suggestions', body, { 'content-type': 'text/plain' })
 
@@ -163,6 +192,7 @@ describe('recipe suggestions', () => {
     ['an unknown failure', [500, 'geheim'], /fehlgeschlagen/],
     ['an unusable reply', reply('geheim'), /nicht verwertbar/],
     ['an empty reply', [200, {}], /nicht verwertbar/],
+    ['an endless reply', [200, `"${'x'.repeat(5 * 1024 * 1024)}"`], /fehlgeschlagen/],
   ])('gives a text of its own for %s', async (_case, answer, text) => {
     const log = errorLog()
     const { app, suggest } = await planner(() => answer)
@@ -171,6 +201,7 @@ describe('recipe suggestions', () => {
 
     expect(job).toMatchObject({ state: 'failed', result: null })
     expect(job.error).toMatch(text)
+    expect(log).toHaveBeenCalledTimes(1)
     expect(job.error + JSON.stringify(log.mock.calls)).not.toContain('geheim')
   })
 })
@@ -185,7 +216,7 @@ describe('adapting a recipe', () => {
     })
     const before = app.text('recipes.json')
 
-    const { body } = await app.call('POST', '/api/planer/recipe-adaptations', { recipeId: recipe.id })
+    const { body } = await app.call('POST', '/api/planer/recipe-adaptations', { recipeId: recipe.id, aiHost: HOST })
     const job = await ended(app, body.id)
 
     expect(job.result.ingredients).toEqual([{ name: 'Tofu', quantity: '200', unit: 'g', isOptional: false }])
@@ -201,7 +232,7 @@ describe('adapting a recipe', () => {
       title: 'Reis',
       ingredients: [{ name: 'Reis', quantity: '1', unit: 'x' }],
     })
-    const adapt = (recipeId) => app.call('POST', '/api/planer/recipe-adaptations', { recipeId })
+    const adapt = (recipeId) => app.call('POST', '/api/planer/recipe-adaptations', { recipeId, aiHost: HOST })
 
     expect((await adapt('fehlt')).status).toBe(404)
     expect((await adapt(rice.id)).status).toBe(400)
@@ -223,17 +254,37 @@ describe('jobs', () => {
     expect((await app.call('DELETE', `/jobs/${id}`)).status).toBe(404)
   })
 
-  it('runs at most four at a time and forgets an ended one after ten minutes', async () => {
-    let time = 0
-    const jobs = createJobs(String, () => time)
-    const old = jobs.start(async () => 'fertig')
-    await vi.waitFor(() => expect(jobs.state(old).state).toBe('done'))
-    for (let index = 0; index < 4; index += 1) jobs.start(() => new Promise(() => {}))
-    expect(() => jobs.start(async () => 'zu viel')).toThrow(/mehrere Anfragen/)
+  describe('with a clock of its own', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+    const minutes = (count) => vi.advanceTimersByTimeAsync(count * 60_000)
+    const forever = () => new Promise(() => {})
 
-    expect(jobs.state(old).result).toBe('fertig')
-    time = 11 * 60_000
-    expect(() => jobs.start(async () => 'zu viel')).toThrow(/mehrere Anfragen/)
-    expect(() => jobs.state(old)).toThrow('Diese Anfrage gibt es nicht mehr.')
+    it('runs at most four at a time', () => {
+      const jobs = createJobs(String)
+      for (let index = 0; index < 4; index += 1) jobs.start(forever)
+      expect(() => jobs.start(forever)).toThrow(/mehrere Anfragen/)
+    })
+
+    it('forgets an ended one after ten minutes', async () => {
+      const jobs = createJobs(String)
+      const id = jobs.start(async () => 'fertig')
+      await minutes(9)
+      expect(jobs.state(id).result).toBe('fertig')
+      await minutes(2)
+      expect(() => jobs.state(id)).toThrow('Diese Anfrage gibt es nicht mehr.')
+    })
+
+    it('stops one that no page asks for any more, and keeps one that a page watches', async () => {
+      const jobs = createJobs(String)
+      const signals = []
+      const [left, watched] = [0, 1].map(() => jobs.start((signal) => (signals.push(signal), forever())))
+      for (let minute = 0; minute < 6; minute += 1) {
+        await minutes(1)
+        jobs.state(watched)
+      }
+      expect(signals.map((signal) => signal.aborted)).toEqual([true, false])
+      expect(() => jobs.state(left)).toThrow('Diese Anfrage gibt es nicht mehr.')
+    })
   })
 })

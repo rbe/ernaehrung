@@ -13,9 +13,10 @@ type Props = { recipe: Recipe; onAdapted: (ingredients: RecipeIngredient[]) => v
  */
 export function AdaptRecipe({ recipe, onAdapted }: Props) {
   const api = usePlanner()
-  const question = useAiQuestion()
-  const { data: ai } = useLoad(useCallback(() => api.getAiState(), [api]))
+  const { data: ai, reload } = useLoad(useCallback(() => api.getAiState(), [api]))
+  const question = useAiQuestion(reload)
   if (ai?.state !== 'ready') return null
+  const request = { recipeId: recipe.id, aiHost: ai.host ?? '' }
   return (
     <AiButton
       ai={ai}
@@ -23,7 +24,7 @@ export function AdaptRecipe({ recipe, onAdapted }: Props) {
       runningLabel="Anpassung läuft …"
       variant="secondary"
       question={question}
-      onAsk={() => void question.run((signal) => api.adaptRecipe(recipe.id, signal), onAdapted)}
+      onAsk={() => void question.run((signal) => api.adaptRecipe(request, signal), onAdapted)}
     />
   )
 }

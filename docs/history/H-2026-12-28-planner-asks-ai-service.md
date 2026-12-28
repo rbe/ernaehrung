@@ -36,4 +36,20 @@ Not tried: a Mac, a real model, and a cloud provider.
 
 ## Review
 
-Not invoked yet.
+- security: the token goes only over HTTPS to the pinned certificate, and no route takes a free prompt. Fixed: the answer of the service had no size limit. It is 4 MB now.
+- privacy: a prompt holds no person, and no log line holds a prompt or a reply.
+- ux-ui-design: running, stopped, failed, and each state without an AI have a text. The page was looked at in Chromium at 390 and 1000 pixels.
+- api-design: `make contract-check` passes with contract version 4. New status codes are `202`, `409`, and `429`.
+- observability: the start line says whether there is an AI. Fixed: an unusable reply wrote no log line.
+- performance: an answer of the model takes far longer than this program. No list is read more often than before.
+
+Findings of the review, all fixed here:
+
+- A question that no page watched could run forever, and four of them blocked the AI. The server stops it after 5 minutes.
+- An open page could still name a local AI after the owner changed the settings to a cloud AI. The page now sends the host that it shows, and the server answers `409` when the host changed.
+- An ended job was forgotten only when the next one started. The server now forgets it by itself.
+- No test proved that the token and the certificate are read at each request.
+
+The gates `make editorconfig`, `make format`, `make lint`, `make test`, `make integration`, and `make coverage` passed.
+
+Left alone: the launcher of `make install` starts no AI service.

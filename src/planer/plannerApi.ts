@@ -22,6 +22,7 @@ import type {
   RecipeInput,
   RecipePatch,
   RecipeSuggestions,
+  RecipeAdaptationRequest,
   RecipeSuggestionsRequest,
   ShoppingList,
   Vote,
@@ -59,12 +60,12 @@ export function createPlannerApi(apiBase: string) {
       call<Recipe>('PUT', `${root}/recipes/${part(id)}/votes/${part(personId)}`, { vote }),
 
     getAiState: () => call<AiState>('GET', `${root}/ai`),
-    suggestRecipes: async (day: RecipeSuggestionsRequest, signal: AbortSignal) => {
-      const answer = await askAi(base, '/api/planer/recipe-suggestions', day, signal)
+    suggestRecipes: async (request: RecipeSuggestionsRequest, signal: AbortSignal) => {
+      const answer = await askAi(base, '/api/planer/recipe-suggestions', request, signal)
       return (answer as RecipeSuggestions).recipes
     },
-    adaptRecipe: async (recipeId: string, signal: AbortSignal) => {
-      const answer = await askAi(base, '/api/planer/recipe-adaptations', { recipeId }, signal)
+    adaptRecipe: async (request: RecipeAdaptationRequest, signal: AbortSignal) => {
+      const answer = await askAi(base, '/api/planer/recipe-adaptations', request, signal)
       return (answer as AdaptedIngredients).ingredients
     },
 

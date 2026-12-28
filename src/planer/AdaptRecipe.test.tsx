@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 // id: ADR-2026-12-25-qth
+// id: ADR-2026-12-28-qgc
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -50,7 +51,7 @@ describe('adapting a recipe', () => {
     expect(screen.getByText('Vorschlag der KI – noch nicht gespeichert.')).toBeTruthy()
     expect(document.activeElement).toBe(screen.getByLabelText('Titel'))
     expect(calls.filter((call) => call.method !== 'GET')).toEqual([
-      { method: 'POST', url: '/api/planer/recipe-adaptations', body: { recipeId: 'r1' } },
+      { method: 'POST', url: '/api/planer/recipe-adaptations', body: { recipeId: 'r1', aiHost: 'localhost:11434' } },
     ])
   })
 

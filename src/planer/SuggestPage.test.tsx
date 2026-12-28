@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 // id: ADR-2026-12-25-qth
+// id: ADR-2026-12-28-qgc
 import { cleanup, render, screen, waitFor, type RenderResult } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -58,7 +59,7 @@ describe('suggestion page', () => {
       {
         method: 'POST',
         url: '/api/planer/recipe-suggestions',
-        body: { date: '2026-12-25', flatId: 'f1', mealType: 'lunch', count: 3 },
+        body: { date: '2026-12-25', flatId: 'f1', mealType: 'lunch', count: 3, aiHost: 'localhost:11434' },
       },
     ])
   })
@@ -70,6 +71,24 @@ describe('suggestion page', () => {
     expect(
       await screen.findByText('Die Anfrage geht an Anthropic (api.anthropic.com, außerhalb dieses Rechners).'),
     ).toBeTruthy()
+  })
+
+  it('shows the new receiver when the settings changed, and asks only after another press', async () => {
+    let ai = LOCAL_AI
+    const calls = server({
+      'GET /api/planer/ai': () => ai,
+      [ASK]: failure(409, 'Die KI-Einstellungen haben sich geändert.'),
+    })
+    const user = userEvent.setup()
+    render(<SuggestPage apiBase="" />)
+
+    await screen.findByRole('button', { name: 'Vorschläge holen' })
+    ai = { ...LOCAL_AI, provider: 'anthropic', host: 'api.anthropic.com', external: true }
+    await user.click(ask())
+
+    expect(await screen.findByText(/an Anthropic \(api\.anthropic\.com, außerhalb/)).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('Die KI-Einstellungen haben sich geändert.')
+    expect(of(calls, 'POST', '/api/planer/recipe-suggestions')).toHaveLength(1)
   })
 
   it('asks below the address that a shell gives, and waits while the question runs', async () => {

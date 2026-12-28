@@ -42,27 +42,28 @@ function SuggestForDay({ query }: { query: DayQuery }) {
             return (
               <NoDay text="Keine Anwesenheit für diesen Tag und diese Wohnung. Vorschläge brauchen mindestens eine anwesende Person." />
             )
-          return <Suggestions day={day} ai={ai} mealType={query.mealType ?? 'dinner'} />
+          return <Suggestions day={day} ai={ai} reloadAi={load.reload} mealType={query.mealType ?? 'dinner'} />
         }}
       </LoadView>
     </>
   )
 }
 
-type Props = { day: DayDetail; ai: AiState; mealType: MealType }
+type Props = { day: DayDetail; ai: AiState; reloadAi: () => Promise<void>; mealType: MealType }
 
 type Answer = { turn: number; mealType: MealType; recipes: RecipeInput[] }
 
-function Suggestions({ day, ai, mealType: initial }: Props) {
+function Suggestions({ day, ai, reloadAi, mealType: initial }: Props) {
   const api = usePlanner()
-  const question = useAiQuestion()
+  const question = useAiQuestion(reloadAi)
   const [mealType, setMealType] = useState(initial)
   const [count, setCount] = useState(3)
   const [answer, setAnswer] = useState<Answer>({ turn: 0, mealType: initial, recipes: [] })
 
   function ask() {
+    const request = { date: day.date, flatId: day.flatId, mealType, count, aiHost: ai.host ?? '' }
     void question.run(
-      (signal) => api.suggestRecipes({ date: day.date, flatId: day.flatId, mealType, count }, signal),
+      (signal) => api.suggestRecipes(request, signal),
       (recipes) => setAnswer((before) => ({ turn: before.turn + 1, mealType, recipes })),
     )
   }

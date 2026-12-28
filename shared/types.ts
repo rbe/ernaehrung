@@ -836,10 +836,14 @@ export interface components {
             flatId: string;
             mealType: components["schemas"]["MealType"];
             count: number;
+            /** @description The host of AiState that the page shows beside the control. Another host gets 409, so that no question goes to a receiver that the owner did not see. */
+            aiHost: string;
         };
         /** @description The recipe to adapt. */
         RecipeAdaptationRequest: {
             recipeId: string;
+            /** @description The host of AiState that the page shows beside the control. Another host gets 409, so that no question goes to a receiver that the owner did not see. */
+            aiHost: string;
         };
         /** @description The id of a job that started. */
         JobStarted: {
@@ -3202,6 +3206,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description The AI settings changed, and the question would go to another host */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description The body is too large */
             413: {
                 headers: {
@@ -3283,6 +3296,15 @@ export interface operations {
             };
             /** @description Method not allowed */
             405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The AI settings changed, and the question would go to another host */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

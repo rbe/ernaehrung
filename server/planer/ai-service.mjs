@@ -16,6 +16,7 @@ export const AI_CHAT_PATH = '/v1/chat/completions'
 export const OWNER_ACTION_HEADER = 'x-orgme-owner-action'
 
 const STATUS_TIMEOUT_MS = 5_000
+const MAX_ANSWER_BYTES = 4 * 1024 * 1024
 
 /** What the person reads for each failure. The first two are of this program, the others are codes of the service. */
 export const AI_FAILURE_TEXT = {
@@ -66,7 +67,12 @@ function exchange(url, { method, headers, ca, body, signal }) {
     // Without an agent each request has a connection of its own, so none is left from a service that stopped.
     const request = https.request(url, { method, headers, ca, signal, agent: false }, (answer) => {
       const chunks = []
-      answer.on('data', (chunk) => chunks.push(chunk))
+      let bytes = 0
+      answer.on('data', (chunk) => {
+        bytes += chunk.length
+        if (bytes > MAX_ANSWER_BYTES) request.destroy(Object.assign(new Error(), { code: 'Antwort zu groß' }))
+        else chunks.push(chunk)
+      })
       answer.on('error', fail)
       answer.on('end', () => resolve({ status: answer.statusCode, text: Buffer.concat(chunks).toString('utf8') }))
     })

@@ -37,7 +37,7 @@ async function resultOf(job: string, signal: AbortSignal): Promise<JobState['res
 /** Stops the question on the server. keepalive lets the request go out while the browser leaves the page. */
 function stopJob(job: string): void {
   fetch(job, { method: 'DELETE', keepalive: true }).catch(() => {
-    // Nobody waits for the answer any more, and the server ends the job by itself.
+    // Nobody waits for the answer any more. The server stops a job that no page asks for.
   })
 }
 

@@ -5,14 +5,28 @@ import { PlannerError } from './errors.mjs'
 
 const MAX_RUNNING = 4
 const KEPT_MS = 10 * 60_000
+// A page asks each second. A browser slows the timers of a hidden tab down to one a minute.
+const UNWATCHED_MS = 5 * 60_000
+const SWEEP_MS = 30_000
 
 /** The jobs of one planner. `failureText` gives the text that a person reads for an error. */
-export function createJobs(failureText, now = Date.now) {
+export function createJobs(failureText) {
   const jobs = new Map()
 
-  function dropOldJobs() {
-    for (const [id, job] of jobs) if (job.endedAt !== null && now() - job.endedAt > KEPT_MS) jobs.delete(id)
+  function forget(id) {
+    jobs.get(id).stop.abort()
+    jobs.delete(id)
   }
+
+  /** Stops each running job that no page asks for any more, and forgets each job that ended long ago. */
+  function sweep() {
+    for (const [id, { endedAt, seenAt }] of jobs) {
+      const old = endedAt === null ? Date.now() - seenAt > UNWATCHED_MS : Date.now() - endedAt > KEPT_MS
+      if (old) forget(id)
+    }
+  }
+  // The timer does not keep the program alive.
+  setInterval(sweep, SWEEP_MS).unref()
 
   function assertFree() {
     const running = [...jobs.values()].filter((job) => job.endedAt === null)
@@ -28,33 +42,37 @@ export function createJobs(failureText, now = Date.now) {
       // Nobody asks for a stopped job again.
       if (!job.stop.signal.aborted) Object.assign(job.state, { error: failureText(error), state: 'failed' })
     }
-    job.endedAt = now()
+    job.endedAt = Date.now()
+  }
+
+  function known(id) {
+    const job = jobs.get(id)
+    if (!job) throw new PlannerError(404, 'Diese Anfrage gibt es nicht mehr.')
+    return job
   }
 
   return {
     /** Starts `work` and gives the id of its job. `work` gets a signal that aborts when the job is stopped. */
     start(work) {
-      dropOldJobs()
       assertFree()
       const id = randomUUID()
       const state = { id, state: 'running', progress: null, result: null, error: null }
-      const job = { state, stop: new AbortController(), endedAt: null }
+      const job = { state, stop: new AbortController(), endedAt: null, seenAt: Date.now() }
       jobs.set(id, job)
       void run(job, work)
       return id
     },
 
     state(id) {
-      const job = jobs.get(id)
-      if (!job) throw new PlannerError(404, 'Diese Anfrage gibt es nicht mehr.')
+      const job = known(id)
+      job.seenAt = Date.now()
       return job.state
     },
 
     /** Stops the work of a job and forgets the job. */
     stop(id) {
-      this.state(id)
-      jobs.get(id).stop.abort()
-      jobs.delete(id)
+      known(id)
+      forget(id)
     },
   }
 }

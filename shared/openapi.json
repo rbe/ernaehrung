@@ -2860,6 +2860,16 @@
               }
             }
           },
+          "409": {
+            "description": "The AI settings changed, and the question would go to another host",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is too large",
             "content": {
@@ -2958,6 +2968,16 @@
           },
           "405": {
             "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The AI settings changed, and the question would go to another host",
             "content": {
               "application/json": {
                 "schema": {
@@ -4776,7 +4796,7 @@
         "description": "The day, the flat, and the meal that need a recipe.",
         "type": "object",
         "additionalProperties": false,
-        "required": ["date", "flatId", "mealType", "count"],
+        "required": ["date", "flatId", "mealType", "count", "aiHost"],
         "properties": {
           "date": {
             "type": "string",
@@ -4794,6 +4814,12 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 5
+          },
+          "aiHost": {
+            "description": "The host of AiState that the page shows beside the control. Another host gets 409, so that no question goes to a receiver that the owner did not see.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
           }
         }
       },
@@ -4801,12 +4827,18 @@
         "description": "The recipe to adapt.",
         "type": "object",
         "additionalProperties": false,
-        "required": ["recipeId"],
+        "required": ["recipeId", "aiHost"],
         "properties": {
           "recipeId": {
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "aiHost": {
+            "description": "The host of AiState that the page shows beside the control. Another host gets 409, so that no question goes to a receiver that the owner did not see.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
           }
         }
       },

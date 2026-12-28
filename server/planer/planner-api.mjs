@@ -75,11 +75,22 @@ function getDay(files, { query }) {
   return ok(readDay(files, date, flatId))
 }
 
+/** Refuses a question that would go to another host than the page shows. Without an AI the question itself fails. */
+async function assertShownReceiver(ai, shownHost) {
+  const { state, host } = await ai.state()
+  if (state === 'ready' && host !== shownHost)
+    throw new PlannerError(
+      409,
+      'Die KI-Einstellungen haben sich geändert. Bitte prüfen, an wen die Anfrage geht, und erneut klicken.',
+    )
+}
+
 /** Asks for recipes that fit the profiles of a day. */
-function suggestRecipes(files, { body, ai, jobs }) {
+async function suggestRecipes(files, { body, ai, jobs }) {
   const { mealType, count } = body
   const { presentPersonIds, mergedProfile } = readDay(files, requiredDay(body.date, 'date'), body.flatId)
   if (presentPersonIds.length === 0) throw new PlannerError(400, 'An diesem Tag ist niemand in dieser Wohnung.')
+  await assertShownReceiver(ai, body.aiHost)
   const prompt = suggestPrompt({ mealType, count, mergedProfile })
   return accepted(
     jobs.start(async (signal) => ({
@@ -89,7 +100,7 @@ function suggestRecipes(files, { body, ai, jobs }) {
 }
 
 /** Asks for ingredients without what the profiles that do not fit the recipe exclude. */
-function adaptRecipe(files, { body, ai, jobs }) {
+async function adaptRecipe(files, { body, ai, jobs }) {
   const { title, ingredients, incompatibleProfileIds } = findRecord(
     listRecords(files, 'recipes'),
     'recipes',
@@ -98,6 +109,7 @@ function adaptRecipe(files, { body, ai, jobs }) {
   const profiles = files.readList('profiles').filter((profile) => incompatibleProfileIds.includes(profile.id))
   if (profiles.length === 0) throw new PlannerError(400, 'Das Rezept passt schon zu jedem Profil.')
   const excluded = [...new Set(profiles.flatMap((profile) => profile.excludedIngredients))]
+  await assertShownReceiver(ai, body.aiHost)
   const prompt = adaptPrompt({ title, ingredients, excluded })
   return accepted(
     jobs.start(async (signal) => ({ ingredients: parseAdaptedIngredients(await ai.ask(prompt, signal)) })),
@@ -314,7 +326,10 @@ function errorAnswer(error) {
 
 /** The text that a person reads for a question that failed. The cause goes to the log. */
 function questionFailure(error) {
-  if (error instanceof RecipeReplyError) return error.message
+  if (error instanceof RecipeReplyError) {
+    console.error('Planer: KI-Antwort nicht verwertbar')
+    return error.message
+  }
   if (error instanceof AiServiceError) {
     console.error(`Planer: ${error.message}`)
     return AI_FAILURE_TEXT[error.failure]
