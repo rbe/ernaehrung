@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { AI_CLIENT_DIR_VARIABLE, createAiService } from './planer/ai-service.mjs'
 import { plannerFolder } from './planer/files.mjs'
 import { createPlanner } from './planer/planner-api.mjs'
 import { createStore } from './tagebuch-api.mjs'
@@ -31,6 +32,13 @@ Optionen:
 Das Tagebuch bleibt in der gewählten Datei auf diesem Rechner.
 Der Essensplaner legt seine Dateien in den Ordner planer neben dieser Datei.
 HTTPS nutzt ein self-signed Zertifikat. Es wird angelegt, wenn Zertifikat und Schlüssel fehlen, und ersetzt, wenn es abläuft.
+
+KI für die Rezeptvorschläge:
+  ORGME_AI_CLIENT_DIR
+    Ordner mit token und cert.pem, den der KI-Dienst (rbe/orgme-ai) für dieses
+    Programm schreibt. „make run“ setzt ihn. Ohne ihn gibt es keine Vorschläge.
+  ORGME_AI_URL
+    Andere Adresse des KI-Dienstes. Standard: https://127.0.0.1:4175
 
 Unter OrgMe:
   ORGME_SUBSYSTEM_DIR
@@ -179,7 +187,8 @@ export async function runErnaehrung({ argv = process.argv.slice(2), env = proces
   }
 
   const store = createStore(options.file)
-  const planner = createPlanner(plannerFolder(options.file))
+  const ai = createAiService(env)
+  const planner = createPlanner(plannerFolder(options.file), ai)
   seedPlanner(planner)
   let server
   try {
@@ -192,6 +201,9 @@ export async function runErnaehrung({ argv = process.argv.slice(2), env = proces
   const address = server.address()
   console.log(`Tagebuch unter https://${options.host}:${address.port}`)
   console.log(`Planer-Ordner ${planner.dir}`)
+  console.log(
+    ai.folder ? `KI-Dienst mit dem Ordner ${ai.folder}` : `Ohne KI: ${AI_CLIENT_DIR_VARIABLE} ist nicht gesetzt`,
+  )
   const stop = () => process.exit(0)
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)

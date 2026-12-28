@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { ConflictError, ContractError, createClient } from '../client/src/index.ts'
 import { createStore, handleTagebuchApi } from '../server/tagebuch-api.mjs'
-import { plannerOperations } from '../server/planer/planner-api.mjs'
+import { isPlannerPath, plannerOperations } from '../server/planer/planner-api.mjs'
 import { startServer } from '../server/server.mjs'
 import { generateSelfSignedCertificate } from '../server/tls-cert.mjs'
 import { blankDay, blankMeal } from '../src/model.ts'
@@ -107,13 +107,17 @@ describe('openapi contract', () => {
       '/api/planer/day',
       '/api/planer/shopping',
       '/api/planer/onboarding',
+      '/api/planer/ai',
+      '/api/planer/recipe-suggestions',
+      '/api/planer/recipe-adaptations',
+      '/jobs/{id}',
     ])
     expect(Object.keys(spec.paths['/api/tagebuch']).sort()).toEqual(['get', 'put'])
   })
 
   it('has one planner handler for each planner operation of the spec, and no other', () => {
     const operations = Object.entries(spec.paths)
-      .filter(([template]) => template.startsWith('/api/planer/'))
+      .filter(([template]) => isPlannerPath(template))
       .flatMap(([template, methods]) => Object.keys(methods).map((method) => `${method} ${template}`))
     expect(plannerOperations().sort()).toEqual(operations.sort())
   })
@@ -121,7 +125,7 @@ describe('openapi contract', () => {
   it('declares 400 for each planner operation with a part in the address', () => {
     // id: ADR-2026-12-25-qth
     for (const [template, methods] of Object.entries(spec.paths)) {
-      if (!template.startsWith('/api/planer/') || !template.includes('{')) continue
+      if (!isPlannerPath(template) || !template.includes('{')) continue
       for (const [method, operation] of Object.entries(methods)) {
         expect(operation.responses, `${method} ${template}`).toHaveProperty('400')
       }

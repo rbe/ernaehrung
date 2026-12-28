@@ -5,11 +5,13 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | Term | Meaning | Path |
 | --- | --- | --- |
 | ADR | An architecture decision record: one file that states a rule for every change, with the reason. | `docs/adr/` |
+| AI service | The program `rbe/orgme-ai`, which holds the AI settings of the owner and asks the model for each app (German `KI-Dienst`). | `server/planer/ai-service.mjs` |
 | analysis | The comparison of rated meals with and without a feature, German `Auswertung`, which marks a feature only at `MIN_N` meals and a difference of `MIN_DIFF`. | `src/Analysis.tsx` |
 | board | The files that record open work and rules: the roadmap, the ADRs, the history files, and the glossary. | `docs/` |
 | CI | Continuous integration: the GitHub Actions workflow that calls the Make targets. | `.github/workflows/ci.yml` |
 | client | The TypeScript package `@rbe/ernaehrung-client`, which `publish-client.yml` publishes on a tag `client-v*`. | `client/bundle.mjs` |
-| contract | The file `shared/openapi.json`, which describes `/api/tagebuch` and the routes under `/api/planer/`. | `shared/openapi.json` |
+| client folder | The folder that `ORGME_AI_CLIENT_DIR` names, with the token and the certificate that the AI service writes for this program. | `server/planer/ai-service.mjs` |
+| contract | The file `shared/openapi.json`, which describes `/api/tagebuch`, the routes under `/api/planer/`, and `/jobs/{id}`. | `shared/openapi.json` |
 | day review | The once-a-day entry (German `Tag`) for stool, sleep, stress, exercise, and medication. | `src/DayForm.tsx` |
 | diary | The whole record of meal entries and day reviews, which the program stores in one JSON file (German `Tagebuch`). | `src/model.ts` |
 | diary file | The file `data/tagebuch.json` that holds the diary; `--file` or `ERNAEHRUNG_FILE` changes the path. | `server/tagebuch-api.mjs` |
@@ -20,6 +22,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | history file | The record of one closed task: what each stage did and what each gate returned. | `docs/history/` |
 | image | The container image `ghcr.io/rbe/ernaehrung`, which is the delivery of this project. | `Containerfile` |
 | import and export | The CSV and JSON transfer of the diary in the app under the German heading `Daten`. | `src/transfer.ts` |
+| job | One question to the AI that runs on the server while the page asks for its state. | `server/planer/jobs.mjs` |
 | marker | One feature that the user ticks on a meal, listed in groups such as onion plants and bread and pastries. | `src/model.ts` |
 | meal entry | One meal with its time, food, drinks, markers, and symptom ratings, German `Eintrag`. | `src/MealForm.tsx` |
 | MIN_DIFF | The smallest difference between the symptom scores with and without a feature, 0.75, at which the analysis marks the feature. | `src/model.ts` |

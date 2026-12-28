@@ -5,6 +5,7 @@ import path from 'node:path'
 import { startServer } from '../server.mjs'
 import { createStore } from '../tagebuch-api.mjs'
 import { generateSelfSignedCertificate } from '../tls-cert.mjs'
+import { createAiService } from './ai-service.mjs'
 import { createPlanner } from './planner-api.mjs'
 
 // A running server with a planner in a temporary folder, for the tests.
@@ -29,10 +30,43 @@ function send(port, method, pathname, body, headers = { 'content-type': 'applica
   })
 }
 
-export async function startPlanner() {
+const LOCAL_AI = { ready: true, provider: 'ollama', model: 'llama3', host: 'localhost:11434', external: false }
+
+/** The AI service of rbe/orgme-ai as this program sees it. `answer` gives the status and the body of each request. */
+export async function startAiService(answer = () => [500, {}]) {
+  const folder = mkdtempSync(path.join(tmpdir(), 'ernaehrung-ki-'))
+  const token = 'a1'.repeat(32)
+  writeFileSync(path.join(folder, 'token'), `${token}\n`)
+  writeFileSync(path.join(folder, 'cert.pem'), tls.cert)
+  const requests = []
+  const service = { folder, token, requests, stateRequests: [], state: LOCAL_AI }
+  const server = https.createServer({ cert: tls.cert, key: tls.key }, async (req, res) => {
+    let text = ''
+    for await (const chunk of req) text += chunk
+    const request = { method: req.method, path: req.url, headers: req.headers, body: text && JSON.parse(text) }
+    request.gone = new Promise((resolve) => res.once('close', () => resolve(!res.writableFinished)))
+    const asksState = req.url === '/status'
+    ;(asksState ? service.stateRequests : requests).push(request)
+    const [status, body] = asksState ? [200, service.state] : await answer(request)
+    res.writeHead(status, { 'content-type': 'application/json' })
+    res.end(typeof body === 'string' ? body : JSON.stringify(body))
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  Object.assign(service, {
+    env: { ORGME_AI_CLIENT_DIR: folder, ORGME_AI_URL: `https://127.0.0.1:${server.address().port}` },
+    async stop() {
+      server.closeAllConnections()
+      await new Promise((resolve) => server.close(resolve))
+      rmSync(folder, { recursive: true, force: true })
+    },
+  })
+  return service
+}
+
+export async function startPlanner(env = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'ernaehrung-planer-'))
   const dir = path.join(root, 'planer')
-  const planner = createPlanner(dir)
+  const planner = createPlanner(dir, createAiService(env))
   const server = await startServer({
     host: '127.0.0.1',
     port: 0,

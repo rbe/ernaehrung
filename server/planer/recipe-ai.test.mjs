@@ -1,7 +1,6 @@
 // id: ADR-2026-12-25-qth
 import { describe, expect, it } from 'vitest'
-import { adaptPrompt, parseAdaptedIngredients, parseSuggestedRecipes, suggestPrompt } from './recipeAi'
-import { DAY } from './testData.test.helper'
+import { adaptPrompt, parseAdaptedIngredients, parseSuggestedRecipes, suggestPrompt } from './recipe-ai.mjs'
 
 const UNUSABLE = 'Die KI-Antwort war nicht verwertbar. Bitte erneut versuchen.'
 const rice = { name: 'Reis', quantity: '200', unit: 'g' }
@@ -11,7 +10,14 @@ describe('prompts', () => {
     const prompt = suggestPrompt({
       mealType: 'dinner',
       count: 2,
-      mergedProfile: { ...DAY.mergedProfile, personIds: ['person-7'], cuisinePreferences: ['Thai'] },
+      mergedProfile: {
+        personIds: ['person-7'],
+        excludedIngredients: ['Fleisch'],
+        cuisinePreferences: ['Thai'],
+        recipeSearchKeywords: [],
+        maxPrepTimeMins: null,
+        kitchenCapability: 'full',
+      },
     })
 
     expect(prompt).toContain('Excluded ingredients: Fleisch')
@@ -71,13 +77,13 @@ describe('reply of the model', () => {
     expect(recipe.description).toHaveLength(5000)
     expect([recipe.prepTimeMins, recipe.cookTimeMins, recipe.servings]).toEqual([0, 1440, 3])
     expect(recipe.ingredients).toHaveLength(1)
-    const [first] = recipe.ingredients!
+    const [first] = recipe.ingredients
     expect([first.name, first.quantity, first.unit, first.substituteFor].map((value) => value?.length)).toEqual([
       200, 50, 50, 200,
     ])
     expect(recipe.steps).toHaveLength(200)
-    expect(recipe.steps![0]).toHaveLength(5000)
-    expect(recipe.tags![0]).toHaveLength(200)
+    expect(recipe.steps[0]).toHaveLength(5000)
+    expect(recipe.tags[0]).toHaveLength(200)
   })
 
   it('keeps at most five suggestions and 200 ingredients', () => {
@@ -96,7 +102,7 @@ describe('reply of the model', () => {
         try {
           parse(reply)
         } catch (error) {
-          expect(`${String(error)} ${String((error as Error).cause)}`).not.toContain('geheim')
+          expect(`${String(error)} ${String(error.cause)}`).not.toContain('geheim')
         }
       }
     },
