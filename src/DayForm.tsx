@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Seg } from './controls'
 import { DATE, OPTS, blankDay, type Tag } from './model'
+import { rebased } from './rebase'
 
 type Props = {
   date: string
@@ -15,12 +16,21 @@ export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  // Load the stored day whenever the date changes. Saved values for the same
+  // Load the stored day whenever the date changes. New stored values for the same
   // date do not overwrite what is being typed.
+  const stored = tage[date]
+  const base = useRef({ date, day: form })
   useEffect(() => {
-    setForm(tage[date] ?? blankDay(date))
+    const before = base.current
+    const day = stored ?? blankDay(date)
+    base.current = { date, day }
+    if (before.date === date) {
+      setForm((f) => rebased(f, before.day, day))
+      return
+    }
+    setForm(day)
     setError('')
-  }, [date])
+  }, [date, stored])
 
   const set = <K extends keyof Tag>(key: K, value: Tag[K]) => setForm((f) => ({ ...f, [key]: value }))
 

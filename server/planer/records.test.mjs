@@ -328,6 +328,7 @@ describe('rule 3: only persons that exist', () => {
   })
 })
 
+// id: ADR-2026-12-29-fvt
 describe('finding recipes', () => {
   it('answers the short form by title, tag, and ingredient, and one recipe in full', async () => {
     const soup = await app.create('recipes', {
@@ -348,5 +349,11 @@ describe('finding recipes', () => {
     expect(all.recipes[0]).not.toHaveProperty('steps')
     expect((await app.call('GET', `/api/planer/recipes/${soup.id}`)).body).toEqual(soup)
     expect((await app.call('GET', '/api/planer/recipes/x')).status).toBe(404)
+  })
+
+  it('answers at most 40 recipes and says how many there are', async () => {
+    for (let n = 0; n < 41; n++) await app.create('recipes', { title: `Rezept ${n}`, ingredients: [] })
+    const { body } = await app.call('GET', '/api/planer/recipe-search')
+    expect([body.recipes.length, body.total]).toEqual([40, 41])
   })
 })

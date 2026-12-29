@@ -90,6 +90,20 @@ describe('single meals', () => {
     expect([answer.status, answer.body]).toEqual([400, { error }])
   })
 
+  it('changes a record with a field that the contract does not name, and keeps the field', async () => {
+    plant([{ id: 'a', datum: '2026-12-01', essen: 'Brei', marker: [], sym: {}, fremd: 1 }])
+    const answer = await api('PUT', 'mahlzeiten/a', { essen: 'Suppe' })
+    expect([answer.status, answer.body.essen]).toEqual([200, 'Suppe'])
+    expect(stored().eintraege[0]).toMatchObject({ essen: 'Suppe', fremd: 1 })
+  })
+
+  it('says that the diary is full, and stores nothing', async () => {
+    plant([{ id: 'a', datum: '2026-12-01', essen: 'Brei', notiz: 'x'.repeat(5 * 1024 * 1024 - 300) }])
+    const answer = await api('POST', 'mahlzeiten', { datum: '2026-12-02', mahlzeit: 'Mittag', essen: 'y'.repeat(900) })
+    expect([answer.status, answer.body.error]).toEqual([413, expect.stringContaining('voll')])
+    expect(stored().eintraege).toHaveLength(1)
+  })
+
   it('makes a page with the old revision fail, so that no window undoes the change', async () => {
     const page = (await app.call('GET', '/api/tagebuch')).body
     await add({ datum: '2026-12-01', essen: 'Reis' })

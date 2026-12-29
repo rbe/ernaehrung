@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MultiSeg, Scale, Seg } from './controls'
 import { BACK, DATE, MARKER_GROUPS, OPTS, SYM, type Eintrag } from './model'
+import { rebased } from './rebase'
 
 type Props = {
   initial: Eintrag
@@ -17,7 +18,15 @@ export function MealForm({ initial, editing, focusSymptoms, disabled, onSave, on
   const [busy, setBusy] = useState(false)
   const symRef = useRef<HTMLDivElement>(null)
 
+  // A stored entry that changed while it is open does not overwrite what is being typed.
+  const base = useRef(initial)
   useEffect(() => {
+    const before = base.current
+    base.current = initial
+    if (initial.id && before.id === initial.id) {
+      setForm((f) => rebased(f, before, initial))
+      return
+    }
     setForm(initial)
     setError('')
   }, [initial])

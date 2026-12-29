@@ -55,6 +55,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
       revision.current = file.revision
       current.current = file.data
       setDiary(file.data)
+      setDraft((open) => (open.id && file.data.eintraege.find((e) => e.id === open.id)) || open)
       setFilePath(file.path)
       setLoadError(false)
       setBanner('')
@@ -176,7 +177,8 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
         <header>
           <h1>Verträglichkeitstagebuch</h1>
           <p className="sub">
-            Was du isst, wie es dir danach geht, und welche Muster sich daraus ergeben. Alles bleibt auf diesem Rechner.
+            Was du isst, wie es dir danach geht, und welche Muster sich daraus ergeben. Das Tagebuch liegt in einer
+            Datei auf diesem Rechner.
           </p>
         </header>
 

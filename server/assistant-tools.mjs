@@ -111,7 +111,8 @@ const TOOLS = [
     'set_presence',
     'write',
     `PUT ${PLANNER}/presence/{date}/{personId}`,
-    'Says at which flat a person is on a day. It replaces the flat of that person on that day.',
+    'Says at which flat a person is on a day. It replaces the whole presence of that person on ' +
+      'that day: send travelOriginFlatId and tripId again when show_week gives them.',
   ],
   [
     'remove_presence',
@@ -137,7 +138,7 @@ const TOOLS = [
     'write',
     `PUT ${PLANNER}/flats/{id}`,
     'Changes the given fields of a flat, such as fridgeContents. Every other field stays. A list replaces the stored list, ' +
-      'so read the flat first.',
+      'so read the flat first, and do not change a list that you got cut.',
   ],
 ]
 

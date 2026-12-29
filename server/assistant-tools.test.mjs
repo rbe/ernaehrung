@@ -26,6 +26,24 @@ describe('the tools for the assistant', () => {
     }
   })
 
+  it('change no person, profile, trip, or vote, and delete no flat', () => {
+    const changing = assistantTools.filter((tool) => tool.kind !== 'read').map((tool) => tool.name)
+    expect(changing).toEqual([
+      'add_meal',
+      'change_meal',
+      'delete_meal',
+      'set_day',
+      'add_recipe',
+      'change_recipe',
+      'delete_recipe',
+      'set_presence',
+      'remove_presence',
+      'plan_meal',
+      'replace_day_meals',
+      'change_flat',
+    ])
+  })
+
   it('hold the whole input without a reference into the contract', () => {
     expect(JSON.stringify(assistantTools)).not.toContain('$ref')
     expect(tool('change_meal').input.required).toEqual(['id'])

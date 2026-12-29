@@ -6,13 +6,16 @@ import {
   MIN_DIFF,
   MIN_N,
   newId,
+  normalizeDay,
   normalizeDiary,
+  normalizeEntry,
   onsetCounts,
   scores,
   sortEntries,
 } from '../shared/diary.mjs'
 import { isCalendarDay } from './planer/dates.mjs'
 import { RequestError } from './request-error.mjs'
+import { DiaryInputError } from './tagebuch-api.mjs'
 
 // One meal entry or one day review of the diary at a time (docs/adr/ADR-2026-12-29-fvt.md).
 
@@ -114,9 +117,22 @@ function checkedMeal(entry) {
   return hasBread ? entry : { ...entry, backHerkunft: '', backTeig: '' }
 }
 
+/** The two reasons why the store refuses a diary, with a text for the user. Any other error stays. */
+function writeProblem(error) {
+  if (error instanceof DiaryInputError && error.message === 'too-large')
+    return new RequestError(413, 'Das Tagebuch ist voll: Die Datei darf höchstens 5 MB groß sein')
+  if (error.message === 'conflict')
+    return new RequestError(409, 'Das Tagebuch wurde gerade geändert. Bitte noch einmal versuchen')
+  return error
+}
+
 function change(store, revise) {
   const { data, revision } = store.read()
-  store.write(revise(data), revision)
+  try {
+    store.write(revise(data), revision)
+  } catch (error) {
+    throw writeProblem(error)
+  }
 }
 
 export function addMeal(store, input) {
@@ -138,7 +154,7 @@ export function changeMeal(store, id, patch) {
     changed = checkedMeal({ ...stored, ...trimmed(patch), sym, geaendert: new Date().toISOString() })
     return { ...data, eintraege: data.eintraege.map((entry) => (entry === stored ? changed : entry)) }
   })
-  return shortRecord(changed)
+  return shortRecord(normalizeEntry(changed))
 }
 
 export function deleteMeal(store, id) {
@@ -156,5 +172,5 @@ export function changeDay(store, datum, patch) {
     changed = { ...data.tage[datum], ...trimmed(patch), datum, geaendert: new Date().toISOString() }
     return { ...data, tage: { ...data.tage, [datum]: changed } }
   })
-  return shortRecord(changed)
+  return shortRecord(normalizeDay(datum, changed))
 }
