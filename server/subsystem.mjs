@@ -91,9 +91,9 @@ export function hasBearerToken(header, token) {
   return crypto.timingSafeEqual(given, expected)
 }
 
-/** The body of `GET /health` (rule 2 of the contract). */
+/** The body of `GET /health` (rules 2 and 17 of the contract). */
 export function healthBody(version) {
-  return { name: SUBSYSTEM_NAME, version, contract: CONTRACT_VERSION }
+  return { name: SUBSYSTEM_NAME, version, contract: CONTRACT_VERSION, tools: true }
 }
 
 /** Reads the version of package.json beside the server folder. */

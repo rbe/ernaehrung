@@ -327,3 +327,33 @@ describe('rule 3: only persons that exist', () => {
     expect(app.json('persons.json')).toHaveLength(50)
   })
 })
+
+// id: ADR-2026-12-29-fvt
+describe('finding recipes', () => {
+  it('answers the short form by title, tag, and ingredient, and one recipe in full', async () => {
+    const soup = await app.create('recipes', {
+      title: 'Linsensuppe',
+      tags: ['Winter'],
+      ingredients: [{ name: 'Rote Linsen', quantity: '200', unit: 'g' }],
+      steps: ['Kochen'],
+    })
+    await app.create('recipes', { title: 'Salat', ingredients: [] })
+    const search = async (query) => (await app.call('GET', `/api/planer/recipe-search${query}`)).body
+    for (const text of ['suppe', 'WINTER', 'rote'])
+      expect(
+        (await search(`?text=${text}`)).recipes.map((r) => r.id),
+        text,
+      ).toEqual([soup.id])
+    const all = await search('')
+    expect(all.total).toBe(2)
+    expect(all.recipes[0]).not.toHaveProperty('steps')
+    expect((await app.call('GET', `/api/planer/recipes/${soup.id}`)).body).toEqual(soup)
+    expect((await app.call('GET', '/api/planer/recipes/x')).status).toBe(404)
+  })
+
+  it('answers at most 40 recipes and says how many there are', async () => {
+    for (let n = 0; n < 41; n++) await app.create('recipes', { title: `Rezept ${n}`, ingredients: [] })
+    const { body } = await app.call('GET', '/api/planer/recipe-search')
+    expect([body.recipes.length, body.total]).toEqual([40, 41])
+  })
+})

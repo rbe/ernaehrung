@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { ConflictError, ContractError, createClient } from '../client/src/index.ts'
 import { createStore, handleTagebuchApi } from '../server/tagebuch-api.mjs'
+import { diaryOperations, isDiaryRoute } from '../server/diary-routes.mjs'
 import { isPlannerPath, plannerOperations } from '../server/planer/planner-api.mjs'
 import { startServer } from '../server/server.mjs'
 import { generateSelfSignedCertificate } from '../server/tls-cert.mjs'
@@ -88,7 +89,13 @@ describe('openapi contract', () => {
     })
     expect(Object.keys(spec.paths)).toEqual([
       '/health',
+      '/tools',
       '/api/tagebuch',
+      '/api/tagebuch/mahlzeiten',
+      '/api/tagebuch/mahlzeiten/{id}',
+      '/api/tagebuch/tage',
+      '/api/tagebuch/tage/{datum}',
+      '/api/tagebuch/auswertung',
       '/api/planer/persons',
       '/api/planer/persons/{id}',
       '/api/planer/profiles',
@@ -99,6 +106,7 @@ describe('openapi contract', () => {
       '/api/planer/trips/{id}',
       '/api/planer/recipes',
       '/api/planer/recipes/{id}',
+      '/api/planer/recipe-search',
       '/api/planer/recipes/{id}/votes/{personId}',
       '/api/planer/presence/{date}/{personId}',
       '/api/planer/mealplans/{date}/{flatId}',
@@ -120,6 +128,14 @@ describe('openapi contract', () => {
       .filter(([template]) => isPlannerPath(template))
       .flatMap(([template, methods]) => Object.keys(methods).map((method) => `${method} ${template}`))
     expect(plannerOperations().sort()).toEqual(operations.sort())
+  })
+
+  it('has one handler for each operation on single records of the diary, and no other', () => {
+    // id: ADR-2026-12-29-fvt
+    const operations = Object.entries(spec.paths)
+      .filter(([template]) => isDiaryRoute(template))
+      .flatMap(([template, methods]) => Object.keys(methods).map((method) => `${method} ${template}`))
+    expect(diaryOperations().sort()).toEqual(operations.sort())
   })
 
   it('declares 400 for each planner operation with a part in the address', () => {

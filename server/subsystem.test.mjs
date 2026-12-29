@@ -115,9 +115,9 @@ describe('diary as a subsystem of OrgMe', () => {
     expect(certificate.subjectAltName).toContain('IP Address:127.0.0.1')
   })
 
-  it('answers GET /health with the name, the version of package.json, and contract 3', () => {
+  it('answers GET /health with the name, the version of package.json, contract 4, and the flag tools', () => {
     const version = packageVersion()
-    expect(healthBody(version)).toEqual({ name: 'ernaehrung', version, contract: 4 })
+    expect(healthBody(version)).toEqual({ name: 'ernaehrung', version, contract: 4, tools: true })
   })
 
   it('refuses every route without the token and serves them with it', async () => {
@@ -141,7 +141,7 @@ describe('diary as a subsystem of OrgMe', () => {
     const { port } = server.address()
     const auth = { authorization: `Bearer ${TOKEN}` }
     try {
-      for (const pathname of ['/health', '/api/tagebuch', '/']) {
+      for (const pathname of ['/health', '/tools', '/api/tagebuch', '/api/tagebuch/mahlzeiten', '/']) {
         const refused = await request(port, pair.cert, { pathname })
         expect(refused.status).toBe(401)
         expect(refused.headers['www-authenticate']).toBe('Bearer')
@@ -151,7 +151,7 @@ describe('diary as a subsystem of OrgMe', () => {
 
       const health = await request(port, pair.cert, { pathname: '/health', headers: auth })
       expect(health.status).toBe(200)
-      expect(JSON.parse(health.body)).toEqual({ name: 'ernaehrung', version: '1.2.3', contract: 4 })
+      expect(JSON.parse(health.body)).toEqual({ name: 'ernaehrung', version: '1.2.3', contract: 4, tools: true })
 
       const saved = await request(port, pair.cert, {
         method: 'PUT',

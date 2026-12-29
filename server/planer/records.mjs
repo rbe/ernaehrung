@@ -9,6 +9,9 @@ import { compatibilityOf } from './views.mjs'
 const PALETTE = ['#4f46e5', '#0f766e', '#b45309', '#be185d', '#15803d', '#1d4ed8']
 // likes, skips, and each list of persons hold 50 ids.
 const MAX_PERSONS = 50
+// A model reads the found recipes, so the answer stays short.
+const MAX_FOUND_RECIPES = 40
+const MAX_FOUND_TAGS = 5
 // The field of a record that names persons.
 const PERSON_FIELDS = { profiles: 'assignedTo', trips: 'persons', flats: 'defaultOccupants' }
 
@@ -107,6 +110,30 @@ function presenter(files, list) {
 
 export function listRecords(files, list) {
   return files.readList(list).map(presenter(files, list))
+}
+
+const holds = (text, term) => text.toLowerCase().includes(term)
+
+/** The short form of each recipe whose title, tag, or ingredient holds `text`. */
+export function searchRecipes(files, text) {
+  const term = text.trim().toLowerCase()
+  const found = listRecords(files, 'recipes').filter((recipe) =>
+    [recipe.title, ...recipe.tags, ...recipe.ingredients.map(({ name }) => name)].some((part) => holds(part, term)),
+  )
+  return {
+    total: found.length,
+    recipes: found
+      .slice(0, MAX_FOUND_RECIPES)
+      .map(({ id, title, tags, prepTimeMins, cookTimeMins, servings, incompatibleProfileIds }) => ({
+        id,
+        title,
+        tags: tags.slice(0, MAX_FOUND_TAGS),
+        prepTimeMins,
+        cookTimeMins,
+        servings,
+        incompatibleProfileIds,
+      })),
+  }
 }
 
 export function createRecord(files, list, input) {
