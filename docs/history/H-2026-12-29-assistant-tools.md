@@ -28,7 +28,7 @@ proposals: []
 - api-design: findings fixed: a full diary answers `413` and a write conflict `409`, not `500`. A stored record with an unknown field no longer gives `500` after the write.
 - observability: no log line for each request, and an unknown error logs its kind and place.
 - performance: a request reads the diary once, and a write reads it once more for the revision. `list_flats` and the other lists of the planner have no limit, and OrgMe cuts them at 20,000 characters.
-- Findings fixed in the documents: ADR-0001, ADR-0004, the glossary row `contract`, and rule 5 of the new ADR.
+- Findings fixed in the documents: [ADR-0001](../adr/ADR-0001.md), [ADR-0004](../adr/ADR-0004.md), the glossary row `contract`, and rule 5 of the new ADR.
 - Tried in the pod of OrgMe with the real images and a stand-in for Ollama: add, list, change, and delete a meal, change a day, analysis. Not tried: a real model, a Mac.
 - All six gates passed.
 - regression: `src/DiaryPage.test.tsx` failed on the old page.
