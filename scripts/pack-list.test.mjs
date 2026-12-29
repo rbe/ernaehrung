@@ -16,21 +16,23 @@ const packedNames = [
   'README.md',
   'package.json',
   'bin/ernaehrung.mjs',
-  'server/cli.mjs',
-  'server/server.mjs',
-  'server/subsystem.mjs',
   'src/ui/index.ts',
-  'server/tagebuch-api.mjs',
-  'server/tls-cert.mjs',
   'shared/openapi.json',
   'shared/types.ts',
+  'shared/diary.d.mts',
+  'shared/diary.mjs',
   'shared/validate.mjs',
 ]
 
-// Every module of the planner that is not a test or a test helper.
-const plannerModules = readdirSync(path.join(root, 'server/planer'))
-  .filter((name) => name.endsWith('.mjs') && !name.includes('.test.') && name !== 'test-harness.mjs')
-  .map((name) => `server/planer/${name}`)
+// The server for npm run preview, which no package and no image needs.
+const NOT_SHIPPED = ['serve.mjs', 'test-harness.mjs']
+
+// Every module of the server that is not a test or a test helper.
+const serverModules = ['server', 'server/planer'].flatMap((folder) =>
+  readdirSync(path.join(root, folder))
+    .filter((name) => name.endsWith('.mjs') && !name.includes('.test.') && !NOT_SHIPPED.includes(name))
+    .map((name) => `${folder}/${name}`),
+)
 
 describe('packed files', () => {
   it('packs the built app and leaves instruction files out', () => {
@@ -39,12 +41,12 @@ describe('packed files', () => {
       encoding: 'utf8',
     })
     const files = JSON.parse(raw)[0].files.map((file) => file.path)
-    for (const name of [...packedNames, ...plannerModules]) expect(files, name).toContain(name)
+    for (const name of [...packedNames, ...serverModules]) expect(files, name).toContain(name)
     for (const file of files) {
       expect(file, file).toMatch(
-        /^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(cli|server|subsystem|tagebuch-api|tls-cert)\.mjs|server\/planer\/[a-z-]+\.mjs|shared\/(openapi\.json|types\.ts|validate\.mjs)|dist\/|src\/)/,
+        /^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(planer\/)?[a-z-]+\.mjs|shared\/(diary\.d\.mts|diary\.mjs|openapi\.json|types\.ts|validate\.mjs)|dist\/|src\/)/,
       )
-      expect(file, file).not.toMatch(/\.test\.|test-harness/)
+      expect(file, file).not.toMatch(/\.test\.|test-harness|serve\.mjs/)
       expect(file, file).not.toMatch(
         /^(CLAUDE\.md|apm\.yml|apm\.lock\.yaml|docs\/|client\/|scripts\/|data\/|artifact\/|\.claude\/|\.github\/)/,
       )
@@ -71,10 +73,10 @@ describe('ignore files', () => {
     expect(image).not.toContain('.claude')
   })
 
-  it('stages every module of the planner in the build output of the image', () => {
+  it('stages every module of the server in the build output of the image', () => {
     // id: ADR-2026-12-25-qth
     const makefile = read('Makefile')
-    for (const name of plannerModules) expect(makefile, name).toContain(name)
+    for (const name of [...serverModules, 'shared/diary.mjs']) expect(makefile, name).toContain(name)
   })
 
   it('stages no private or instruction file in the build output of the image', () => {

@@ -1,4 +1,4 @@
-import { requestSchemaName, responseErrors, schemaErrors } from '../../shared/validate.mjs'
+import { createJsonRoutes } from '../json-routes.mjs'
 import { AiServiceError, AI_FAILURE_TEXT, createAiService } from './ai-service.mjs'
 import { addDays, isCalendarDay, isoWeekOf, monthOf } from './dates.mjs'
 import { PlannerError } from './errors.mjs'
@@ -7,13 +7,13 @@ import { createJobs } from './jobs.mjs'
 import { deletePresence, planRecipe, setMealPlan, setPresence } from './months.mjs'
 import { deletePerson } from './person-removal.mjs'
 import { deleteFlat, deleteTrip } from './place-removal.mjs'
-import { problemText } from './problems.mjs'
 import {
   changeOnboarding,
   createRecord,
   deleteRecord,
   findRecord,
   listRecords,
+  searchRecipes,
   updateRecord,
   voteRecipe,
 } from './records.mjs'
@@ -30,7 +30,6 @@ import { dayDetail, shoppingList, weekOverview } from './views.mjs'
 // The HTTP routes of the food planner (docs/adr/ADR-2026-12-25-qth.md).
 
 const BASE = '/api/planer'
-const MAX_BODY_BYTES = 1_000_000
 const FAILED = 'Der Planer konnte die Anfrage nicht ausführen.'
 
 const ok = (body) => ({ status: 200, body })
@@ -153,6 +152,8 @@ function listRoutes(list, path) {
   }
 }
 
+const { [`${BASE}/recipes/{id}`]: recipeRoute, ...recipeListRoute } = listRoutes('recipes', 'recipes')
+
 const day = (params) => requiredDay(params.date, 'date')
 
 const ROUTES = {
@@ -160,7 +161,12 @@ const ROUTES = {
   ...listRoutes('profiles', 'profiles'),
   ...listRoutes('flats', 'flats'),
   ...listRoutes('trips', 'trips'),
-  ...listRoutes('recipes', 'recipes'),
+  ...recipeListRoute,
+  [`${BASE}/recipes/{id}`]: {
+    get: (files, { params }) => ok(findRecord(listRecords(files, 'recipes'), 'recipes', params.id)),
+    ...recipeRoute,
+  },
+  [`${BASE}/recipe-search`]: { get: (files, { query }) => ok(searchRecipes(files, query.get('text') ?? '')) },
   [`${BASE}/recipes/{id}/votes/{personId}`]: {
     put: (files, { params, body }) => ok(voteRecipe(files, params.id, params.personId, body.vote)),
   },
@@ -197,132 +203,20 @@ const ROUTES = {
   },
 }
 
-/** Returns each handled operation as `method path`, for the check against the OpenAPI file. */
-export function plannerOperations() {
-  return Object.entries(ROUTES).flatMap(([template, methods]) =>
-    Object.keys(methods).map((method) => `${method} ${template}`),
-  )
-}
-
 export function isPlannerPath(pathname) {
   return pathname.startsWith(`${BASE}/`) || pathname.startsWith('/jobs/')
 }
 
-function matchTemplate(template, segments) {
-  const parts = template.split('/')
-  if (parts.length !== segments.length) return null
-  const params = {}
-  for (const [index, part] of parts.entries()) {
-    if (part.startsWith('{') && segments[index]) params[part.slice(1, -1)] = segments[index]
-    else if (part !== segments[index]) return null
-  }
-  return params
-}
+const api = createJsonRoutes(ROUTES, {
+  name: 'Planer',
+  failedText: FAILED,
+  // A MisfitError is our own and names only a file.
+  safeText: (error) => (error instanceof MisfitError ? error.message : null),
+})
 
-function findRoute(pathname) {
-  const segments = pathname.split('/')
-  for (const [template, methods] of Object.entries(ROUTES)) {
-    const params = matchTemplate(template, segments)
-    if (params) return { template, methods, params }
-  }
-  return null
-}
-
-function decodeParams(params) {
-  try {
-    return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, decodeURIComponent(value)]))
-  } catch {
-    throw new PlannerError(400, 'Die Adresse ist ungültig.')
-  }
-}
-
-// A body over the limit is read to its end and dropped, so that the answer reaches the client.
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    const chunks = []
-    let size = 0
-    req.on('data', (chunk) => {
-      size += chunk.length
-      if (size <= MAX_BODY_BYTES) chunks.push(chunk)
-      else chunks.length = 0
-    })
-    req.on('end', () => {
-      if (size > MAX_BODY_BYTES) reject(new PlannerError(413, 'Die Anfrage ist zu groß.'))
-      else resolve(Buffer.concat(chunks).toString('utf8'))
-    })
-    req.on('error', reject)
-  })
-}
-
-// A page of another origin can send a body without a question only with another content type.
-function assertJsonContent(req) {
-  const [type] = String(req.headers['content-type'] ?? '').split(';')
-  if (type.trim().toLowerCase() !== 'application/json') {
-    throw new PlannerError(400, 'Die Anfrage muss den Inhaltstyp application/json haben.')
-  }
-}
-
-async function checkedBody(req, schema) {
-  const text = await readBody(req)
-  assertJsonContent(req)
-  let body
-  try {
-    body = JSON.parse(text)
-  } catch {
-    throw new PlannerError(400, 'Die Anfrage enthält kein gültiges JSON.')
-  }
-  const errors = schemaErrors(schema, body)
-  if (errors) throw new PlannerError(400, problemText(errors[0]))
-  return body
-}
-
-function emit(res, status, body) {
-  res.statusCode = status
-  res.setHeader('cache-control', 'no-store')
-  res.setHeader('x-content-type-options', 'nosniff')
-  if (body === undefined) {
-    res.end()
-    return
-  }
-  res.setHeader('content-type', 'application/json; charset=utf-8')
-  res.end(JSON.stringify(body))
-}
-
-/**
- * Writes an answer, or 500 when it misses the contract.
- * Only the schema path and the keyword are logged: an answer holds personal data.
- */
-export function sendChecked(res, method, template, { status, body }) {
-  const errors = body === undefined ? null : responseErrors(method, template, status, body)
-  if (!errors) {
-    emit(res, status, body)
-    return
-  }
-  const where = errors.map((e) => `${e.schemaPath} ${e.keyword}`).join('; ')
-  console.error(`Planer: Antwort ${status} passt nicht zum Vertrag (${method} ${template}): ${where}`)
-  emit(res, 500, { error: FAILED })
-}
-
-// The text of a foreign error can quote data or an absolute path, so only its kind and its place are logged.
-// A MisfitError is our own and names only a file.
-function logFailure(error) {
-  if (error instanceof PlannerError) {
-    console.error(`Planer: ${error.message}`)
-    return
-  }
-  const what = error instanceof MisfitError ? error.message : (error?.code ?? error?.name ?? 'Fehler')
-  const frames = String(error?.stack ?? '')
-    .split('\n')
-    .filter((line) => line.startsWith('    at '))
-  console.error([`Planer: ${what}`, ...frames].join('\n'))
-}
-
-function errorAnswer(error) {
-  const known = error instanceof PlannerError
-  const status = known ? error.status : 500
-  if (status >= 500) logFailure(error)
-  return { status, body: { error: known ? error.message : FAILED } }
-}
+/** Each handled operation as `method path`, for the check against the OpenAPI file. */
+export const plannerOperations = api.operations
+export const sendChecked = api.sendChecked
 
 /** The text that a person reads for a question that failed. The cause goes to the log. */
 function questionFailure(error) {
@@ -334,45 +228,17 @@ function questionFailure(error) {
     console.error(`Planer: ${error.message}`)
     return AI_FAILURE_TEXT[error.failure]
   }
-  logFailure(error)
+  api.logFailure(error)
   return FAILED
-}
-
-async function answer({ files, ai, jobs }, req, route, method) {
-  const params = decodeParams(route.params)
-  const query = new URLSearchParams(req.url.split('#')[0].split('?').slice(1).join('?'))
-  const schema = requestSchemaName(method, route.template)
-  const body = schema ? await checkedBody(req, schema) : undefined
-  return route.methods[method](files, { params, query, body, ai, jobs })
-}
-
-async function handle(services, req, res) {
-  const route = findRoute(req.url.split(/[?#]/)[0])
-  if (!route) {
-    emit(res, 404, { error: 'not-found' })
-    return
-  }
-  const method = String(req.method).toLowerCase()
-  if (!Object.hasOwn(route.methods, method)) {
-    emit(res, 405, { error: 'method' })
-    return
-  }
-  let result
-  try {
-    result = await answer(services, req, route, method)
-  } catch (error) {
-    result = errorAnswer(error)
-  }
-  sendChecked(res, method, route.template, result)
 }
 
 /** The planner of one folder: its request handler and its start work. */
 export function createPlanner(dir, ai = createAiService()) {
   const files = createPlannerFiles(dir)
-  const services = { files, ai, jobs: createJobs(questionFailure) }
+  const services = { ai, jobs: createJobs(questionFailure) }
   return {
     dir,
     seed: () => seedStarterProfiles(files),
-    handle: (req, res) => handle(services, req, res).catch(logFailure),
+    handle: (req, res) => api.handle(files, req, res, services),
   }
 }

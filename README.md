@@ -61,9 +61,15 @@ Eine lokale KI wie Ollama reicht. Eine Cloud-KI antwortet nur, wenn dort der Sch
 
 Der Planer schreibt seine Dateien in den Ordner `planer` neben der Tagebuchdatei, also standardmäßig nach `data/planer/`. Ist eine dieser Dateien beschädigt, nennt die App die Datei und ändert sie nicht.
 
+## Assistent von OrgMe
+
+Läuft das Programm in OrgMe, kann der Assistent dort das Tagebuch, die Auswertung und den Essensplaner lesen. Er kann auch Mahlzeiten und Tage eintragen, ändern und löschen, Rezepte pflegen und Mahlzeiten planen. Das geht erst, wenn du in OrgMe unter Einstellungen → KI-Assistent den Schalter „Werkzeuge von ernaehrung“ einschaltest. Neben dem Schalter steht, an welche KI die Daten gehen.
+
+Ist die Seite des Tagebuchs offen, während der Assistent etwas ändert, zeigt sie die Änderung erst nach dem Neuladen.
+
 ## HTTP-Client
 
-Ein anderes Programm auf diesem Rechner spricht das Tagebuch über `GET` und `PUT /api/tagebuch` an, den Essensplaner über die Routen unter `/api/planer/`. Eine Anfrage an die KI ist ein Job: Die Route antwortet mit einer `id`, und `GET /jobs/{id}` liefert den Stand. Das Client-Paket kennt nur das Tagebuch. Der Vertrag steht in `shared/openapi.json`. Der Build schreibt die TypeScript-Typen nach `shared/types.ts`. Server und Client prüfen jede Anfrage und jede Antwort dagegen.
+Ein anderes Programm auf diesem Rechner spricht das Tagebuch über `GET` und `PUT /api/tagebuch` an, einzelne Mahlzeiten und Tage über die Routen unter `/api/tagebuch/`, den Essensplaner über die Routen unter `/api/planer/`. Eine Anfrage an die KI ist ein Job: Die Route antwortet mit einer `id`, und `GET /jobs/{id}` liefert den Stand. Das Client-Paket kennt nur das Tagebuch. Der Vertrag steht in `shared/openapi.json`. Der Build schreibt die TypeScript-Typen nach `shared/types.ts`. Server und Client prüfen jede Anfrage und jede Antwort dagegen.
 
 Das Paket heißt `@rbe/ernaehrung-client`. Der Workflow `.github/workflows/publish-client.yml` packt es, legt ein GitHub-Release an und veröffentlicht es bei GitHub Packages. Auslöser sind ein manueller Lauf und Tags `client-v*`. Dieser Workflow ist nicht die App-Pipeline.
 

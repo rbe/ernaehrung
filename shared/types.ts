@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tools for the assistant of OrgMe (rule 17 of the contract) */
+        get: operations["getTools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tagebuch": {
         parameters: {
             query?: never;
@@ -32,6 +49,93 @@ export interface paths {
         get: operations["getTagebuch"];
         /** Replace the diary file */
         put: operations["putTagebuch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tagebuch/mahlzeiten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the meal entries, newest first */
+        get: operations["listMeals"];
+        put?: never;
+        /** Add a meal entry */
+        post: operations["addMeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tagebuch/mahlzeiten/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change fields of a meal entry */
+        put: operations["changeMeal"];
+        post?: never;
+        /** Delete a meal entry */
+        delete: operations["deleteMeal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tagebuch/tage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the day reviews, newest first */
+        get: operations["listDays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tagebuch/tage/{datum}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change fields of the review of a day, or create it */
+        put: operations["changeDay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tagebuch/auswertung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare the rated meals with and without each feature */
+        get: operations["analyseMeals"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -208,12 +312,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read a recipe */
+        get: operations["getRecipe"];
         /** Change fields of a recipe */
         put: operations["updateRecipe"];
         post?: never;
         /** Delete a recipe */
         delete: operations["deleteRecipe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planer/recipe-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find recipes by a word, in short form */
+        get: operations["searchRecipes"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -500,6 +622,11 @@ export interface components {
             version: string;
             /** @enum {integer} */
             contract: 4;
+            /**
+             * @description The subsystem answers GET /tools.
+             * @enum {boolean}
+             */
+            tools: true;
         };
         Unauthorized: {
             /** @enum {string} */
@@ -868,6 +995,254 @@ export interface components {
             /** @description Set when state is failed. A text for a person. */
             error: string | null;
         };
+        /** @description How strong each symptom was: 0 none, 1 light, 2 clear, 3 strong, null not rated. */
+        SymptomeInput: {
+            /** @description Völlegefühl, Druck im Oberbauch */
+            voelle?: number | null;
+            /** @description Sodbrennen, Aufstoßen */
+            sodbrennen?: number | null;
+            /** @description Blähbauch */
+            blaehbauch?: number | null;
+            /** @description Winde */
+            winde?: number | null;
+            /** @description Bauchschmerz, Krämpfe */
+            schmerz?: number | null;
+        };
+        /** @description The body that creates an Eintrag. It needs essen or marker. The server sets the id. */
+        EintragInput: {
+            /** @description The day, as YYYY-MM-DD. */
+            datum: string;
+            /** @description The time, as HH:MM. */
+            zeit?: string;
+            /**
+             * @description Which meal.
+             * @enum {string}
+             */
+            mahlzeit: "" | "Frühstück" | "Mittag" | "Abend" | "Snack";
+            /**
+             * @description Where.
+             * @enum {string}
+             */
+            ort?: "" | "Zuhause" | "Hotel" | "Arbeit" | "Restaurant" | "unterwegs";
+            /** @description The food with all named ingredients, in the words of the user. */
+            essen?: string;
+            /** @description The drinks. */
+            getraenke?: string;
+            /**
+             * @description The size.
+             * @enum {string}
+             */
+            portion?: "" | "klein" | "normal" | "groß" | "sehr groß";
+            /**
+             * @description How fast.
+             * @enum {string}
+             */
+            tempo?: "" | "in Ruhe" | "normal" | "hastig";
+            /** @description How the food was prepared. */
+            zubereitung?: ("roh" | "gekocht, gegart" | "gebraten" | "frittiert" | "aufgewärmt")[];
+            /** @description The ingredients: zwiebel = Zwiebel, lauch = Lauch, knoblauch = Knoblauch, broetchen = Weizenbrötchen, weissbrot = Toast, Weißbrot, mischbrot = Misch-, Roggenbrot, vollkorn = Vollkornbrot, dinkel = Dinkel, suessgebaeck = Croissant, Kuchen, hafer = Haferflocken, muesli = Müsli, Trockenobst, nudeln = Nudeln (Weizen), reis = Reis, kartoffel = Kartoffeln, milch = Milch, joghurt = Joghurt, Quark, kaese = Käse, paprika = Paprika, karotte = Karotten, kohl = Kohl, huelsen = Hülsenfrüchte, rohkost = Rohkost, Salat, pilze = Pilze, apfelbirne = Apfel, Birne, steinobst = Steinobst, banane = Banane, beeren = Beeren, eier = Eier, wurst = Wurst, Speck, fleisch = Fleisch, Fisch, fettreich = fettreich, frittiert, ketchup = Ketchup, Fertigsoße, scharf = scharf, suessstoff = Zuckerersatz, Light, kaffee = Kaffee, alkohol = Alkohol, kohlensaeure = Kohlensäure. */
+            marker?: ("zwiebel" | "lauch" | "knoblauch" | "broetchen" | "weissbrot" | "mischbrot" | "vollkorn" | "dinkel" | "suessgebaeck" | "hafer" | "muesli" | "nudeln" | "reis" | "kartoffel" | "milch" | "joghurt" | "kaese" | "paprika" | "karotte" | "kohl" | "huelsen" | "rohkost" | "pilze" | "apfelbirne" | "steinobst" | "banane" | "beeren" | "eier" | "wurst" | "fleisch" | "fettreich" | "ketchup" | "scharf" | "suessstoff" | "kaffee" | "alkohol" | "kohlensaeure")[];
+            /**
+             * @description Where the bread or pastry is from. Only with a marker for bread or pastry.
+             * @enum {string}
+             */
+            backHerkunft?: "" | "Bäcker" | "Supermarkt, Aufback" | "Hotel" | "verpackt" | "selbst gebacken";
+            /**
+             * @description The dough. Only with a marker for bread or pastry.
+             * @enum {string}
+             */
+            backTeig?: "" | "Sauerteig, lange Führung" | "normal, schnell" | "weiß nicht";
+            sym?: components["schemas"]["SymptomeInput"];
+            /**
+             * @description When the symptoms began after the meal.
+             * @enum {string}
+             */
+            beginn?: "" | "unter 30 min" | "30 min – 2 h" | "2 – 6 h" | "später";
+            /** @description How long the symptoms lasted. */
+            dauer?: string;
+            /** @description A note. */
+            notiz?: string;
+        };
+        /** @description The fields of an Eintrag to change. A field that is missing stays as it is, also inside sym. */
+        EintragPatch: {
+            /** @description The day, as YYYY-MM-DD. */
+            datum?: string;
+            /** @description The time, as HH:MM. */
+            zeit?: string;
+            /**
+             * @description Which meal.
+             * @enum {string}
+             */
+            mahlzeit?: "" | "Frühstück" | "Mittag" | "Abend" | "Snack";
+            /**
+             * @description Where.
+             * @enum {string}
+             */
+            ort?: "" | "Zuhause" | "Hotel" | "Arbeit" | "Restaurant" | "unterwegs";
+            /** @description The food with all named ingredients, in the words of the user. */
+            essen?: string;
+            /** @description The drinks. */
+            getraenke?: string;
+            /**
+             * @description The size.
+             * @enum {string}
+             */
+            portion?: "" | "klein" | "normal" | "groß" | "sehr groß";
+            /**
+             * @description How fast.
+             * @enum {string}
+             */
+            tempo?: "" | "in Ruhe" | "normal" | "hastig";
+            /** @description How the food was prepared. */
+            zubereitung?: ("roh" | "gekocht, gegart" | "gebraten" | "frittiert" | "aufgewärmt")[];
+            /** @description The ingredients: zwiebel = Zwiebel, lauch = Lauch, knoblauch = Knoblauch, broetchen = Weizenbrötchen, weissbrot = Toast, Weißbrot, mischbrot = Misch-, Roggenbrot, vollkorn = Vollkornbrot, dinkel = Dinkel, suessgebaeck = Croissant, Kuchen, hafer = Haferflocken, muesli = Müsli, Trockenobst, nudeln = Nudeln (Weizen), reis = Reis, kartoffel = Kartoffeln, milch = Milch, joghurt = Joghurt, Quark, kaese = Käse, paprika = Paprika, karotte = Karotten, kohl = Kohl, huelsen = Hülsenfrüchte, rohkost = Rohkost, Salat, pilze = Pilze, apfelbirne = Apfel, Birne, steinobst = Steinobst, banane = Banane, beeren = Beeren, eier = Eier, wurst = Wurst, Speck, fleisch = Fleisch, Fisch, fettreich = fettreich, frittiert, ketchup = Ketchup, Fertigsoße, scharf = scharf, suessstoff = Zuckerersatz, Light, kaffee = Kaffee, alkohol = Alkohol, kohlensaeure = Kohlensäure. */
+            marker?: ("zwiebel" | "lauch" | "knoblauch" | "broetchen" | "weissbrot" | "mischbrot" | "vollkorn" | "dinkel" | "suessgebaeck" | "hafer" | "muesli" | "nudeln" | "reis" | "kartoffel" | "milch" | "joghurt" | "kaese" | "paprika" | "karotte" | "kohl" | "huelsen" | "rohkost" | "pilze" | "apfelbirne" | "steinobst" | "banane" | "beeren" | "eier" | "wurst" | "fleisch" | "fettreich" | "ketchup" | "scharf" | "suessstoff" | "kaffee" | "alkohol" | "kohlensaeure")[];
+            /**
+             * @description Where the bread or pastry is from. Only with a marker for bread or pastry.
+             * @enum {string}
+             */
+            backHerkunft?: "" | "Bäcker" | "Supermarkt, Aufback" | "Hotel" | "verpackt" | "selbst gebacken";
+            /**
+             * @description The dough. Only with a marker for bread or pastry.
+             * @enum {string}
+             */
+            backTeig?: "" | "Sauerteig, lange Führung" | "normal, schnell" | "weiß nicht";
+            sym?: components["schemas"]["SymptomeInput"];
+            /**
+             * @description When the symptoms began after the meal.
+             * @enum {string}
+             */
+            beginn?: "" | "unter 30 min" | "30 min – 2 h" | "2 – 6 h" | "später";
+            /** @description How long the symptoms lasted. */
+            dauer?: string;
+            /** @description A note. */
+            notiz?: string;
+        };
+        /** @description The fields of a Tag to change. A field that is missing stays as it is. */
+        TagPatch: {
+            /**
+             * @description The stool: keiner for none, else the type 1 to 7 of the Bristol scale.
+             * @enum {string}
+             */
+            stuhl?: "" | "keiner" | "1" | "2" | "3" | "4" | "5" | "6" | "7";
+            /** @description How often. */
+            anzahl?: number | null;
+            /**
+             * @description The sleep.
+             * @enum {string}
+             */
+            schlaf?: "" | "gut" | "mittel" | "schlecht";
+            /**
+             * @description The stress from 0 (none) to 3 (strong).
+             * @enum {string}
+             */
+            stress?: "" | "0" | "1" | "2" | "3";
+            /** @description Exercise. */
+            bewegung?: string;
+            /** @description Medication. */
+            medikamente?: string;
+            /** @description A note. */
+            notiz?: string;
+        };
+        /** @description An Eintrag without its empty fields and its time stamps. */
+        KurzEintrag: {
+            id: string;
+            datum: string;
+            zeit?: string;
+            mahlzeit?: string;
+            ort?: string;
+            essen?: string;
+            getraenke?: string;
+            portion?: string;
+            tempo?: string;
+            zubereitung?: string[];
+            marker?: string[];
+            backHerkunft?: string;
+            backTeig?: string;
+            sym?: components["schemas"]["Symptome"];
+            beginn?: string;
+            dauer?: string;
+            notiz?: string;
+        };
+        /** @description A Tag without its empty fields and its time stamp. */
+        KurzTag: {
+            datum: string;
+            stuhl?: string;
+            anzahl?: number | null;
+            schlaf?: string;
+            stress?: string;
+            bewegung?: string;
+            medikamente?: string;
+            notiz?: string;
+        };
+        EintragListe: {
+            /** @description How many records fit the filters. */
+            gesamt: number;
+            /** @description The offset of the next part, or null at the end. */
+            weiter: number | null;
+            eintraege: components["schemas"]["KurzEintrag"][];
+        };
+        TagListe: {
+            /** @description How many records fit the filters. */
+            gesamt: number;
+            /** @description The offset of the next part, or null at the end. */
+            weiter: number | null;
+            tage: components["schemas"]["KurzTag"][];
+        };
+        /** @description One feature: the mean of the strongest stomach and bowel symptom with and without it. */
+        Merkmal: {
+            gruppe: string;
+            label: string;
+            /** @description The rated meals with the feature. */
+            n: number;
+            magenMit: number;
+            magenOhne: number;
+            darmMit: number;
+            darmOhne: number;
+            auffaellig: boolean;
+        };
+        BeginnAnzahl: {
+            zeitraum: string;
+            anzahl: number;
+        };
+        /** @description The analysis of the page Auswertung. */
+        Auswertung: {
+            mahlzeiten: number;
+            bewertet: number;
+            mindestMahlzeiten: number;
+            mindestUnterschied: number;
+            merkmale: components["schemas"]["Merkmal"][];
+            beginn: components["schemas"]["BeginnAnzahl"][];
+        };
+        /** @description A recipe in short form. */
+        RecipeSummary: {
+            id: string;
+            title: string;
+            tags: string[];
+            prepTimeMins: number;
+            cookTimeMins: number;
+            servings: number;
+            incompatibleProfileIds: string[];
+        };
+        RecipeSearch: {
+            total: number;
+            recipes: components["schemas"]["RecipeSummary"][];
+        };
+        /** @description One tool of rule 17 of the contract. */
+        Tool: {
+            name: string;
+            description: string;
+            input: Record<string, never>;
+            /** @enum {string} */
+            method: "GET" | "POST" | "PUT" | "DELETE";
+            path: string;
+            /** @enum {string} */
+            kind: "read" | "write" | "delete";
+            external: boolean;
+        };
+        ToolList: {
+            tools: components["schemas"]["Tool"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -933,6 +1308,21 @@ export type JobStarted = components['schemas']['JobStarted'];
 export type RecipeSuggestions = components['schemas']['RecipeSuggestions'];
 export type AdaptedIngredients = components['schemas']['AdaptedIngredients'];
 export type JobState = components['schemas']['JobState'];
+export type SymptomeInput = components['schemas']['SymptomeInput'];
+export type EintragInput = components['schemas']['EintragInput'];
+export type EintragPatch = components['schemas']['EintragPatch'];
+export type TagPatch = components['schemas']['TagPatch'];
+export type KurzEintrag = components['schemas']['KurzEintrag'];
+export type KurzTag = components['schemas']['KurzTag'];
+export type EintragListe = components['schemas']['EintragListe'];
+export type TagListe = components['schemas']['TagListe'];
+export type Merkmal = components['schemas']['Merkmal'];
+export type BeginnAnzahl = components['schemas']['BeginnAnzahl'];
+export type Auswertung = components['schemas']['Auswertung'];
+export type RecipeSummary = components['schemas']['RecipeSummary'];
+export type RecipeSearch = components['schemas']['RecipeSearch'];
+export type Tool = components['schemas']['Tool'];
+export type ToolList = components['schemas']['ToolList'];
 export type $defs = Record<string, never>;
 export interface operations {
     getHealth: {
@@ -951,6 +1341,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getTools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tools */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolList"];
                 };
             };
             /** @description The token file is set and the request has no valid bearer token. */
@@ -1073,6 +1502,494 @@ export interface operations {
                 };
             };
             /** @description The diary could not be saved, or the reply did not match the contract */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listMeals: {
+        parameters: {
+            query?: {
+                /** @description The first day, as YYYY-MM-DD. */
+                von?: string;
+                /** @description The last day, as YYYY-MM-DD. */
+                bis?: string;
+                /** @description A part of the food, the drinks, the note, or the name of a marker, in German. */
+                text?: string;
+                /** @description The ingredients: zwiebel = Zwiebel, lauch = Lauch, knoblauch = Knoblauch, broetchen = Weizenbrötchen, weissbrot = Toast, Weißbrot, mischbrot = Misch-, Roggenbrot, vollkorn = Vollkornbrot, dinkel = Dinkel, suessgebaeck = Croissant, Kuchen, hafer = Haferflocken, muesli = Müsli, Trockenobst, nudeln = Nudeln (Weizen), reis = Reis, kartoffel = Kartoffeln, milch = Milch, joghurt = Joghurt, Quark, kaese = Käse, paprika = Paprika, karotte = Karotten, kohl = Kohl, huelsen = Hülsenfrüchte, rohkost = Rohkost, Salat, pilze = Pilze, apfelbirne = Apfel, Birne, steinobst = Steinobst, banane = Banane, beeren = Beeren, eier = Eier, wurst = Wurst, Speck, fleisch = Fleisch, Fisch, fettreich = fettreich, frittiert, ketchup = Ketchup, Fertigsoße, scharf = scharf, suessstoff = Zuckerersatz, Light, kaffee = Kaffee, alkohol = Alkohol, kohlensaeure = Kohlensäure. */
+                marker?: "zwiebel" | "lauch" | "knoblauch" | "broetchen" | "weissbrot" | "mischbrot" | "vollkorn" | "dinkel" | "suessgebaeck" | "hafer" | "muesli" | "nudeln" | "reis" | "kartoffel" | "milch" | "joghurt" | "kaese" | "paprika" | "karotte" | "kohl" | "huelsen" | "rohkost" | "pilze" | "apfelbirne" | "steinobst" | "banane" | "beeren" | "eier" | "wurst" | "fleisch" | "fettreich" | "ketchup" | "scharf" | "suessstoff" | "kaffee" | "alkohol" | "kohlensaeure";
+                /** @description Only rated meals whose strongest symptom has at least this strength. */
+                staerke?: number;
+                /** @description weiter of the last answer. Leave out for the first part. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The entries that fit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EintragListe"];
+                };
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The diary file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    addMeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EintragInput"];
+            };
+        };
+        responses: {
+            /** @description The stored entry */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KurzEintrag"];
+                };
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The body is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The diary file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    changeMeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the meal. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EintragPatch"];
+            };
+        };
+        responses: {
+            /** @description The changed entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KurzEintrag"];
+                };
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description No such record */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The body is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The diary file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    deleteMeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The id of the meal. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description No such record */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The diary file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listDays: {
+        parameters: {
+            query?: {
+                /** @description The first day, as YYYY-MM-DD. */
+                von?: string;
+                /** @description The last day, as YYYY-MM-DD. */
+                bis?: string;
+                /** @description weiter of the last answer. Leave out for the first part. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reviews of the period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagListe"];
+                };
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The diary file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    changeDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The day, as YYYY-MM-DD. */
+                datum: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagPatch"];
+            };
+        };
+        responses: {
+            /** @description The stored review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KurzTag"];
+                };
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The body is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The diary file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    analyseMeals: {
+        parameters: {
+            query?: {
+                /** @description The first day, as YYYY-MM-DD. */
+                von?: string;
+                /** @description The last day, as YYYY-MM-DD. */
+                bis?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The analysis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Auswertung"];
+                };
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The diary file could not be read or written */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -2261,6 +3178,74 @@ export interface operations {
             };
         };
     };
+    getRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recipe */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description No such record */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A planner file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     updateRecipe: {
         parameters: {
             query?: never;
@@ -2386,6 +3371,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A planner file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    searchRecipes: {
+        parameters: {
+            query?: {
+                /** @description A word of the title, a tag, or an ingredient, in German. Leave out for all. */
+                text?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description At most 40 recipes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeSearch"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
                 };
             };
             /** @description Method not allowed */

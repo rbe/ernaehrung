@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ernaehrung",
-    "version": "1.2.0",
-    "description": "HTTP API for the local diary at /api/tagebuch and the food planner at /api/planer, a subsystem of OrgMe (docs/adr/ADR-0010.md). On its own the server listens with HTTPS on 127.0.0.1 unless --host is set, and it has no token. Under OrgMe, ORGME_SUBSYSTEM_DIR makes it listen with HTTPS only on 127.0.0.1:4174 with the certificate tls/cert.pem and the key tls/key.pem of that folder, and ORGME_TOKEN_FILE makes every route require the bearer token. ORGME_AI_CLIENT_DIR names the client folder of the AI service, which the routes for recipe suggestions ask."
+    "version": "1.3.0",
+    "description": "HTTP API for the local diary at /api/tagebuch, the tools for the assistant of OrgMe at /tools, and the food planner at /api/planer, a subsystem of OrgMe (docs/adr/ADR-0010.md). On its own the server listens with HTTPS on 127.0.0.1 unless --host is set, and it has no token. Under OrgMe, ORGME_SUBSYSTEM_DIR makes it listen with HTTPS only on 127.0.0.1:4174 with the certificate tls/cert.pem and the key tls/key.pem of that folder, and ORGME_TOKEN_FILE makes every route require the bearer token. ORGME_AI_CLIENT_DIR names the client folder of the AI service, which the routes for recipe suggestions ask."
   },
   "servers": [
     {
@@ -27,6 +27,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tools": {
+      "get": {
+        "operationId": "getTools",
+        "summary": "The tools for the assistant of OrgMe (rule 17 of the contract)",
+        "responses": {
+          "200": {
+            "description": "The tools",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolList"
                 }
               }
             }
@@ -181,6 +227,726 @@
           },
           "500": {
             "description": "The diary could not be saved, or the reply did not match the contract",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tagebuch/mahlzeiten": {
+      "get": {
+        "operationId": "listMeals",
+        "summary": "List the meal entries, newest first",
+        "parameters": [
+          {
+            "name": "von",
+            "in": "query",
+            "required": false,
+            "description": "The first day, as YYYY-MM-DD.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "required": false,
+            "description": "The last day, as YYYY-MM-DD.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "description": "A part of the food, the drinks, the note, or the name of a marker, in German.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "marker",
+            "in": "query",
+            "required": false,
+            "description": "The ingredients: zwiebel = Zwiebel, lauch = Lauch, knoblauch = Knoblauch, broetchen = Weizenbrötchen, weissbrot = Toast, Weißbrot, mischbrot = Misch-, Roggenbrot, vollkorn = Vollkornbrot, dinkel = Dinkel, suessgebaeck = Croissant, Kuchen, hafer = Haferflocken, muesli = Müsli, Trockenobst, nudeln = Nudeln (Weizen), reis = Reis, kartoffel = Kartoffeln, milch = Milch, joghurt = Joghurt, Quark, kaese = Käse, paprika = Paprika, karotte = Karotten, kohl = Kohl, huelsen = Hülsenfrüchte, rohkost = Rohkost, Salat, pilze = Pilze, apfelbirne = Apfel, Birne, steinobst = Steinobst, banane = Banane, beeren = Beeren, eier = Eier, wurst = Wurst, Speck, fleisch = Fleisch, Fisch, fettreich = fettreich, frittiert, ketchup = Ketchup, Fertigsoße, scharf = scharf, suessstoff = Zuckerersatz, Light, kaffee = Kaffee, alkohol = Alkohol, kohlensaeure = Kohlensäure.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "zwiebel",
+                "lauch",
+                "knoblauch",
+                "broetchen",
+                "weissbrot",
+                "mischbrot",
+                "vollkorn",
+                "dinkel",
+                "suessgebaeck",
+                "hafer",
+                "muesli",
+                "nudeln",
+                "reis",
+                "kartoffel",
+                "milch",
+                "joghurt",
+                "kaese",
+                "paprika",
+                "karotte",
+                "kohl",
+                "huelsen",
+                "rohkost",
+                "pilze",
+                "apfelbirne",
+                "steinobst",
+                "banane",
+                "beeren",
+                "eier",
+                "wurst",
+                "fleisch",
+                "fettreich",
+                "ketchup",
+                "scharf",
+                "suessstoff",
+                "kaffee",
+                "alkohol",
+                "kohlensaeure"
+              ]
+            }
+          },
+          {
+            "name": "staerke",
+            "in": "query",
+            "required": false,
+            "description": "Only rated meals whose strongest symptom has at least this strength.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "weiter of the last answer. Leave out for the first part.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entries that fit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EintragListe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The diary file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addMeal",
+        "summary": "Add a meal entry",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EintragInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stored entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzEintrag"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The diary file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tagebuch/mahlzeiten/{id}": {
+      "put": {
+        "operationId": "changeMeal",
+        "summary": "Change fields of a meal entry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id of the meal.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EintragPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The changed entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzEintrag"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The diary file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteMeal",
+        "summary": "Delete a meal entry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The id of the meal.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The diary file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tagebuch/tage": {
+      "get": {
+        "operationId": "listDays",
+        "summary": "List the day reviews, newest first",
+        "parameters": [
+          {
+            "name": "von",
+            "in": "query",
+            "required": false,
+            "description": "The first day, as YYYY-MM-DD.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "required": false,
+            "description": "The last day, as YYYY-MM-DD.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "weiter of the last answer. Leave out for the first part.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The reviews of the period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagListe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The diary file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tagebuch/tage/{datum}": {
+      "put": {
+        "operationId": "changeDay",
+        "summary": "Change fields of the review of a day, or create it",
+        "parameters": [
+          {
+            "name": "datum",
+            "in": "path",
+            "required": true,
+            "description": "The day, as YYYY-MM-DD.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzTag"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The diary file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tagebuch/auswertung": {
+      "get": {
+        "operationId": "analyseMeals",
+        "summary": "Compare the rated meals with and without each feature",
+        "parameters": [
+          {
+            "name": "von",
+            "in": "query",
+            "required": false,
+            "description": "The first day, as YYYY-MM-DD.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "bis",
+            "in": "query",
+            "required": false,
+            "description": "The last day, as YYYY-MM-DD.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The analysis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Auswertung"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The diary file could not be read or written",
             "content": {
               "application/json": {
                 "schema": {
@@ -1625,6 +2391,90 @@
       }
     },
     "/api/planer/recipes/{id}": {
+      "get": {
+        "operationId": "getRecipe",
+        "summary": "Read a recipe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A planner file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "operationId": "updateRecipe",
         "summary": "Change fields of a recipe",
@@ -1805,6 +2655,73 @@
             }
           }
         }
+      }
+    },
+    "/api/planer/recipe-search": {
+      "get": {
+        "operationId": "searchRecipes",
+        "summary": "Find recipes by a word, in short form",
+        "responses": {
+          "200": {
+            "description": "At most 40 recipes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeSearch"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A planner file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "description": "A word of the title, a tag, or an ingredient, in German. Leave out for all.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/planer/recipes/{id}/votes/{personId}": {
@@ -3377,7 +4294,7 @@
       "Health": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "version", "contract"],
+        "required": ["name", "version", "contract", "tools"],
         "properties": {
           "name": {
             "type": "string",
@@ -3389,6 +4306,11 @@
           "contract": {
             "type": "integer",
             "enum": [4]
+          },
+          "tools": {
+            "type": "boolean",
+            "enum": [true],
+            "description": "The subsystem answers GET /tools."
           }
         }
       },
@@ -4920,6 +5842,680 @@
           "error": {
             "type": ["string", "null"],
             "description": "Set when state is failed. A text for a person."
+          }
+        }
+      },
+      "SymptomeInput": {
+        "description": "How strong each symptom was: 0 none, 1 light, 2 clear, 3 strong, null not rated.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "voelle": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Völlegefühl, Druck im Oberbauch"
+          },
+          "sodbrennen": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Sodbrennen, Aufstoßen"
+          },
+          "blaehbauch": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Blähbauch"
+          },
+          "winde": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Winde"
+          },
+          "schmerz": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 3,
+            "description": "Bauchschmerz, Krämpfe"
+          }
+        }
+      },
+      "EintragInput": {
+        "description": "The body that creates an Eintrag. It needs essen or marker. The server sets the id.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["datum", "mahlzeit"],
+        "properties": {
+          "datum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The day, as YYYY-MM-DD."
+          },
+          "zeit": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d)?$",
+            "description": "The time, as HH:MM."
+          },
+          "mahlzeit": {
+            "type": "string",
+            "enum": ["", "Frühstück", "Mittag", "Abend", "Snack"],
+            "description": "Which meal."
+          },
+          "ort": {
+            "type": "string",
+            "enum": ["", "Zuhause", "Hotel", "Arbeit", "Restaurant", "unterwegs"],
+            "description": "Where."
+          },
+          "essen": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "The food with all named ingredients, in the words of the user."
+          },
+          "getraenke": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "The drinks."
+          },
+          "portion": {
+            "type": "string",
+            "enum": ["", "klein", "normal", "groß", "sehr groß"],
+            "description": "The size."
+          },
+          "tempo": {
+            "type": "string",
+            "enum": ["", "in Ruhe", "normal", "hastig"],
+            "description": "How fast."
+          },
+          "zubereitung": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "string",
+              "enum": ["roh", "gekocht, gegart", "gebraten", "frittiert", "aufgewärmt"]
+            },
+            "description": "How the food was prepared."
+          },
+          "marker": {
+            "type": "array",
+            "maxItems": 37,
+            "items": {
+              "type": "string",
+              "enum": [
+                "zwiebel",
+                "lauch",
+                "knoblauch",
+                "broetchen",
+                "weissbrot",
+                "mischbrot",
+                "vollkorn",
+                "dinkel",
+                "suessgebaeck",
+                "hafer",
+                "muesli",
+                "nudeln",
+                "reis",
+                "kartoffel",
+                "milch",
+                "joghurt",
+                "kaese",
+                "paprika",
+                "karotte",
+                "kohl",
+                "huelsen",
+                "rohkost",
+                "pilze",
+                "apfelbirne",
+                "steinobst",
+                "banane",
+                "beeren",
+                "eier",
+                "wurst",
+                "fleisch",
+                "fettreich",
+                "ketchup",
+                "scharf",
+                "suessstoff",
+                "kaffee",
+                "alkohol",
+                "kohlensaeure"
+              ]
+            },
+            "description": "The ingredients: zwiebel = Zwiebel, lauch = Lauch, knoblauch = Knoblauch, broetchen = Weizenbrötchen, weissbrot = Toast, Weißbrot, mischbrot = Misch-, Roggenbrot, vollkorn = Vollkornbrot, dinkel = Dinkel, suessgebaeck = Croissant, Kuchen, hafer = Haferflocken, muesli = Müsli, Trockenobst, nudeln = Nudeln (Weizen), reis = Reis, kartoffel = Kartoffeln, milch = Milch, joghurt = Joghurt, Quark, kaese = Käse, paprika = Paprika, karotte = Karotten, kohl = Kohl, huelsen = Hülsenfrüchte, rohkost = Rohkost, Salat, pilze = Pilze, apfelbirne = Apfel, Birne, steinobst = Steinobst, banane = Banane, beeren = Beeren, eier = Eier, wurst = Wurst, Speck, fleisch = Fleisch, Fisch, fettreich = fettreich, frittiert, ketchup = Ketchup, Fertigsoße, scharf = scharf, suessstoff = Zuckerersatz, Light, kaffee = Kaffee, alkohol = Alkohol, kohlensaeure = Kohlensäure."
+          },
+          "backHerkunft": {
+            "type": "string",
+            "enum": ["", "Bäcker", "Supermarkt, Aufback", "Hotel", "verpackt", "selbst gebacken"],
+            "description": "Where the bread or pastry is from. Only with a marker for bread or pastry."
+          },
+          "backTeig": {
+            "type": "string",
+            "enum": ["", "Sauerteig, lange Führung", "normal, schnell", "weiß nicht"],
+            "description": "The dough. Only with a marker for bread or pastry."
+          },
+          "sym": {
+            "$ref": "#/components/schemas/SymptomeInput"
+          },
+          "beginn": {
+            "type": "string",
+            "enum": ["", "unter 30 min", "30 min – 2 h", "2 – 6 h", "später"],
+            "description": "When the symptoms began after the meal."
+          },
+          "dauer": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "How long the symptoms lasted."
+          },
+          "notiz": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "A note."
+          }
+        }
+      },
+      "EintragPatch": {
+        "description": "The fields of an Eintrag to change. A field that is missing stays as it is, also inside sym.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "datum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The day, as YYYY-MM-DD."
+          },
+          "zeit": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d)?$",
+            "description": "The time, as HH:MM."
+          },
+          "mahlzeit": {
+            "type": "string",
+            "enum": ["", "Frühstück", "Mittag", "Abend", "Snack"],
+            "description": "Which meal."
+          },
+          "ort": {
+            "type": "string",
+            "enum": ["", "Zuhause", "Hotel", "Arbeit", "Restaurant", "unterwegs"],
+            "description": "Where."
+          },
+          "essen": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "The food with all named ingredients, in the words of the user."
+          },
+          "getraenke": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "The drinks."
+          },
+          "portion": {
+            "type": "string",
+            "enum": ["", "klein", "normal", "groß", "sehr groß"],
+            "description": "The size."
+          },
+          "tempo": {
+            "type": "string",
+            "enum": ["", "in Ruhe", "normal", "hastig"],
+            "description": "How fast."
+          },
+          "zubereitung": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "string",
+              "enum": ["roh", "gekocht, gegart", "gebraten", "frittiert", "aufgewärmt"]
+            },
+            "description": "How the food was prepared."
+          },
+          "marker": {
+            "type": "array",
+            "maxItems": 37,
+            "items": {
+              "type": "string",
+              "enum": [
+                "zwiebel",
+                "lauch",
+                "knoblauch",
+                "broetchen",
+                "weissbrot",
+                "mischbrot",
+                "vollkorn",
+                "dinkel",
+                "suessgebaeck",
+                "hafer",
+                "muesli",
+                "nudeln",
+                "reis",
+                "kartoffel",
+                "milch",
+                "joghurt",
+                "kaese",
+                "paprika",
+                "karotte",
+                "kohl",
+                "huelsen",
+                "rohkost",
+                "pilze",
+                "apfelbirne",
+                "steinobst",
+                "banane",
+                "beeren",
+                "eier",
+                "wurst",
+                "fleisch",
+                "fettreich",
+                "ketchup",
+                "scharf",
+                "suessstoff",
+                "kaffee",
+                "alkohol",
+                "kohlensaeure"
+              ]
+            },
+            "description": "The ingredients: zwiebel = Zwiebel, lauch = Lauch, knoblauch = Knoblauch, broetchen = Weizenbrötchen, weissbrot = Toast, Weißbrot, mischbrot = Misch-, Roggenbrot, vollkorn = Vollkornbrot, dinkel = Dinkel, suessgebaeck = Croissant, Kuchen, hafer = Haferflocken, muesli = Müsli, Trockenobst, nudeln = Nudeln (Weizen), reis = Reis, kartoffel = Kartoffeln, milch = Milch, joghurt = Joghurt, Quark, kaese = Käse, paprika = Paprika, karotte = Karotten, kohl = Kohl, huelsen = Hülsenfrüchte, rohkost = Rohkost, Salat, pilze = Pilze, apfelbirne = Apfel, Birne, steinobst = Steinobst, banane = Banane, beeren = Beeren, eier = Eier, wurst = Wurst, Speck, fleisch = Fleisch, Fisch, fettreich = fettreich, frittiert, ketchup = Ketchup, Fertigsoße, scharf = scharf, suessstoff = Zuckerersatz, Light, kaffee = Kaffee, alkohol = Alkohol, kohlensaeure = Kohlensäure."
+          },
+          "backHerkunft": {
+            "type": "string",
+            "enum": ["", "Bäcker", "Supermarkt, Aufback", "Hotel", "verpackt", "selbst gebacken"],
+            "description": "Where the bread or pastry is from. Only with a marker for bread or pastry."
+          },
+          "backTeig": {
+            "type": "string",
+            "enum": ["", "Sauerteig, lange Führung", "normal, schnell", "weiß nicht"],
+            "description": "The dough. Only with a marker for bread or pastry."
+          },
+          "sym": {
+            "$ref": "#/components/schemas/SymptomeInput"
+          },
+          "beginn": {
+            "type": "string",
+            "enum": ["", "unter 30 min", "30 min – 2 h", "2 – 6 h", "später"],
+            "description": "When the symptoms began after the meal."
+          },
+          "dauer": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "How long the symptoms lasted."
+          },
+          "notiz": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "A note."
+          }
+        },
+        "minProperties": 1
+      },
+      "TagPatch": {
+        "description": "The fields of a Tag to change. A field that is missing stays as it is.",
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "stuhl": {
+            "type": "string",
+            "enum": ["", "keiner", "1", "2", "3", "4", "5", "6", "7"],
+            "description": "The stool: keiner for none, else the type 1 to 7 of the Bristol scale."
+          },
+          "anzahl": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 15,
+            "description": "How often."
+          },
+          "schlaf": {
+            "type": "string",
+            "enum": ["", "gut", "mittel", "schlecht"],
+            "description": "The sleep."
+          },
+          "stress": {
+            "type": "string",
+            "enum": ["", "0", "1", "2", "3"],
+            "description": "The stress from 0 (none) to 3 (strong)."
+          },
+          "bewegung": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Exercise."
+          },
+          "medikamente": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Medication."
+          },
+          "notiz": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "A note."
+          }
+        }
+      },
+      "KurzEintrag": {
+        "description": "An Eintrag without its empty fields and its time stamps.",
+        "type": "object",
+        "required": ["id", "datum"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "datum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "zeit": {
+            "type": "string"
+          },
+          "mahlzeit": {
+            "type": "string"
+          },
+          "ort": {
+            "type": "string"
+          },
+          "essen": {
+            "type": "string"
+          },
+          "getraenke": {
+            "type": "string"
+          },
+          "portion": {
+            "type": "string"
+          },
+          "tempo": {
+            "type": "string"
+          },
+          "zubereitung": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "marker": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "backHerkunft": {
+            "type": "string"
+          },
+          "backTeig": {
+            "type": "string"
+          },
+          "sym": {
+            "$ref": "#/components/schemas/Symptome"
+          },
+          "beginn": {
+            "type": "string"
+          },
+          "dauer": {
+            "type": "string"
+          },
+          "notiz": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "KurzTag": {
+        "description": "A Tag without its empty fields and its time stamp.",
+        "type": "object",
+        "properties": {
+          "datum": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "stuhl": {
+            "type": "string"
+          },
+          "anzahl": {
+            "type": ["integer", "null"]
+          },
+          "schlaf": {
+            "type": "string"
+          },
+          "stress": {
+            "type": "string"
+          },
+          "bewegung": {
+            "type": "string"
+          },
+          "medikamente": {
+            "type": "string"
+          },
+          "notiz": {
+            "type": "string"
+          }
+        },
+        "required": ["datum"],
+        "additionalProperties": false
+      },
+      "EintragListe": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gesamt", "weiter", "eintraege"],
+        "properties": {
+          "gesamt": {
+            "type": "integer",
+            "description": "How many records fit the filters."
+          },
+          "weiter": {
+            "type": ["integer", "null"],
+            "description": "The offset of the next part, or null at the end."
+          },
+          "eintraege": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KurzEintrag"
+            }
+          }
+        }
+      },
+      "TagListe": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gesamt", "weiter", "tage"],
+        "properties": {
+          "gesamt": {
+            "type": "integer",
+            "description": "How many records fit the filters."
+          },
+          "weiter": {
+            "type": ["integer", "null"],
+            "description": "The offset of the next part, or null at the end."
+          },
+          "tage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KurzTag"
+            }
+          }
+        }
+      },
+      "Merkmal": {
+        "description": "One feature: the mean of the strongest stomach and bowel symptom with and without it.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gruppe", "label", "n", "magenMit", "magenOhne", "darmMit", "darmOhne", "auffaellig"],
+        "properties": {
+          "gruppe": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer",
+            "description": "The rated meals with the feature."
+          },
+          "magenMit": {
+            "type": "number"
+          },
+          "magenOhne": {
+            "type": "number"
+          },
+          "darmMit": {
+            "type": "number"
+          },
+          "darmOhne": {
+            "type": "number"
+          },
+          "auffaellig": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BeginnAnzahl": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["zeitraum", "anzahl"],
+        "properties": {
+          "zeitraum": {
+            "type": "string"
+          },
+          "anzahl": {
+            "type": "integer"
+          }
+        }
+      },
+      "Auswertung": {
+        "description": "The analysis of the page Auswertung.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mahlzeiten", "bewertet", "mindestMahlzeiten", "mindestUnterschied", "merkmale", "beginn"],
+        "properties": {
+          "mahlzeiten": {
+            "type": "integer"
+          },
+          "bewertet": {
+            "type": "integer"
+          },
+          "mindestMahlzeiten": {
+            "type": "integer"
+          },
+          "mindestUnterschied": {
+            "type": "number"
+          },
+          "merkmale": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Merkmal"
+            }
+          },
+          "beginn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BeginnAnzahl"
+            }
+          }
+        }
+      },
+      "RecipeSummary": {
+        "description": "A recipe in short form.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "tags", "prepTimeMins", "cookTimeMins", "servings", "incompatibleProfileIds"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "prepTimeMins": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "cookTimeMins": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1440
+          },
+          "servings": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "incompatibleProfileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        }
+      },
+      "RecipeSearch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["total", "recipes"],
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeSummary"
+            }
+          }
+        }
+      },
+      "Tool": {
+        "description": "One tool of rule 17 of the contract.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description", "input", "method", "path", "kind", "external"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "input": {
+            "type": "object"
+          },
+          "method": {
+            "type": "string",
+            "enum": ["GET", "POST", "PUT", "DELETE"]
+          },
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["read", "write", "delete"]
+          },
+          "external": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ToolList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tools"],
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            }
           }
         }
       }

@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { refuseForeignHost } from './scripts/dev-host.mjs'
 import { plannerFolder } from './server/planer/files.mjs'
+import { handleDiaryRoute, isDiaryRoute } from './server/diary-routes.mjs'
 import { createPlanner, isPlannerPath } from './server/planer/planner-api.mjs'
 import { handleTagebuchApi, store } from './server/tagebuch-api.mjs'
 
@@ -15,10 +16,13 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           const pathname = req.url?.split('?')[0]
-          const isApi = pathname === '/api/tagebuch' || (pathname !== undefined && isPlannerPath(pathname))
+          const isApi =
+            pathname === '/api/tagebuch' ||
+            (pathname !== undefined && (isDiaryRoute(pathname) || isPlannerPath(pathname)))
           if (!isApi) next()
           else if (refuseForeignHost(req, res)) return
           else if (pathname === '/api/tagebuch') handleTagebuchApi(req, res)
+          else if (isDiaryRoute(pathname)) handleDiaryRoute(req, res, store)
           else planner.handle(req, res)
         })
       },

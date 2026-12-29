@@ -14,6 +14,7 @@ const PATTERN_TEXTS = {
   '\\S': 'darf nicht leer sein',
   '^\\d{4}-\\d{2}-\\d{2}$': 'muss ein Datum im Format JJJJ-MM-TT sein',
   '^#[0-9a-fA-F]{6}$': 'muss eine Farbe im Format #RRGGBB sein',
+  '^(([01]\\d|2[0-3]):[0-5]\\d)?$': 'muss eine Uhrzeit im Format HH:MM sein',
 }
 
 const FIELD_TEXTS = {
