@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import type { FoodProfile, Person } from '../../shared/types'
+import { useTexts } from '../language'
+import { COMMON } from './common.texts'
 import { wholeNumber } from './numbers'
 import { usePlanner } from './page'
 import { Field, FormDialog } from './parts'
+import { PROFILE_TEXTS } from './profiles.texts'
 import { useSave } from './useSave'
 
 /** 'Rotes Fleisch, Lachs,' as ['Rotes Fleisch', 'Lachs']. */
@@ -24,6 +27,8 @@ type Props = {
 export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
   const api = usePlanner()
   const save = useSave()
+  const texts = useTexts(PROFILE_TEXTS)
+  const common = useTexts(COMMON)
   const [name, setName] = useState(profile?.name ?? '')
   const [description, setDescription] = useState(profile?.description ?? '')
   // The list fields keep what the person typed and are split only on blur and on save. Splitting on each
@@ -60,46 +65,46 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
 
   return (
     <FormDialog
-      title={profile ? 'Profil bearbeiten' : 'Neues Profil'}
+      title={profile ? texts.editProfile : texts.newProfile}
       save={save}
       submitDisabled={!name.trim() || maxPrepInvalid}
       onClose={onClose}
       onSubmit={() => void submit()}
     >
-      <Field label="Name">
+      <Field label={texts.name}>
         <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required />
       </Field>
-      <Field label="Beschreibung">
+      <Field label={texts.description}>
         <textarea rows={2} value={description} onChange={(event) => setDescription(event.target.value)} />
       </Field>
-      <Field label="Ausgeschlossene Zutaten (kommagetrennt)">
+      <Field label={texts.excludedField}>
         <input
           value={excluded}
           onChange={(event) => setExcluded(event.target.value)}
           onBlur={() => setExcluded(splitList(excluded).join(', '))}
         />
       </Field>
-      <Field label="Küchen (kommagetrennt)">
+      <Field label={texts.cuisinesField}>
         <input
           value={cuisines}
           onChange={(event) => setCuisines(event.target.value)}
           onBlur={() => setCuisines(splitList(cuisines).join(', '))}
         />
       </Field>
-      <Field label="Komplexität (1–3)">
+      <Field label={texts.complexity}>
         <select value={complexity} onChange={(event) => setComplexity(Number(event.target.value) as 1 | 2 | 3)}>
           <option value={1}>1</option>
           <option value={2}>2</option>
           <option value={3}>3</option>
         </select>
       </Field>
-      <Field label="Max. Zubereitungszeit (Min.)">
+      <Field label={texts.maxPrep}>
         <input inputMode="numeric" value={maxPrep} onChange={(event) => setMaxPrep(event.target.value)} />
       </Field>
-      {maxPrepInvalid && <p className="ernaehrung-planer-problem">Bitte eine ganze Zahl von 0 bis 1440 eingeben.</p>}
+      {maxPrepInvalid && <p className="ernaehrung-planer-problem">{common.wholeNumber(1440)}</p>}
       {persons.length > 0 && (
         <fieldset className="ernaehrung-planer-choices">
-          <legend>Zugewiesen an</legend>
+          <legend>{texts.assignedTo}</legend>
           {persons.map((person) => (
             <label key={person.id}>
               <input type="checkbox" checked={assignedTo.includes(person.id)} onChange={() => toggle(person.id)} />

@@ -3,6 +3,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { LanguageProvider, type Language } from '../language'
 import { fakeServer } from './fakeServer.test.helper'
 import { ProfilesPage } from './ProfilesPage'
 import { ANNA, PROFILE } from './testData.test.helper'
@@ -62,6 +63,37 @@ describe('profile list fields', () => {
     expect(document.activeElement).toBe(edit)
     expect(calls.find((call) => call.method === 'PUT')?.body).toMatchObject({
       excludedIngredients: ['Fleisch', 'Fisch und Meeresfrüchte'],
+    })
+  })
+})
+
+const inLanguage = (language: Language) => (
+  <LanguageProvider value={language}>
+    <ProfilesPage apiBase="" />
+  </LanguageProvider>
+)
+
+describe('profiles page in English', () => {
+  it('keeps the typed fields over a language change and sends the body as typed', async () => {
+    const calls = server()
+    const user = userEvent.setup()
+    const { rerender } = render(inLanguage('de'))
+
+    await screen.findByText('Vegetarisch')
+    await user.click(screen.getByRole('button', { name: 'Neues Profil' }))
+    await user.type(screen.getByLabelText('Name'), 'Familie')
+    const before = calls.length
+    rerender(inLanguage('en'))
+
+    expect(calls).toHaveLength(before)
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Familie')
+    await user.type(screen.getByLabelText('Excluded ingredients (separated by commas)'), 'Lachs')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      name: 'Familie',
+      excludedIngredients: ['Lachs'],
     })
   })
 })

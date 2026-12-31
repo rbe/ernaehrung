@@ -1,0 +1,34 @@
+import type { Language } from '../language'
+
+const de = {
+  title: 'Einkaufsliste',
+  sub: 'Aus den geplanten Mahlzeiten der Woche.',
+  empty:
+    'Keine Einkäufe in dieser Woche. Es zählen nur Zutaten von geplanten Mahlzeiten an Tagen, an denen jemand in der Wohnung ist.',
+  unknownFlat: 'Unbekannte Wohnung',
+  unassigned: (count: number) =>
+    count === 1
+      ? '1 Eintrag konnte keiner Person zugewiesen werden.'
+      : `${count} Einträge konnten keiner Person zugewiesen werden.`,
+  checkPresence: 'Prüfe die Anwesenheiten im',
+  weekPlan: 'Wochenplan',
+  nobody: 'Niemand zugewiesen',
+  neededBy: (date: string) => `bis ${date}`,
+}
+
+type ShoppingTexts = typeof de
+
+const en: ShoppingTexts = {
+  title: 'Shopping list',
+  sub: 'From the meals that are planned for the week.',
+  empty: 'Nothing to buy this week. Only ingredients of planned meals count, on days when someone is in the flat.',
+  unknownFlat: 'Unknown flat',
+  unassigned: (count) =>
+    count === 1 ? '1 item could not be given to a person.' : `${count} items could not be given to a person.`,
+  checkPresence: 'Check who is there in the',
+  weekPlan: 'week plan',
+  nobody: 'Nobody assigned',
+  neededBy: (date) => `by ${date}`,
+}
+
+export const SHOPPING_TEXTS: Record<Language, ShoppingTexts> = { de, en }

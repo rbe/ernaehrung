@@ -29,7 +29,7 @@ async function resultOf(job: string, signal: AbortSignal): Promise<JobState['res
     signal.throwIfAborted()
     const { state, result, error } = await stateOf(job, signal)
     if (state === 'done') return result
-    if (state === 'failed') throw new Error(error ?? 'Das hat nicht geklappt.')
+    if (state === 'failed') throw new Error(error ?? '')
     await pause(signal)
   }
 }

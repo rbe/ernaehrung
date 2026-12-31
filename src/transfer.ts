@@ -12,6 +12,17 @@ import {
   type Tag,
   type Tagebuch,
 } from './model'
+import { TEXTS, type ImportProblem } from './transfer.texts'
+
+/** A file that cannot be imported. The page shows the text of `problem` in its language. */
+export class ImportError extends Error {
+  readonly problem: ImportProblem
+
+  constructor(problem: ImportProblem) {
+    super(TEXTS.de[problem])
+    this.problem = problem
+  }
+}
 
 /** Same columns as the CSV the Claude artifact exports, so both directions work. */
 export const CSV_HEAD = [
@@ -187,11 +198,10 @@ export function fromCsv(text: string): ImportResult {
   const firstLine = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] || ''
   const delimiter = firstLine.includes(';') ? ';' : ','
   const rows = parseCsvRows(text, delimiter)
-  if (!rows.length) throw new Error('Die Datei ist leer.')
+  if (!rows.length) throw new ImportError('empty')
   const head = rows[0].map((h) => h.trim())
   const col = (name: string) => head.indexOf(name)
-  if (col('Datum') < 0 || col('Essen') < 0)
-    throw new Error('Die Spalten „Datum“ und „Essen“ fehlen. Ist das ein Export des Tagebuchs?')
+  if (col('Datum') < 0 || col('Essen') < 0) throw new ImportError('columns')
   const get = (r: string[], name: string) => {
     const i = col(name)
     return i < 0 ? '' : (r[i] ?? '').trim()
@@ -256,12 +266,12 @@ export function fromJson(text: string): ImportResult {
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw new Error('Die Datei ist kein gültiges JSON.')
+    throw new ImportError('json')
   }
   const raw = (
     parsed && typeof parsed === 'object' && 'data' in parsed ? (parsed as { data: unknown }).data : parsed
   ) as Record<string, unknown>
-  if (!raw || !Array.isArray(raw.eintraege)) throw new Error('In der Datei fehlt die Liste „eintraege“.')
+  if (!raw || !Array.isArray(raw.eintraege)) throw new ImportError('list')
   const diary = normalizeDiary(raw)
   return { diary, skipped: raw.eintraege.length - diary.eintraege.length, unknownLabels: [] }
 }

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { DayDetail, Meal } from '../../shared/types'
+import { useTexts } from '../language'
+import { COMMON } from './common.texts'
+import { DAY_TEXTS } from './day.texts'
 import { MEAL_TYPES } from './labels'
 import { emptyMeal, mealsToStore } from './mealDraft'
 import { MealSlot } from './MealSlot'
@@ -19,6 +22,8 @@ function useLeaveWarning(unsaved: boolean) {
 export function MealEditor({ day, onSaved }: { day: DayDetail; onSaved: () => Promise<void> }) {
   const api = usePlanner()
   const save = useSave()
+  const texts = useTexts(DAY_TEXTS)
+  const common = useTexts(COMMON)
   // null: nothing is edited, and the page shows what the server holds.
   const [draft, setDraft] = useState<Meal[] | null>(null)
   const [saved, setSaved] = useState(false)
@@ -62,9 +67,9 @@ export function MealEditor({ day, onSaved }: { day: DayDetail; onSaved: () => Pr
       <SaveProblem save={save} />
       <div className="ernaehrung-planer-row">
         <ActionBtn busy={save.pending} idle={draft === null} onClick={() => void store()}>
-          {save.pending ? 'Speichern …' : 'Speichern'}
+          {save.pending ? common.saving : common.save}
         </ActionBtn>
-        {saved && draft === null && <span role="status">Gespeichert.</span>}
+        {saved && draft === null && <span role="status">{texts.saved}</span>}
       </div>
     </>
   )

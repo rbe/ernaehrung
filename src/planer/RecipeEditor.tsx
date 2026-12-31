@@ -1,11 +1,14 @@
 import { Btn, Card } from '@rbe/orgme-ui'
 import { useState } from 'react'
 import type { Recipe, RecipeIngredient } from '../../shared/types'
+import { useTexts } from '../language'
+import { COMMON } from './common.texts'
 import { IngredientRows } from './IngredientRows'
 import { hasText } from './mealDraft'
 import { wholeNumber } from './numbers'
 import { usePlanner } from './page'
 import { ActionBtn, Field, SaveProblem } from './parts'
+import { RECIPE_TEXTS } from './recipes.texts'
 import { useSave } from './useSave'
 
 type Props = {
@@ -23,6 +26,8 @@ type Props = {
 export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
   const api = usePlanner()
   const save = useSave()
+  const texts = useTexts(RECIPE_TEXTS)
+  const common = useTexts(COMMON)
   const [title, setTitle] = useState(recipe.title)
   const [servings, setServings] = useState(String(recipe.servings))
   const [prep, setPrep] = useState(String(recipe.prepTimeMins))
@@ -44,7 +49,7 @@ export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
   }
 
   return (
-    <Card title="Rezept bearbeiten">
+    <Card title={texts.editRecipe}>
       <form
         className="ernaehrung-planer-stack"
         onSubmit={(event) => {
@@ -52,8 +57,8 @@ export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
           void submit()
         }}
       >
-        {draft && <p className="ui-note">Vorschlag der KI – noch nicht gespeichert.</p>}
-        <Field label="Titel">
+        {draft && <p className="ui-note">{texts.draft}</p>}
+        <Field label={texts.titleField}>
           <input
             value={title}
             onChange={(event) => setTitle(event.target.value)}
@@ -63,18 +68,14 @@ export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
             autoFocus={!!draft}
           />
         </Field>
-        <Field label="Portionen">
+        <Field label={texts.servings}>
           <input inputMode="numeric" value={servings} onChange={(event) => setServings(event.target.value)} />
         </Field>
-        {servingsValue === undefined && (
-          <p className="ernaehrung-planer-problem">Bitte eine ganze Zahl von 0 bis 100 eingeben.</p>
-        )}
-        <Field label="Vorbereitungszeit (Min.)">
+        {servingsValue === undefined && <p className="ernaehrung-planer-problem">{common.wholeNumber(100)}</p>}
+        <Field label={texts.prep}>
           <input inputMode="numeric" value={prep} onChange={(event) => setPrep(event.target.value)} />
         </Field>
-        {prepValue === undefined && (
-          <p className="ernaehrung-planer-problem">Bitte eine ganze Zahl von 0 bis 1440 eingeben.</p>
-        )}
+        {prepValue === undefined && <p className="ernaehrung-planer-problem">{common.wholeNumber(1440)}</p>}
         <IngredientRows ingredients={ingredients} onChange={setIngredients} />
         <SaveProblem save={save} />
         <div className="ernaehrung-planer-row">
@@ -83,10 +84,10 @@ export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
             busy={save.pending}
             disabled={!title.trim() || servingsValue === undefined || prepValue === undefined}
           >
-            {save.pending ? 'Speichern …' : 'Speichern'}
+            {save.pending ? common.saving : common.save}
           </ActionBtn>
           <Btn variant="secondary" onClick={onClose}>
-            Abbrechen
+            {common.cancel}
           </Btn>
         </div>
       </form>

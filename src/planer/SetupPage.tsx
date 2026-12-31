@@ -1,18 +1,23 @@
 import { Card, PageHead } from '@rbe/orgme-ui'
 import { useCallback, useState } from 'react'
 import type { OnboardingPatch } from '../../shared/types'
+import { useTexts } from '../language'
+import { COMMON } from './common.texts'
 import { plannerPage, usePlanner } from './page'
 import { ActionBtn, LoadView, SaveProblem } from './parts'
 import { SetupFlats } from './SetupFlats'
 import { SetupPersons } from './SetupPersons'
 import { SetupProfiles } from './SetupProfiles'
-import { SETUP_STEPS, STEP_TEXT, type SetupStep } from './setupSteps'
+import { SETUP_TEXTS } from './setup.texts'
+import { SETUP_STEPS, type SetupStep } from './setupSteps'
 import { SetupSummary } from './SetupSummary'
 import { useLoad } from './useLoad'
 import { useSave } from './useSave'
 
 function Setup() {
   const api = usePlanner()
+  const texts = useTexts(SETUP_TEXTS)
+  const common = useTexts(COMMON)
   const load = useLoad(
     useCallback(async () => {
       const [onboarding, persons, flats, profiles] = await Promise.all([
@@ -44,16 +49,16 @@ function Setup() {
 
   return (
     <>
-      <PageHead title="Essen einrichten" sub={STEP_TEXT[step].hint}>
+      <PageHead title={texts.title} sub={texts.steps[step].hint}>
         <ActionBtn variant="secondary" busy={progress.pending} onClick={() => void settle({ status: 'skipped' })}>
-          Überspringen
+          {texts.skip}
         </ActionBtn>
       </PageHead>
-      <ol className="ernaehrung-planer-steps" aria-label="Einrichtungsschritte">
+      <ol className="ernaehrung-planer-steps" aria-label={texts.stepList}>
         {SETUP_STEPS.map((each, at) => (
           <li key={each} aria-current={each === step ? 'step' : undefined}>
-            {STEP_TEXT[each].label}
-            {at < index && ' (erledigt)'}
+            {texts.steps[each].label}
+            {at < index && ` ${texts.done}`}
           </li>
         ))}
       </ol>
@@ -61,7 +66,7 @@ function Setup() {
       <LoadView load={load}>
         {({ persons, flats, profiles }) => (
           <>
-            <Card title={STEP_TEXT[step].heading}>
+            <Card title={texts.steps[step].heading}>
               {step === 'persons' && <SetupPersons persons={persons} onSaved={load.reload} />}
               {step === 'flats' && <SetupFlats flats={flats} onSaved={load.reload} />}
               {step === 'profiles' && <SetupProfiles persons={persons} profiles={profiles} onSaved={load.reload} />}
@@ -71,13 +76,13 @@ function Setup() {
               {step === 'done' ? (
                 <>
                   <ActionBtn variant="secondary" busy={progress.pending} onClick={() => goTo('persons')}>
-                    Einrichtung erneut durchgehen
+                    {texts.again}
                   </ActionBtn>
                   <ActionBtn
                     busy={progress.pending}
                     onClick={() => void settle({ currentStep: 'done', status: 'completed' })}
                   >
-                    Zum Wochenplan
+                    {common.toWeek}
                   </ActionBtn>
                 </>
               ) : (
@@ -88,10 +93,10 @@ function Setup() {
                     idle={index === 0}
                     onClick={() => goTo(SETUP_STEPS[index - 1])}
                   >
-                    Zurück
+                    {texts.back}
                   </ActionBtn>
                   <ActionBtn busy={progress.pending} onClick={() => goTo(SETUP_STEPS[index + 1])}>
-                    Weiter
+                    {texts.next}
                   </ActionBtn>
                 </>
               )}

@@ -1,7 +1,15 @@
 // Week dates for the pages. A date is a key 'YYYY-MM-DD'. All arithmetic is in UTC, so that a key never
 // moves by the time zone of the viewer. Only todayKey reads the local calendar.
+import type { Language } from '../language'
 
-const DAY_LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+const DAYS_OF_WEEK = 7
+
+const LOCALES: Record<Language, string> = { de: 'de-DE', en: 'en-GB' }
+
+const DAY_LABELS: Record<Language, string[]> = {
+  de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+}
 
 function utcTime(key: string, addDays = 0): number {
   const [year, month, day] = key.split('-').map(Number)
@@ -27,24 +35,31 @@ export function isoWeekStart(key: string): string {
 }
 
 export function shiftWeek(weekStart: string, weeks: number): string {
-  return shiftDays(weekStart, weeks * 7)
+  return shiftDays(weekStart, weeks * DAYS_OF_WEEK)
 }
 
 export function weekDays(weekStart: string): string[] {
-  return DAY_LABELS.map((_, index) => shiftDays(weekStart, index))
+  return Array.from({ length: DAYS_OF_WEEK }, (_, index) => shiftDays(weekStart, index))
 }
 
-export function dayLabel(key: string): string {
-  return DAY_LABELS[weekdayIndex(key)]
+/** The head of a day column: 'Mo 21.' or 'Mon 21'. */
+export function dayHeading(key: string, language: Language): string {
+  const day = `${DAY_LABELS[language][weekdayIndex(key)]} ${key.slice(8)}`
+  return language === 'de' ? `${day}.` : day
 }
 
-/** '2026-12-25' as '25.12.2026'. */
-export function formatDate(key: string): string {
-  const [year, month, day] = key.split('-')
-  return `${day}.${month}.${year}`
+/** '2026-12-25' as '25.12.2026' or '25/12/2026'. */
+export function formatDate(key: string, language: Language): string {
+  const format = new Intl.DateTimeFormat(LOCALES[language], {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+  return format.format(utcTime(key))
 }
 
-export function weekRangeLabel(weekStart: string): string {
-  const format = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: 'short', timeZone: 'UTC' })
+export function weekRangeLabel(weekStart: string, language: Language): string {
+  const format = new Intl.DateTimeFormat(LOCALES[language], { day: '2-digit', month: 'short', timeZone: 'UTC' })
   return `${format.format(utcTime(weekStart))} – ${format.format(utcTime(weekStart, 6))}`
 }

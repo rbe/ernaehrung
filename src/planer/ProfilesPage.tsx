@@ -1,14 +1,19 @@
 import { Badge, Btn, Card, EmptyState, PageHead } from '@rbe/orgme-ui'
 import { Fragment, useCallback, useState } from 'react'
 import type { FoodProfile, Person } from '../../shared/types'
+import { useTexts } from '../language'
+import { COMMON } from './common.texts'
 import { plannerPage, usePlanner } from './page'
 import { ActionBtn, LoadView, SaveProblem } from './parts'
 import { ProfileDialog } from './ProfileDialog'
+import { PROFILE_TEXTS } from './profiles.texts'
 import { useLoad } from './useLoad'
 import { useSave } from './useSave'
 
 function Profiles() {
   const api = usePlanner()
+  const texts = useTexts(PROFILE_TEXTS)
+  const common = useTexts(COMMON)
   const load = useLoad(
     useCallback(async () => {
       const [profiles, persons] = await Promise.all([api.listProfiles(), api.listPersons()])
@@ -19,11 +24,7 @@ function Profiles() {
   const [editing, setEditing] = useState<{ profile: FoodProfile | null } | null>(null)
 
   async function deleteProfile(profile: FoodProfile) {
-    if (
-      remove.pending ||
-      !window.confirm(`Profil „${profile.name}“ löschen? Das kann nicht rückgängig gemacht werden.`)
-    )
-      return
+    if (remove.pending || !window.confirm(texts.confirmDelete(profile.name))) return
     await remove.run(async () => {
       await api.deleteProfile(profile.id)
       await load.reload()
@@ -32,16 +33,16 @@ function Profiles() {
 
   return (
     <>
-      <PageHead title="Ernährungsprofile" sub="Ein Profil sagt, was eine Person isst und was nicht.">
+      <PageHead title={texts.title} sub={texts.sub}>
         <Btn disabled={!load.data} onClick={() => setEditing({ profile: null })}>
-          Neues Profil
+          {texts.newProfile}
         </Btn>
       </PageHead>
       <SaveProblem save={remove} />
       <LoadView load={load}>
         {({ profiles, persons }) =>
           profiles.length === 0 ? (
-            <EmptyState>Noch keine Profile angelegt. Lege eines mit „Neues Profil“ an.</EmptyState>
+            <EmptyState>{texts.none}</EmptyState>
           ) : (
             <ul className="ernaehrung-planer-list">
               {profiles.map((profile) => (
@@ -52,18 +53,18 @@ function Profiles() {
                       <span className="ernaehrung-planer-row">
                         <Btn
                           variant="secondary"
-                          aria-label={`${profile.name} bearbeiten`}
+                          aria-label={common.editNamed(profile.name)}
                           onClick={() => setEditing({ profile })}
                         >
-                          Bearbeiten
+                          {common.edit}
                         </Btn>
                         <ActionBtn
                           variant="ghost"
-                          aria-label={`${profile.name} löschen`}
+                          aria-label={common.deleteNamed(profile.name)}
                           busy={remove.pending}
                           onClick={() => void deleteProfile(profile)}
                         >
-                          Löschen
+                          {common.delete}
                         </ActionBtn>
                       </span>
                     </div>
@@ -87,15 +88,17 @@ function Profiles() {
 }
 
 function ProfileSummary({ profile, persons }: { profile: FoodProfile; persons: Person[] }) {
-  const names = profile.assignedTo.map((id) => persons.find((person) => person.id === id)?.name ?? 'Unbekannt')
+  const texts = useTexts(PROFILE_TEXTS)
+  const common = useTexts(COMMON)
+  const names = profile.assignedTo.map((id) => persons.find((person) => person.id === id)?.name ?? common.unknown)
   return (
     <div>
       <strong>{profile.name}</strong>
       {profile.description && <p className="ui-sub">{profile.description}</p>}
-      {names.length > 0 && <p className="ui-sub">Zugewiesen: {names.join(', ')}</p>}
+      {names.length > 0 && <p className="ui-sub">{texts.assigned(names.join(', '))}</p>}
       {profile.excludedIngredients.length > 0 && (
         <p className="ui-sub">
-          Ausgeschlossen:{' '}
+          {texts.excluded}{' '}
           {profile.excludedIngredients.map((item, index) => (
             <Fragment key={index}>
               <Badge tone="bad">{item}</Badge>{' '}
@@ -104,7 +107,7 @@ function ProfileSummary({ profile, persons }: { profile: FoodProfile; persons: P
         </p>
       )}
       {profile.cuisinePreferences.length > 0 && (
-        <p className="ui-sub">Küchen: {profile.cuisinePreferences.join(', ')}</p>
+        <p className="ui-sub">{texts.cuisines(profile.cuisinePreferences.join(', '))}</p>
       )}
     </div>
   )

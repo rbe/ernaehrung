@@ -41,5 +41,5 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | subsystem folder | The folder that `ORGME_SUBSYSTEM_DIR` names; the diary file is `tagebuch.json` in it and the server then speaks plain HTTP. | `server/subsystem.mjs` |
 | symptom | A complaint that the user rates for a meal, German `Beschwerde`; the five symptoms are fullness, heartburn, bloating, wind, and pain. | `shared/diary.mjs` |
 | token file | The file that `ORGME_TOKEN_FILE` names; it holds the bearer token that every request needs, with mode `0600`. | `server/subsystem.mjs` |
-| UI package | The export `ernaehrung/ui` with `navGroup`, `routes`, and `ernaehrungUi`, which OrgMe mounts. | `src/ui/index.ts` |
+| UI package | The export `ernaehrung/ui` with `navGroup`, `navGroups`, `routes`, and `ernaehrungUi`, which OrgMe mounts. | `src/ui/index.ts` |
 | Verträglichkeitstagebuch | The German name of this product: a local food and symptom diary that compares meals with and without a feature. | `artifact/vertraeglichkeitstagebuch.html` |

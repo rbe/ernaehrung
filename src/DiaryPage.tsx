@@ -1,50 +1,47 @@
+import type { SubsystemPageProps } from '@rbe/orgme-contract'
+import { EmptyState, ErrorState, PageHead } from '@rbe/orgme-ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ConflictError, loadDiary, saveDiary } from './api'
 import { Analysis } from './Analysis'
 import { DataPanel } from './DataPanel'
 import { DayForm } from './DayForm'
+import { TEXTS, type DiaryTexts } from './DiaryPage.texts'
 import { Guide } from './Guide'
 import { History } from './History'
+import { useTexts } from './language'
 import { MealForm } from './MealForm'
 import { Seg } from './controls'
 import { blankMeal, newId, today, type Eintrag, type Tag, type Tagebuch } from './model'
 import type { MergeResult } from './transfer'
 
-const TABS = [
-  ['eintragen', 'Eintragen'],
-  ['verlauf', 'Verlauf'],
-  ['auswertung', 'Auswertung'],
-  ['anleitung', 'Anleitung'],
-  ['daten', 'Daten'],
-] as const
-type TabId = (typeof TABS)[number][0]
-
-const MODE_MEAL = 'Mahlzeit'
-const MODE_DAY = 'Tag (Stuhlgang, Schlaf, Stress)'
+const TABS = ['eintragen', 'verlauf', 'auswertung', 'anleitung', 'daten'] as const
+type TabId = (typeof TABS)[number]
+type Mode = keyof DiaryTexts['modes']
+type Toast = '' | keyof DiaryTexts['toasts']
+type Problem = '' | keyof DiaryTexts['problems']
 
 function tabFromHash(): TabId {
   const hash = window.location.hash.slice(1)
-  return (TABS.find(([id]) => id === hash)?.[0] ?? 'eintragen') as TabId
+  return TABS.find((id) => id === hash) ?? 'eintragen'
 }
 
-export type DiaryPageProps = {
-  /** The start of the URL of the diary API (rule 9 of the contract). Empty on its own origin. */
-  apiBase: string
-}
+/** The props of rule 9 of the contract that the diary uses. */
+export type DiaryPageProps = Pick<SubsystemPageProps, 'apiBase' | 'language'>
 
 /** The diary: one page of the UI package and of the own application (docs/adr/ADR-0010.md). */
 export function DiaryPage({ apiBase }: DiaryPageProps) {
+  const texts = useTexts(TEXTS)
   const [diary, setDiary] = useState<Tagebuch | null>(null)
   const [filePath, setFilePath] = useState('')
   const [loadError, setLoadError] = useState(false)
-  const [banner, setBanner] = useState('')
+  const [banner, setBanner] = useState<Problem>('')
   const [tab, setTabState] = useState<TabId>(tabFromHash)
-  const [mode, setMode] = useState<'meal' | 'day'>('meal')
+  const [mode, setMode] = useState<Mode>('meal')
   const [draft, setDraft] = useState<Eintrag>(() => blankMeal())
   const [editing, setEditing] = useState(false)
   const [focusSymptoms, setFocusSymptoms] = useState(false)
   const [dayDate, setDayDate] = useState(today())
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useState<Toast>('')
   const revision = useRef('')
   const current = useRef<Tagebuch | null>(null)
   const chain = useRef<Promise<unknown>>(Promise.resolve())
@@ -99,11 +96,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
         setBanner('')
         return true
       } catch (error) {
-        setBanner(
-          error instanceof ConflictError
-            ? 'Die Tagebuchdatei wurde außerhalb dieses Fensters geändert. Lade neu und speichere dann noch einmal.'
-            : 'Die lokale Datei ließ sich nicht schreiben.',
-        )
+        setBanner(error instanceof ConflictError ? 'conflict' : 'write')
         return false
       }
     })
@@ -122,7 +115,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
       }
     })
     if (ok) {
-      setToast('Gespeichert')
+      setToast('saved')
       resetMeal()
       setTab('verlauf')
     }
@@ -132,13 +125,13 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
   async function saveDay(day: Tag): Promise<boolean> {
     const saved: Tag = { ...day, geaendert: new Date().toISOString() }
     const ok = await persist((d) => ({ ...d, tage: { ...d.tage, [saved.datum]: saved } }))
-    if (ok) setToast('Tag gespeichert')
+    if (ok) setToast('daySaved')
     return ok
   }
 
   async function deleteMeal(entry: Eintrag) {
     const ok = await persist((d) => ({ ...d, eintraege: d.eintraege.filter((e) => e.id !== entry.id) }))
-    if (ok) setToast('Gelöscht')
+    if (ok) setToast('deleted')
   }
 
   function importMerged(result: MergeResult): Promise<boolean> {
@@ -173,108 +166,99 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
 
   return (
     <div className="ernaehrung-ui">
-      <div className="wrap">
-        <header>
-          <h1>Verträglichkeitstagebuch</h1>
-          <p className="sub">
-            Was du isst, wie es dir danach geht, und welche Muster sich daraus ergeben. Das Tagebuch liegt in einer
-            Datei auf diesem Rechner.
-          </p>
-        </header>
+      <PageHead title={texts.title} sub={texts.sub} />
 
-        <nav className="tabs" role="tablist" aria-label="Bereiche">
-          {TABS.map(([id, label]) => (
-            <button key={id} className="tab" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-              {label}
-            </button>
-          ))}
-        </nav>
+      <nav className="ui-tabs" role="tablist" aria-label={texts.areas}>
+        {TABS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className="ui-tab"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+          >
+            {texts.tabs[id]}
+          </button>
+        ))}
+      </nav>
 
-        {loadError && (
-          <div className="status">
-            Die lokale Tagebuchdatei ließ sich nicht lesen. Starte die App mit <code>make dev</code>,{' '}
-            <code>make run</code> oder <code>ernaehrung</code>, damit sie lokal speichern kann.{' '}
-            <button type="button" className="link" onClick={() => void reload()}>
-              Erneut versuchen
-            </button>
-          </div>
-        )}
-        {banner && (
-          <div className="status" role="alert">
-            {banner}{' '}
-            <button type="button" className="link" onClick={() => void reload()}>
-              Neu laden
-            </button>
-          </div>
-        )}
+      {loadError && (
+        <ErrorState onRetry={() => void reload()} retryLabel={texts.retry}>
+          {texts.loadFailed} <code>make dev</code>, <code>make run</code> {texts.or} <code>ernaehrung</code>
+          {texts.loadFailedEnd}
+        </ErrorState>
+      )}
+      {banner && (
+        <ErrorState onRetry={() => void reload()} retryLabel={texts.reload}>
+          {texts.problems[banner]}
+        </ErrorState>
+      )}
 
-        {!diary && !loadError && <p className="empty">Tagebuch wird geladen …</p>}
+      {!diary && !loadError && <EmptyState>{texts.loading}</EmptyState>}
 
-        {diary && (
-          <main className="panel">
-            {tab === 'eintragen' && (
-              <>
-                <Seg
-                  label="Art des Eintrags"
-                  optional={false}
-                  options={[MODE_MEAL, MODE_DAY]}
-                  value={mode === 'meal' ? MODE_MEAL : MODE_DAY}
-                  onChange={(v) => setMode(v === MODE_DAY ? 'day' : 'meal')}
+      {diary && (
+        <div className="panel">
+          {tab === 'eintragen' && (
+            <>
+              <Seg
+                label={texts.entryKind}
+                optional={false}
+                options={['meal', 'day']}
+                show={(option) => texts.modes[option as Mode]}
+                value={mode}
+                onChange={(v) => setMode(v as Mode)}
+              />
+              {mode === 'meal' ? (
+                <MealForm
+                  initial={draft}
+                  editing={editing}
+                  focusSymptoms={focusSymptoms}
+                  disabled={loadError}
+                  onSave={saveMeal}
+                  onCancel={() => {
+                    resetMeal()
+                    setTab('verlauf')
+                  }}
                 />
-                {mode === 'meal' ? (
-                  <MealForm
-                    initial={draft}
-                    editing={editing}
-                    focusSymptoms={focusSymptoms}
-                    disabled={loadError}
-                    onSave={saveMeal}
-                    onCancel={() => {
-                      resetMeal()
-                      setTab('verlauf')
-                    }}
-                  />
-                ) : (
-                  <DayForm
-                    date={dayDate}
-                    tage={diary.tage}
-                    disabled={loadError}
-                    onDateChange={setDayDate}
-                    onSave={saveDay}
-                  />
-                )}
-              </>
-            )}
-            {tab === 'verlauf' && (
-              <>
-                <h2>Verlauf</h2>
-                <History diary={diary} onEdit={editMeal} onEditDay={editDay} onDelete={(e) => void deleteMeal(e)} />
-              </>
-            )}
-            {tab === 'auswertung' && (
-              <>
-                <div>
-                  <h2>Auswertung</h2>
-                  <p className="sub">
-                    Vergleicht Mahlzeiten mit und ohne ein Merkmal. Magen = Völlegefühl, Druck, Sodbrennen. Darm =
-                    Blähbauch, Winde, Krämpfe. Jeweils das stärkste Symptom, 0 bis 3.
-                  </p>
-                </div>
-                <Analysis entries={diary.eintraege} />
-              </>
-            )}
-            {tab === 'anleitung' && <Guide />}
-            {tab === 'daten' && (
-              <DataPanel diary={diary} filePath={filePath} disabled={loadError} onImport={importMerged} />
-            )}
-          </main>
-        )}
+              ) : (
+                <DayForm
+                  date={dayDate}
+                  tage={diary.tage}
+                  disabled={loadError}
+                  onDateChange={setDayDate}
+                  onSave={saveDay}
+                />
+              )}
+            </>
+          )}
+          {tab === 'verlauf' && (
+            <>
+              <h2>{texts.history}</h2>
+              <History diary={diary} onEdit={editMeal} onEditDay={editDay} onDelete={(e) => void deleteMeal(e)} />
+            </>
+          )}
+          {tab === 'auswertung' && (
+            <>
+              <div>
+                <h2>{texts.analysis}</h2>
+                <p className="ui-sub">{texts.analysisIntro}</p>
+              </div>
+              <Analysis entries={diary.eintraege} />
+            </>
+          )}
+          {tab === 'anleitung' && <Guide />}
+          {tab === 'daten' && (
+            <DataPanel diary={diary} filePath={filePath} disabled={loadError} onImport={importMerged} />
+          )}
+        </div>
+      )}
 
-        {toast && (
-          <div className="toast" role="status">
-            {toast}
-          </div>
-        )}
-      </div>
+      {toast && (
+        <div className="toast" role="status">
+          {texts.toasts[toast]}
+        </div>
+      )}
     </div>
   )
 }

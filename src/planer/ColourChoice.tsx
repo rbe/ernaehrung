@@ -1,11 +1,13 @@
 import { useId } from 'react'
-import { PERSON_COLOURS } from './labels'
+import { useTexts } from '../language'
+import { LABELS, PERSON_COLOURS } from './labels'
 
 type Props = { legend: string; value: string; busy?: boolean; onPick: (hex: string) => void }
 
 /** Radio group over the fixed colours. Each choice is named, so it does not depend on the swatch. */
 export function ColourChoice({ legend, value, busy, onPick }: Props) {
   const group = useId()
+  const labels = useTexts(LABELS)
   return (
     <fieldset className="ernaehrung-planer-choices" aria-busy={busy || undefined}>
       <legend>{legend}</legend>
@@ -20,7 +22,7 @@ export function ColourChoice({ legend, value, busy, onPick }: Props) {
             onChange={() => onPick(colour.hex)}
           />
           <Swatch colour={colour.hex} />
-          {colour.name}
+          {labels.colour[colour.key]}
         </label>
       ))}
     </fieldset>

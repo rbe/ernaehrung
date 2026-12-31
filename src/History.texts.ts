@@ -1,0 +1,46 @@
+import type { Language } from './language'
+
+const de = {
+  locale: 'de-DE',
+  empty: 'Noch keine Einträge. Trag deine nächste Mahlzeit unter „Eintragen“ ein.',
+  noStool: 'kein Stuhlgang',
+  stoolType: (type: string) => `Stuhl Typ ${type}`,
+  sleep: (value: string) => `Schlaf ${value}`,
+  stress: (value: string) => `Stress ${value}`,
+  editDay: 'Tag bearbeiten',
+  addDay: 'Tag eintragen',
+  portion: (value: string) => `Portion ${value}`,
+  drinks: (value: string) => `Getränke: ${value}`,
+  addSymptoms: 'Beschwerden nachtragen',
+  noSymptoms: 'keine Beschwerden',
+  stomach: (level: number) => `Magen ${level}`,
+  bowel: (level: number) => `Darm ${level}`,
+  from: (onset: string) => `ab ${onset}`,
+  edit: 'Bearbeiten',
+  remove: 'Löschen',
+  confirmRemove: 'Wirklich löschen?',
+}
+
+export const TEXTS: Record<Language, typeof de> = {
+  de,
+  en: {
+    locale: 'en-GB',
+    empty: 'No entries yet. Add your next meal under “Add”.',
+    noStool: 'no bowel movement',
+    stoolType: (type) => `Stool type ${type}`,
+    sleep: (value) => `Sleep ${value}`,
+    stress: (value) => `Stress ${value}`,
+    editDay: 'Edit day',
+    addDay: 'Add day',
+    portion: (value) => `Portion ${value}`,
+    drinks: (value) => `Drinks: ${value}`,
+    addSymptoms: 'Add symptoms',
+    noSymptoms: 'no symptoms',
+    stomach: (level) => `Stomach ${level}`,
+    bowel: (level) => `Bowel ${level}`,
+    from: (onset) => `started: ${onset}`,
+    edit: 'Edit',
+    remove: 'Delete',
+    confirmRemove: 'Really delete?',
+  },
+}

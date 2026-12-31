@@ -2,22 +2,27 @@ import { Btn, Card, EmptyState, PageHead } from '@rbe/orgme-ui'
 import { useCallback, useState } from 'react'
 import type { Person } from '../../shared/types'
 import { ColourChoice, Swatch } from './ColourChoice'
-import { colourName } from './labels'
+import { useTexts } from '../language'
+import { COMMON } from './common.texts'
+import { colourName, LABELS } from './labels'
 import { plannerPage, usePlanner } from './page'
 import { ActionBtn, Field, FormDialog, LoadView, SaveProblem } from './parts'
 import { PersonAddForm } from './PersonAddForm'
+import { PERSON_TEXTS } from './persons.texts'
 import { useLoad } from './useLoad'
 import { useSave } from './useSave'
 
 function Persons() {
   const api = usePlanner()
+  const texts = useTexts(PERSON_TEXTS)
+  const common = useTexts(COMMON)
+  const labels = useTexts(LABELS)
   const load = useLoad(useCallback(() => api.listPersons(), [api]))
   const remove = useSave()
   const [editing, setEditing] = useState<Person | null>(null)
 
   async function deletePerson(person: Person) {
-    const question = `„${person.name}“ löschen? Auch die Anwesenheiten, Abstimmungen und Zuordnungen dieser Person werden gelöscht.`
-    if (remove.pending || !window.confirm(question)) return
+    if (remove.pending || !window.confirm(texts.confirmDelete(person.name))) return
     await remove.run(async () => {
       await api.deletePerson(person.id)
       await load.reload()
@@ -26,11 +31,11 @@ function Persons() {
 
   return (
     <>
-      <PageHead title="Personen" sub="Wer mitisst und mitplant." />
+      <PageHead title={texts.title} sub={texts.sub} />
       <LoadView load={load}>
         {(persons) => (
           <>
-            {persons.length === 0 && <EmptyState>Noch keine Person angelegt. Lege unten die erste an.</EmptyState>}
+            {persons.length === 0 && <EmptyState>{texts.none}</EmptyState>}
             <SaveProblem save={remove} />
             <ul className="ernaehrung-planer-list">
               {persons.map((person) => (
@@ -39,23 +44,23 @@ function Persons() {
                     <div className="ernaehrung-planer-split">
                       <span>
                         <Swatch colour={person.color} />
-                        <strong>{person.name}</strong> · {colourName(person.color)}
+                        <strong>{person.name}</strong> · {colourName(person.color, labels)}
                       </span>
                       <span className="ernaehrung-planer-row">
                         <Btn
                           variant="secondary"
-                          aria-label={`${person.name} bearbeiten`}
+                          aria-label={common.editNamed(person.name)}
                           onClick={() => setEditing(person)}
                         >
-                          Bearbeiten
+                          {common.edit}
                         </Btn>
                         <ActionBtn
                           variant="ghost"
-                          aria-label={`${person.name} löschen`}
+                          aria-label={common.deleteNamed(person.name)}
                           busy={remove.pending}
                           onClick={() => void deletePerson(person)}
                         >
-                          Löschen
+                          {common.delete}
                         </ActionBtn>
                       </span>
                     </div>
@@ -63,7 +68,7 @@ function Persons() {
                 </li>
               ))}
             </ul>
-            <Card title="Person anlegen">
+            <Card title={texts.addCard}>
               <PersonAddForm onAdded={load.reload} />
             </Card>
           </>
@@ -77,6 +82,7 @@ function Persons() {
 function PersonDialog(props: { person: Person; onClose: () => void; onSaved: () => Promise<void> }) {
   const api = usePlanner()
   const save = useSave()
+  const texts = useTexts(PERSON_TEXTS)
   const [name, setName] = useState(props.person.name)
   const [colour, setColour] = useState(props.person.color)
 
@@ -90,16 +96,16 @@ function PersonDialog(props: { person: Person; onClose: () => void; onSaved: () 
 
   return (
     <FormDialog
-      title="Person bearbeiten"
+      title={texts.editPerson}
       save={save}
       submitDisabled={!name.trim()}
       onClose={props.onClose}
       onSubmit={() => void submit()}
     >
-      <Field label="Name">
+      <Field label={texts.name}>
         <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required />
       </Field>
-      <ColourChoice legend="Farbe" value={colour} onPick={setColour} />
+      <ColourChoice legend={texts.colour} value={colour} onPick={setColour} />
     </FormDialog>
   )
 }

@@ -1,8 +1,12 @@
 import type { BtnVariant } from '@rbe/orgme-ui'
 import { useRef } from 'react'
 import type { AiState } from '../../shared/types'
+import { useLanguage, useTexts } from '../language'
+import { AI_TEXTS } from './ai.texts'
 import { aiReceiver } from './aiReceiver'
+import { COMMON } from './common.texts'
 import { ActionBtn } from './parts'
+import { aiProblemText } from './problemText'
 import type { AiAsk } from './useAiQuestion'
 
 type Props = {
@@ -17,6 +21,9 @@ type Props = {
 /** The button that asks the AI, „Abbrechen" while it runs, who receives the question, and the failure. */
 export function AiButton({ ai, label, runningLabel, question, variant, onAsk }: Props) {
   const start = useRef<HTMLButtonElement>(null)
+  const language = useLanguage()
+  const texts = useTexts(AI_TEXTS)
+  const common = useTexts(COMMON)
 
   function cancel() {
     question.cancel()
@@ -31,13 +38,13 @@ export function AiButton({ ai, label, runningLabel, question, variant, onAsk }: 
       </ActionBtn>
       {question.pending && (
         <ActionBtn variant="ghost" onClick={cancel}>
-          Abbrechen
+          {common.cancel}
         </ActionBtn>
       )}
-      <span className="ui-sub">Die Anfrage geht an {aiReceiver(ai)}.</span>
-      {question.error && (
+      <span className="ui-sub">{texts.goesTo(aiReceiver(ai, language))}</span>
+      {question.error !== undefined && (
         <span className="ernaehrung-planer-problem" role="alert">
-          {question.error}
+          {aiProblemText(question.error, common)}
         </span>
       )}
     </>

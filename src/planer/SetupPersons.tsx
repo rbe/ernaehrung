@@ -1,9 +1,11 @@
 import { EmptyState } from '@rbe/orgme-ui'
 import type { Person } from '../../shared/types'
+import { useTexts } from '../language'
 import { ColourChoice } from './ColourChoice'
 import { usePlanner, useShell } from './page'
 import { SaveProblem } from './parts'
 import { PersonAddForm } from './PersonAddForm'
+import { SETUP_TEXTS } from './setup.texts'
 import { ShellPersons } from './ShellPersons'
 import { useSave } from './useSave'
 
@@ -11,13 +13,14 @@ export function SetupPersons({ persons, onSaved }: { persons: Person[]; onSaved:
   const api = usePlanner()
   const { persons: readShellPersons } = useShell()
   const recolour = useSave()
+  const texts = useTexts(SETUP_TEXTS)
   return (
     <>
-      {persons.length === 0 && <EmptyState>Noch keine Person angelegt.</EmptyState>}
+      {persons.length === 0 && <EmptyState>{texts.noPersons}</EmptyState>}
       {persons.map((person) => (
         <ColourChoice
           key={person.id}
-          legend={`Farbe für ${person.name}`}
+          legend={texts.colourFor(person.name)}
           value={person.color}
           busy={recolour.pending}
           onPick={(color) =>
@@ -29,11 +32,7 @@ export function SetupPersons({ persons, onSaved }: { persons: Person[]; onSaved:
         />
       ))}
       <SaveProblem save={recolour} />
-      {persons.length < 2 && (
-        <p className="ui-note">
-          Der Planer ist auf zwei Personen ausgelegt. Du kannst trotzdem weitermachen und später ergänzen.
-        </p>
-      )}
+      {persons.length < 2 && <p className="ui-note">{texts.twoPersons}</p>}
       {readShellPersons && <ShellPersons read={readShellPersons} persons={persons} onAdded={onSaved} />}
       <PersonAddForm onAdded={onSaved} />
     </>

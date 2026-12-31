@@ -3,12 +3,6 @@ import { wholeNumber } from './numbers'
 
 export type Compatibility = 'full' | 'partial' | 'conflict'
 
-export const COMPATIBILITY_LABEL: Record<Compatibility, string> = {
-  full: 'Kompatibel',
-  partial: 'Teilweise',
-  conflict: 'Konflikt',
-}
-
 export function compatibility(recipe: Recipe): Compatibility {
   if (recipe.incompatibleProfileIds.length > 0) return 'conflict'
   if (recipe.compatibleProfileIds.length > 0) return 'full'

@@ -3,8 +3,8 @@ import { ApiProblem } from './request'
 
 export type AiAsk = {
   pending: boolean
-  /** The message of the last failed question, or empty. An abort by the person is no failure. */
-  error: string
+  /** What the last failed question threw, or undefined. An abort by the person is no failure. */
+  error: unknown
   /** Runs one question at a time. accept gets the answer only when the question was not aborted. */
   run: <T>(ask: (signal: AbortSignal) => Promise<T>, accept: (answer: T) => void) => Promise<void>
   cancel: () => void
@@ -19,7 +19,7 @@ const isOtherReceiver = (problem: unknown) => problem instanceof ApiProblem && p
  */
 export function useAiQuestion(reloadAi: () => Promise<void>): AiAsk {
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(undefined)
   const running = useRef<AbortController | null>(null)
   useEffect(() => () => running.current?.abort(), [])
 
@@ -29,13 +29,13 @@ export function useAiQuestion(reloadAi: () => Promise<void>): AiAsk {
       const controller = new AbortController()
       running.current = controller
       setPending(true)
-      setError('')
+      setError(undefined)
       try {
         const answer = await ask(controller.signal)
         if (!controller.signal.aborted) accept(answer)
       } catch (problem) {
         if (controller.signal.aborted) return
-        setError(problem instanceof Error ? problem.message : 'Das hat nicht geklappt.')
+        setError(problem)
         if (isOtherReceiver(problem)) await reloadAi()
       } finally {
         if (running.current === controller) {

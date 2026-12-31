@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Onboarding } from '../../shared/types'
+import { LanguageProvider } from '../language'
 import { fakeServer, held, type Call } from './fakeServer.test.helper'
 import { SetupPage } from './SetupPage'
 import { proposedNames } from './ShellPersons'
@@ -212,5 +213,44 @@ describe('suggestions for flats', () => {
 
     expect(await screen.findByRole('button', { name: 'Wohnung B übernehmen' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Wohnung A übernehmen' })).toBeNull()
+  })
+})
+
+const inEnglish = () => (
+  <LanguageProvider value="en">
+    <SetupPage apiBase="" />
+  </LanguageProvider>
+)
+
+describe('guided setup in English', () => {
+  it('stores a suggested flat under the English name that shows', async () => {
+    const calls = fakeServer({
+      'GET /api/planer/onboarding': { currentStep: 'flats', status: 'pending' },
+      'GET /api/planer/persons': [ANNA],
+      'GET /api/planer/flats': [],
+      'GET /api/planer/profiles': [],
+      'POST /api/planer/flats': HOME,
+    })
+    const user = userEvent.setup()
+    render(inEnglish())
+
+    await user.click(await screen.findByRole('button', { name: 'Add Flat A' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ name: 'Flat A', type: 'home' })
+  })
+
+  it('does not suggest a flat that exists under its German name', async () => {
+    fakeServer({
+      'GET /api/planer/onboarding': { currentStep: 'flats', status: 'pending' },
+      'GET /api/planer/persons': [ANNA],
+      'GET /api/planer/flats': [HOME],
+      'GET /api/planer/profiles': [],
+    })
+    render(inEnglish())
+
+    expect(await screen.findByRole('button', { name: 'Add Flat B' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Add Flat A' })).toBeNull()
   })
 })
