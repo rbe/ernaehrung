@@ -110,6 +110,10 @@ POD_MEMBER_ARGS = -e ORGME_SUBSYSTEM_DIR=/data -v "$(AI_DATA_DIR):/data:z" -v "$
 INSTALL_LAUNCHER = 1
 LAUNCH_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$$(d="$${XDG_DATA_HOME:-$$HOME/.local/share}/$(NAME)"; mkdir -p "$$d"; printf '%s' "$$d"):/app/data:Z"
 
+# After a push to the default branch passed, the CI job release-tag tags the
+# version of this file, if it is higher than the newest v* tag.
+TAG_VERSION_FILE = package.json
+
 include .claude/skills/r-github-pipeline/sdlc.mk
 include .claude/skills/r-node/node.mk
 
