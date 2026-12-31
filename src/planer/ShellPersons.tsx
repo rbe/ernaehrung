@@ -1,9 +1,11 @@
 import type { ShellPerson } from '@rbe/orgme-contract'
 import { useId, useState } from 'react'
 import type { Person } from '../../shared/types'
+import { useTexts } from '../language'
 import { usePlanner } from './page'
 import { ActionBtn, Field, LoadView, SaveProblem } from './parts'
 import { useLoad } from './useLoad'
+import { PERSON_TEXTS } from './persons.texts'
 import { useSave } from './useSave'
 
 const SHOWN = 12
@@ -27,9 +29,12 @@ type Props = { read: () => Promise<ShellPerson[]>; persons: Person[]; onAdded: (
 export function ShellPersons({ read, persons, onAdded }: Props) {
   const headingId = useId()
   const load = useLoad(read)
+  const texts = useTexts(PERSON_TEXTS)
   return (
     <section aria-labelledby={headingId} className="ernaehrung-planer-stack">
-      <h3 id={headingId}>Vorschläge aus OrgMe</h3>
+      <h3 id={headingId} className="ui-section-title">
+        {texts.fromShell}
+      </h3>
       <LoadView load={load}>
         {(known) => <Proposals names={proposedNames(known, persons)} onAdded={onAdded} />}
       </LoadView>
@@ -40,6 +45,7 @@ export function ShellPersons({ read, persons, onAdded }: Props) {
 function Proposals({ names, onAdded }: { names: string[]; onAdded: () => Promise<void> }) {
   const api = usePlanner()
   const save = useSave()
+  const texts = useTexts(PERSON_TEXTS)
   const [search, setSearch] = useState('')
   const found = names.filter((name) => normalize(name).includes(normalize(search)))
 
@@ -50,11 +56,11 @@ function Proposals({ names, onAdded }: { names: string[]; onAdded: () => Promise
     })
   }
 
-  if (names.length === 0) return <p className="ui-sub">OrgMe kennt keine weiteren Personen.</p>
+  if (names.length === 0) return <p className="ui-sub">{texts.noMore}</p>
   return (
     <>
       {names.length > SHOWN && (
-        <Field label="Person in OrgMe suchen">
+        <Field label={texts.search}>
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
         </Field>
       )}
@@ -64,15 +70,15 @@ function Proposals({ names, onAdded }: { names: string[]; onAdded: () => Promise
             key={name}
             variant="secondary"
             busy={save.pending}
-            aria-label={`${name} übernehmen`}
+            aria-label={texts.take(name)}
             onClick={() => void add(name)}
           >
             + {name}
           </ActionBtn>
         ))}
       </div>
-      {found.length === 0 && <p className="ui-sub">Keine Person mit diesem Namen.</p>}
-      {found.length > SHOWN && <p className="ui-sub">{found.length - SHOWN} weitere. Suche nach dem Namen.</p>}
+      {found.length === 0 && <p className="ui-sub">{texts.noneFound}</p>}
+      {found.length > SHOWN && <p className="ui-sub">{texts.more(found.length - SHOWN)}</p>}
       <SaveProblem save={save} />
     </>
   )

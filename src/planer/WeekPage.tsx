@@ -1,6 +1,7 @@
 import { Card, PageHead } from '@rbe/orgme-ui'
 import { useCallback, useEffect, useState } from 'react'
 import type { Flat, Onboarding, Person, Trip } from '../../shared/types'
+import { useLanguage, useTexts } from '../language'
 import { plannerPage, usePlanner } from './page'
 import { LoadView } from './parts'
 import { PresenceDialog } from './PresenceDialog'
@@ -8,6 +9,7 @@ import { useLoad } from './useLoad'
 import { formatDate, isoWeekStart, todayKey, weekDays } from './weekDates'
 import { WeekNav } from './WeekNav'
 import { WeekTable, type Cell } from './WeekTable'
+import { WEEK_TEXTS } from './week.texts'
 
 /** Rule 9 of the ADR: only a pending setup of a planner that is not set up. */
 function needsSetup(onboarding: Onboarding, persons: Person[], flats: Flat[]): boolean {
@@ -16,6 +18,7 @@ function needsSetup(onboarding: Onboarding, persons: Person[], flats: Flat[]): b
 
 function Week() {
   const api = usePlanner()
+  const texts = useTexts(WEEK_TEXTS)
   const [weekStart, setWeekStart] = useState(() => isoWeekStart(todayKey()))
   const [picked, setPicked] = useState<Cell | null>(null)
   const base = useLoad(
@@ -34,15 +37,14 @@ function Week() {
   if (redirect) return null
   return (
     <>
-      <PageHead title="Wochenplan" sub="Wer ist wann in welcher Wohnung.">
+      <PageHead title={texts.title} sub={texts.sub}>
         <WeekNav weekStart={weekStart} onChange={setWeekStart} />
       </PageHead>
       <LoadView load={base}>
         {({ persons, flats }) => {
           if (persons.length === 0)
-            return <SetUpFirst text="Noch keine Personen angelegt." href="personen" label="Personen anlegen" />
-          if (flats.length === 0)
-            return <SetUpFirst text="Noch keine Wohnungen angelegt." href="wohnungen" label="Wohnungen verwalten" />
+            return <SetUpFirst text={texts.noPersons} href="personen" label={texts.addPersons} />
+          if (flats.length === 0) return <SetUpFirst text={texts.noFlats} href="wohnungen" label={texts.manageFlats} />
           return (
             <LoadView load={week}>
               {(overview) => (
@@ -69,6 +71,7 @@ function Week() {
 }
 
 function SetUpFirst({ text, href, label }: { text: string; href: string; label: string }) {
+  const texts = useTexts(WEEK_TEXTS)
   return (
     <Card>
       <p>{text}</p>
@@ -77,7 +80,7 @@ function SetUpFirst({ text, href, label }: { text: string; href: string; label: 
           {label}
         </a>
         <a className="ui-btn ui-btn--secondary" href="einrichtung">
-          Einrichtung starten
+          {texts.startSetup}
         </a>
       </div>
     </Card>
@@ -85,13 +88,15 @@ function SetUpFirst({ text, href, label }: { text: string; href: string; label: 
 }
 
 function Trips({ trips, flats }: { trips: Trip[]; flats: Flat[] }) {
+  const language = useLanguage()
+  const texts = useTexts(WEEK_TEXTS)
   if (trips.length === 0) return null
   return (
-    <ul className="ernaehrung-planer-list" aria-label="Reisen diese Woche">
+    <ul className="ernaehrung-planer-list" aria-label={texts.trips}>
       {trips.map((trip) => (
         <li key={trip.id} className="ui-note">
-          {trip.name ?? 'Reise'} — {flats.find((flat) => flat.id === trip.flatId)?.name ?? 'Reisewohnung'},{' '}
-          {formatDate(trip.startDate)} – {formatDate(trip.endDate)}
+          {trip.name ?? texts.trip} — {flats.find((flat) => flat.id === trip.flatId)?.name ?? texts.travelFlat},{' '}
+          {formatDate(trip.startDate, language)} – {formatDate(trip.endDate, language)}
         </li>
       ))}
     </ul>

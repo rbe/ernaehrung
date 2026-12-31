@@ -1,7 +1,7 @@
 /*
  * Styles of the planner pages (docs/adr/ADR-0010.md rule 6). Every rule applies only inside
- * .ernaehrung-planer, so that the pages change no element of OrgMe. Colours, fonts, and the breakpoint
- * come from @rbe/orgme-ui.
+ * .ernaehrung-planer, so that the pages change no element of OrgMe. The shell gives the style sheet of
+ * @rbe/orgme-ui; here stands only what that package has no class for.
  */
 
 .ernaehrung-planer {
@@ -13,12 +13,17 @@
 .ernaehrung-planer a.ui-btn {
   text-decoration: none;
 }
-.ernaehrung-planer a.ui-btn--primary {
-  color: var(--surface);
+/* The controls in a page head stand apart from its sub line. */
+.ernaehrung-planer > header > .ui-sub + * {
+  margin-top: 12px;
 }
-.ernaehrung-planer h2,
-.ernaehrung-planer h3 {
+/* :where() keeps the weight below the classes of the package, such as the title of a dialog. */
+:where(.ernaehrung-planer) h2,
+:where(.ernaehrung-planer) h3 {
   margin-block: 0 8px;
+}
+:where(.ernaehrung-planer) h2 {
+  font-size: 16px;
 }
 .ernaehrung-planer input:not([type='checkbox'], [type='radio']),
 .ernaehrung-planer select,
@@ -27,7 +32,7 @@
   max-width: 100%;
 }
 /* The counterpart of :disabled of @rbe/orgme-ui, for a control that keeps the focus while it cannot act. */
-.ernaehrung-planer :is(.ui-btn, select, input[type='radio'])[aria-disabled='true'] {
+.ernaehrung-planer :is(.ui-btn, .ui-chip, select, input[type='radio'])[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;
 }

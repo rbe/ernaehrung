@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Seg } from './controls'
+import { TEXTS } from './DayForm.texts'
+import { useTexts } from './language'
 import { DATE, OPTS, blankDay, type Tag } from './model'
 import { rebased } from './rebase'
 
@@ -12,8 +14,9 @@ type Props = {
 }
 
 export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
+  const texts = useTexts(TEXTS)
   const [form, setForm] = useState<Tag>(() => tage[date] ?? blankDay(date))
-  const [error, setError] = useState('')
+  const [error, setError] = useState<'' | keyof typeof texts.errors>('')
   const [busy, setBusy] = useState(false)
 
   // Load the stored day whenever the date changes. New stored values for the same
@@ -37,7 +40,7 @@ export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
   async function save() {
     setError('')
     if (!DATE.test(form.datum)) {
-      setError('Bitte ein Datum wählen.')
+      setError('date')
       return
     }
     setBusy(true)
@@ -48,37 +51,34 @@ export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
       notiz: form.notiz.trim(),
     })
     setBusy(false)
-    if (!ok) setError('Speichern hat nicht geklappt. Bitte noch einmal versuchen.')
+    if (!ok) setError('save')
   }
 
   return (
     <div className="stack">
-      <div className="block">
+      <div className="ui-card">
         <div className="block-head">
-          <h2>Der Tag insgesamt</h2>
-          <span className="hint">Einmal am Tag, am besten abends.</span>
+          <h2>{texts.heading}</h2>
+          <span className="hint">{texts.hint}</span>
         </div>
         <label className="field narrow">
-          <span className="lbl">Datum</span>
+          <span className="lbl">{texts.date}</span>
           <input type="date" id="d-datum" value={date} onChange={(e) => onDateChange(e.target.value)} />
         </label>
         <div className="field">
-          <span className="lbl">Stuhlgang (Bristol-Typ)</span>
-          <Seg label="Stuhlgang" options={OPTS.stuhl} value={form.stuhl} onChange={(v) => set('stuhl', v)} />
-          <span className="hint">
-            1 harte Kügelchen · 2 klumpige Wurst · 3 Wurst mit Rissen · 4 glatt und weich · 5 weiche Stücke · 6 breiig ·
-            7 flüssig
-          </span>
+          <span className="lbl">{texts.stoolType}</span>
+          <Seg label={texts.stool} options={OPTS.stuhl} value={form.stuhl} onChange={(v) => set('stuhl', v)} />
+          <span className="hint">{texts.stoolHint}</span>
         </div>
         <label className="field narrow">
-          <span className="lbl">Wie oft?</span>
+          <span className="lbl">{texts.count}</span>
           <input
             type="number"
             id="d-anzahl"
             min={0}
             max={15}
             inputMode="numeric"
-            placeholder="Anzahl"
+            placeholder={texts.countExample}
             value={form.anzahl ?? ''}
             onChange={(e) => {
               const v = e.target.value
@@ -88,50 +88,55 @@ export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
         </label>
         <div className="row2">
           <div className="field">
-            <span className="lbl">Schlaf letzte Nacht</span>
-            <Seg label="Schlaf" options={OPTS.schlaf} value={form.schlaf} onChange={(v) => set('schlaf', v)} />
+            <span className="lbl">{texts.sleepLastNight}</span>
+            <Seg label={texts.sleep} options={OPTS.schlaf} value={form.schlaf} onChange={(v) => set('schlaf', v)} />
           </div>
           <div className="field">
-            <span className="lbl">Stress heute (0–3)</span>
-            <Seg label="Stress" options={OPTS.stress} value={form.stress} onChange={(v) => set('stress', v)} />
+            <span className="lbl">{texts.stressToday}</span>
+            <Seg label={texts.stress} options={OPTS.stress} value={form.stress} onChange={(v) => set('stress', v)} />
           </div>
         </div>
         <label className="field">
-          <span className="lbl">Bewegung</span>
+          <span className="lbl">{texts.exercise}</span>
           <input
             type="text"
             id="d-bewegung"
             value={form.bewegung}
             onChange={(e) => set('bewegung', e.target.value)}
-            placeholder="z. B. 30 min Spaziergang"
+            placeholder={texts.exerciseExample}
           />
         </label>
         <label className="field">
-          <span className="lbl">Medikamente, Tees, Mittel</span>
+          <span className="lbl">{texts.medicine}</span>
           <input
             type="text"
             id="d-medikamente"
             value={form.medikamente}
             onChange={(e) => set('medikamente', e.target.value)}
-            placeholder="z. B. Fenchel-Anis-Kümmel-Tee, Simeticon"
+            placeholder={texts.medicineExample}
           />
         </label>
         <label className="field">
-          <span className="lbl">Notiz zum Tag</span>
+          <span className="lbl">{texts.note}</span>
           <textarea
             id="d-notiz"
             value={form.notiz}
             onChange={(e) => set('notiz', e.target.value)}
-            placeholder="Reise, Hotel, besondere Belastung, Erkältung …"
+            placeholder={texts.noteExample}
           />
         </label>
       </div>
       <div className="actions">
-        <button type="button" className="btn" disabled={busy || disabled} onClick={() => void save()}>
-          Tag speichern
+        <button
+          type="button"
+          className="ui-btn ui-btn--primary"
+          disabled={busy || disabled}
+          onClick={() => void save()}
+        >
+          {texts.save}
         </button>
         <span className="err" role="alert">
-          {error}
+          {error && texts.errors[error]}
         </span>
       </div>
     </div>

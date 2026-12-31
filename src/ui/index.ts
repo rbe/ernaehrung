@@ -2,25 +2,37 @@
 // contract of rbe/orgme-contract). OrgMe imports "ernaehrung/ui". The
 // consumer provides react, react-dom, @rbe/orgme-contract, and
 // @rbe/orgme-ui. The package loads the colour variables of @rbe/orgme-ui.
-// The fonts come with "@rbe/orgme-ui/styles.css" of the consumer.
-import type { SubsystemNavGroup, SubsystemRoute, SubsystemUiPackage } from '@rbe/orgme-contract'
-import { DiaryPage } from '../DiaryPage'
-import { DayPage } from '../planer/DayPage'
-import { FlatsPage } from '../planer/FlatsPage'
-import { PersonsPage } from '../planer/PersonsPage'
-import { ProfilesPage } from '../planer/ProfilesPage'
-import { RecipePage } from '../planer/RecipePage'
-import { RecipesPage } from '../planer/RecipesPage'
-import { SetupPage } from '../planer/SetupPage'
-import { ShoppingPage } from '../planer/ShoppingPage'
-import { SuggestPage } from '../planer/SuggestPage'
-import { WeekPage } from '../planer/WeekPage'
+// The fonts and the styles come with "@rbe/orgme-ui/styles.css" of the consumer.
+import type { SubsystemLanguage, SubsystemNavGroup, SubsystemRoute, SubsystemUiPackage } from '@rbe/orgme-contract'
+import { DiaryPage as Diary } from '../DiaryPage'
+import { packagePage } from '../packagePage'
+import { DayPage as Day } from '../planer/DayPage'
+import { FlatsPage as Flats } from '../planer/FlatsPage'
+import { PersonsPage as Persons } from '../planer/PersonsPage'
+import { ProfilesPage as Profiles } from '../planer/ProfilesPage'
+import { RecipePage as Recipe } from '../planer/RecipePage'
+import { RecipesPage as Recipes } from '../planer/RecipesPage'
+import { SetupPage as Setup } from '../planer/SetupPage'
+import { ShoppingPage as Shopping } from '../planer/ShoppingPage'
+import { SuggestPage as Suggest } from '../planer/SuggestPage'
+import { WeekPage as Week } from '../planer/WeekPage'
 import '@rbe/orgme-ui/tokens.css'
 import '../styles.css'
 
 export type { DiaryPageProps } from '../DiaryPage'
-export { DayPage, DiaryPage, FlatsPage, PersonsPage, ProfilesPage, RecipePage, RecipesPage, SetupPage }
-export { ShoppingPage, SuggestPage, WeekPage }
+
+// Each page follows the language that the shell passes.
+export const DiaryPage = packagePage(Diary)
+export const DayPage = packagePage(Day)
+export const FlatsPage = packagePage(Flats)
+export const PersonsPage = packagePage(Persons)
+export const ProfilesPage = packagePage(Profiles)
+export const RecipePage = packagePage(Recipe)
+export const RecipesPage = packagePage(Recipes)
+export const SetupPage = packagePage(Setup)
+export const ShoppingPage = packagePage(Shopping)
+export const SuggestPage = packagePage(Suggest)
+export const WeekPage = packagePage(Week)
 
 /** The pages of the diary and of the food planner. */
 export const routes: SubsystemRoute[] = [
@@ -52,5 +64,25 @@ export const navGroup: SubsystemNavGroup = {
   ],
 }
 
+const ENGLISH_LABELS: Record<string, string> = {
+  'ernaehrung-tagebuch': 'Diary',
+  'ernaehrung-woche': 'Week plan',
+  'ernaehrung-einkauf': 'Shopping list',
+  'ernaehrung-rezepte': 'Recipes',
+  'ernaehrung-profile': 'Profiles',
+  'ernaehrung-wohnungen': 'Flats',
+  'ernaehrung-personen': 'People',
+}
+
+/** The group in each language, with the same ids and hrefs. */
+export const navGroups: Record<SubsystemLanguage, SubsystemNavGroup> = {
+  de: navGroup,
+  en: {
+    ...navGroup,
+    title: 'Food',
+    items: navGroup.items.map((item) => ({ ...item, label: ENGLISH_LABELS[item.id] })),
+  },
+}
+
 /** The whole package, for a shell that takes the exports as one value. */
-export const ernaehrungUi: SubsystemUiPackage = { navGroup, routes }
+export const ernaehrungUi: SubsystemUiPackage = { navGroup, navGroups, routes }

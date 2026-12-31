@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
+import { diaryWord } from './diaryWords'
+import { TEXTS } from './History.texts'
+import { useLanguage, useTexts, type Language } from './language'
 import { LABEL, scores, sortEntries, type Eintrag, type Tagebuch } from './model'
 
-export function fmtDate(iso: string, now = new Date()): string {
+export function fmtDate(iso: string, language: Language, now = new Date()): string {
   const [y, m, d] = iso.split('-').map(Number)
   const opt: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }
   if (y !== now.getFullYear()) opt.year = 'numeric'
-  return new Date(y, m - 1, d).toLocaleDateString('de-DE', opt)
+  return new Date(y, m - 1, d).toLocaleDateString(TEXTS[language].locale, opt)
 }
 
 type Props = {
@@ -16,12 +19,14 @@ type Props = {
 }
 
 export function History({ diary, onEdit, onEditDay, onDelete }: Props) {
+  const texts = useTexts(TEXTS)
+  const language = useLanguage()
   const dates = new Set(diary.eintraege.map((e) => e.datum))
   Object.keys(diary.tage).forEach((d) => dates.add(d))
   const sorted = [...dates].sort().reverse()
 
   if (!sorted.length) {
-    return <p className="empty">Noch keine Einträge. Trag deine nächste Mahlzeit unter „Eintragen“ ein.</p>
+    return <p className="ui-empty">{texts.empty}</p>
   }
 
   return (
@@ -32,19 +37,19 @@ export function History({ diary, onEdit, onEditDay, onDelete }: Props) {
         return (
           <section className="day" key={d}>
             <div className="day-head">
-              <h3>{fmtDate(d)}</h3>
+              <h3>{fmtDate(d, language)}</h3>
               <div className="daymeta">
                 {t?.stuhl && (
                   <span>
                     {t.stuhl === 'keiner'
-                      ? 'kein Stuhlgang'
-                      : `Stuhl Typ ${t.stuhl}${t.anzahl ? ` · ${t.anzahl}×` : ''}`}
+                      ? texts.noStool
+                      : `${texts.stoolType(t.stuhl)}${t.anzahl ? ` · ${t.anzahl}×` : ''}`}
                   </span>
                 )}
-                {t?.schlaf && <span>Schlaf {t.schlaf}</span>}
-                {t?.stress && <span>Stress {t.stress}</span>}
-                <button type="button" className="link" onClick={() => onEditDay(d)}>
-                  {t ? 'Tag bearbeiten' : 'Tag eintragen'}
+                {t?.schlaf && <span>{texts.sleep(diaryWord(t.schlaf, language))}</span>}
+                {t?.stress && <span>{texts.stress(t.stress)}</span>}
+                <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={() => onEditDay(d)}>
+                  {t ? texts.editDay : texts.addDay}
                 </button>
               </div>
             </div>
@@ -71,6 +76,9 @@ function Entry({
   onEdit: Props['onEdit']
   onDelete: Props['onDelete']
 }) {
+  const texts = useTexts(TEXTS)
+  const language = useLanguage()
+  const word = (value: string) => diaryWord(value, language)
   const [armed, setArmed] = useState(false)
   useEffect(() => {
     if (!armed) return
@@ -80,10 +88,10 @@ function Entry({
 
   const sc = scores(e)
   const meta = [
-    e.mahlzeit,
-    e.ort,
-    e.portion && e.portion !== 'normal' ? `Portion ${e.portion}` : '',
-    e.tempo === 'hastig' ? 'hastig' : '',
+    word(e.mahlzeit),
+    word(e.ort),
+    e.portion && e.portion !== 'normal' ? texts.portion(word(e.portion)) : '',
+    e.tempo === 'hastig' ? word(e.tempo) : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -94,45 +102,45 @@ function Entry({
       <div>
         <div className="meta">{meta}</div>
         {e.essen && <div className="what">{e.essen}</div>}
-        {e.getraenke && <div className="note">Getränke: {e.getraenke}</div>}
+        {e.getraenke && <div className="note">{texts.drinks(e.getraenke)}</div>}
         {e.marker.length > 0 && (
           <div className="tags">
             {e.marker.map((m) => (
-              <span className="tag" key={m}>
-                {LABEL[m] || m}
+              <span className="ui-badge ui-badge--accent" key={m}>
+                {word(LABEL[m] || m)}
               </span>
             ))}
           </div>
         )}
-        <div className="pills">
+        <div className="ratings">
           {!sc && (
-            <button type="button" className="pill pending" onClick={() => onEdit(e, true)}>
-              Beschwerden nachtragen
+            <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => onEdit(e, true)}>
+              {texts.addSymptoms}
             </button>
           )}
-          {sc && sc.magen === 0 && sc.darm === 0 && <span className="pill s0">keine Beschwerden</span>}
+          {sc && sc.magen === 0 && sc.darm === 0 && <span className="ui-badge s0">{texts.noSymptoms}</span>}
           {sc && (sc.magen > 0 || sc.darm > 0) && (
             <>
-              <span className={`pill s${sc.magen}`}>Magen {sc.magen}</span>
-              <span className={`pill s${sc.darm}`}>Darm {sc.darm}</span>
-              {e.beginn && <span className="note">ab {e.beginn}</span>}
+              <span className={`ui-badge s${sc.magen}`}>{texts.stomach(sc.magen)}</span>
+              <span className={`ui-badge s${sc.darm}`}>{texts.bowel(sc.darm)}</span>
+              {e.beginn && <span className="note">{texts.from(word(e.beginn))}</span>}
             </>
           )}
         </div>
         {e.notiz && <p className="note entry-note">{e.notiz}</p>}
-        <div className="links">
-          <button type="button" className="link" onClick={() => onEdit(e, false)}>
-            Bearbeiten
+        <div className="row-actions">
+          <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={() => onEdit(e, false)}>
+            {texts.edit}
           </button>
           <button
             type="button"
-            className="link danger"
+            className="ui-btn ui-btn--ghost ui-btn--sm danger"
             onClick={() => {
               if (armed) onDelete(e)
               else setArmed(true)
             }}
           >
-            {armed ? 'Wirklich löschen?' : 'Löschen'}
+            {armed ? texts.confirmRemove : texts.remove}
           </button>
         </div>
       </div>

@@ -1,28 +1,29 @@
-/** A failed call. The message is German and can be shown as it is. */
+/** A failed call. problemText says it in the language of the page. */
 export class ApiProblem extends Error {
   readonly status: number
+  /** The message is the one that the server sent. */
+  readonly fromServer: boolean
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, fromServer = true) {
     super(message)
     this.name = 'ApiProblem'
     this.status = status
+    this.fromServer = fromServer
   }
 }
-
-const NO_ANSWER = 'Der Server antwortet nicht.'
 
 async function problemOf(response: Response): Promise<ApiProblem> {
   const body: unknown = await response.json().catch(() => null)
   const text = (body as { error?: unknown } | null)?.error
-  const message = typeof text === 'string' && text ? text : `Der Server meldet den Fehler ${response.status}.`
-  return new ApiProblem(message, response.status)
+  if (typeof text === 'string' && text) return new ApiProblem(text, response.status)
+  return new ApiProblem(`no message, status ${response.status}`, response.status, false)
 }
 
 async function send(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init)
   } catch {
-    throw new ApiProblem(NO_ANSWER, 0)
+    throw new ApiProblem('no answer', 0, false)
   }
 }
 

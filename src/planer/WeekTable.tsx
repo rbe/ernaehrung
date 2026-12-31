@@ -1,6 +1,8 @@
 import type { Flat, Person, Presence } from '../../shared/types'
+import { useLanguage, useTexts } from '../language'
 import { Swatch } from './ColourChoice'
-import { dayLabel, formatDate } from './weekDates'
+import { WEEK_TEXTS } from './week.texts'
+import { dayHeading, formatDate } from './weekDates'
 
 export type Cell = { person: Person; date: string; presence: Presence | undefined }
 
@@ -13,15 +15,17 @@ type Props = {
 }
 
 export function WeekTable({ persons, flats, days, cells, onPick }: Props) {
+  const language = useLanguage()
+  const texts = useTexts(WEEK_TEXTS)
   return (
     <div className="ui-scroll">
-      <table className="ernaehrung-planer-week" aria-label="Anwesenheit nach Person und Tag">
+      <table className="ernaehrung-planer-week" aria-label={texts.table}>
         <thead>
           <tr>
-            <th scope="col">Person</th>
+            <th scope="col">{texts.person}</th>
             {days.map((day) => (
               <th scope="col" key={day}>
-                {dayLabel(day)} {day.slice(8)}.
+                {dayHeading(day, language)}
               </th>
             ))}
           </tr>
@@ -36,17 +40,18 @@ export function WeekTable({ persons, flats, days, cells, onPick }: Props) {
               {days.map((date) => {
                 const presence = cells.find((cell) => cell.personId === person.id && cell.date === date)
                 const flat = flats.find((candidate) => candidate.id === presence?.flatId)
-                const where = flat ? `bei ${flat.name}` : 'ohne Eintrag'
+                const when = formatDate(date, language)
+                const label = flat ? texts.cellAt(person.name, when, flat.name) : texts.cellEmpty(person.name, when)
                 return (
                   <td key={date}>
                     <button
                       type="button"
                       className="ernaehrung-planer-cell"
-                      aria-label={`${person.name} am ${formatDate(date)} ${where}`}
+                      aria-label={label}
                       onClick={() => onPick({ person, date, presence })}
                     >
                       {flat ? flat.name : <span aria-hidden="true">·</span>}
-                      {flat?.type === 'travel' && <small> (Reise)</small>}
+                      {flat?.type === 'travel' && <small> {texts.travel}</small>}
                     </button>
                   </td>
                 )

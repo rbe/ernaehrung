@@ -1,7 +1,9 @@
 import { EmptyState } from '@rbe/orgme-ui'
 import type { FoodProfile, Person } from '../../shared/types'
+import { useTexts } from '../language'
 import { usePlanner } from './page'
 import { Field, SaveProblem } from './parts'
+import { SETUP_TEXTS } from './setup.texts'
 import { useSave } from './useSave'
 
 type Props = { persons: Person[]; profiles: FoodProfile[]; onSaved: () => Promise<void> }
@@ -9,6 +11,7 @@ type Props = { persons: Person[]; profiles: FoodProfile[]; onSaved: () => Promis
 export function SetupProfiles({ persons, profiles, onSaved }: Props) {
   const api = usePlanner()
   const save = useSave()
+  const texts = useTexts(SETUP_TEXTS)
 
   /** A person holds one profile here: take them out of each other one, then add them to the picked one. */
   async function assign(personId: string, profileId: string) {
@@ -20,11 +23,11 @@ export function SetupProfiles({ persons, profiles, onSaved }: Props) {
     }
   }
 
-  if (persons.length === 0) return <EmptyState>Lege zuerst im Schritt „Personen“ mindestens eine Person an.</EmptyState>
+  if (persons.length === 0) return <EmptyState>{texts.addPersonFirst}</EmptyState>
   return (
     <>
       {persons.map((person) => (
-        <Field key={person.id} label={`Profil für ${person.name}`}>
+        <Field key={person.id} label={texts.profileFor(person.name)}>
           <select
             value={profiles.find((profile) => profile.assignedTo.includes(person.id))?.id ?? ''}
             aria-disabled={save.pending || undefined}
@@ -35,7 +38,7 @@ export function SetupProfiles({ persons, profiles, onSaved }: Props) {
               void save.run(() => assign(person.id, profileId).finally(onSaved))
             }}
           >
-            <option value="">Kein Profil</option>
+            <option value="">{texts.noProfileChoice}</option>
             {profiles.map((profile) => (
               <option key={profile.id} value={profile.id}>
                 {profile.name}

@@ -1,5 +1,7 @@
 import { Card } from '@rbe/orgme-ui'
 import type { Recipe } from '../../shared/types'
+import { useTexts } from '../language'
+import { RECIPE_TEXTS } from './recipes.texts'
 
 /** Only a web address becomes a link: a stored address can hold anything, such as a script. */
 function webAddress(address: string | undefined): string | undefined {
@@ -7,10 +9,11 @@ function webAddress(address: string | undefined): string | undefined {
 }
 
 export function RecipeView({ recipe }: { recipe: Recipe }) {
+  const texts = useTexts(RECIPE_TEXTS)
   const link = webAddress(recipe.sourceUrl)
   return (
-    <Card title="Zutaten">
-      {recipe.ingredients.length === 0 && <p className="ui-empty">Keine Zutaten.</p>}
+    <Card title={texts.ingredients}>
+      {recipe.ingredients.length === 0 && <p className="ui-empty">{texts.noIngredients}</p>}
       <ul>
         {recipe.ingredients.map((ingredient, index) => (
           <li key={index}>
@@ -28,11 +31,11 @@ export function RecipeView({ recipe }: { recipe: Recipe }) {
       {link ? (
         <p>
           <a href={link} target="_blank" rel="noreferrer">
-            Zur Quelle
+            {texts.toSource}
           </a>
         </p>
       ) : (
-        recipe.sourceUrl && <p className="ui-sub">Quelle: {recipe.sourceUrl}</p>
+        recipe.sourceUrl && <p className="ui-sub">{texts.sourceIs(recipe.sourceUrl)}</p>
       )}
     </Card>
   )

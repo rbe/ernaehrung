@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { Flat } from '../../shared/types'
-import { FLAT_TYPE_LABEL } from './labels'
+import { useTexts } from '../language'
+import { FLAT_TEXTS } from './flats.texts'
+import { LABELS } from './labels'
 import { usePlanner } from './page'
 import { Field, FormDialog } from './parts'
 import { useSave } from './useSave'
@@ -13,6 +15,8 @@ type Props = { flat: FlatDraft; onClose: () => void; onSaved: () => Promise<void
 export function FlatDialog({ flat, onClose, onSaved }: Props) {
   const api = usePlanner()
   const save = useSave()
+  const texts = useTexts(FLAT_TEXTS)
+  const labels = useTexts(LABELS)
   const [draft, setDraft] = useState(flat)
   const change = (patch: Partial<FlatDraft>) => setDraft((before) => ({ ...before, ...patch }))
 
@@ -33,26 +37,26 @@ export function FlatDialog({ flat, onClose, onSaved }: Props) {
 
   return (
     <FormDialog
-      title={flat.id ? 'Wohnung bearbeiten' : 'Neue Wohnung'}
+      title={flat.id ? texts.editFlat : texts.newFlat}
       save={save}
       submitDisabled={!draft.name.trim()}
       onClose={onClose}
       onSubmit={() => void submit()}
     >
-      <Field label="Name">
+      <Field label={texts.name}>
         <input value={draft.name} onChange={(event) => change({ name: event.target.value })} maxLength={200} required />
       </Field>
-      <Field label="Adresse (optional)">
+      <Field label={texts.address}>
         <input
           value={draft.address ?? ''}
           onChange={(event) => change({ address: event.target.value })}
           maxLength={500}
         />
       </Field>
-      <Field label="Typ">
+      <Field label={texts.type}>
         <select value={draft.type} onChange={(event) => change({ type: event.target.value as Flat['type'] })}>
-          <option value="home">{FLAT_TYPE_LABEL.home}</option>
-          <option value="travel">{FLAT_TYPE_LABEL.travel}</option>
+          <option value="home">{labels.flatType.home}</option>
+          <option value="travel">{labels.flatType.travel}</option>
         </select>
       </Field>
       <label>
@@ -61,9 +65,9 @@ export function FlatDialog({ flat, onClose, onSaved }: Props) {
           checked={draft.isPrimary}
           onChange={(event) => change({ isPrimary: event.target.checked })}
         />{' '}
-        Primäre Wohnung
+        {texts.primaryFlat}
       </label>
-      <Field label="Notizen (optional)">
+      <Field label={texts.notes}>
         <textarea
           rows={2}
           value={draft.notes ?? ''}

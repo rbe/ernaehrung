@@ -8,6 +8,7 @@ import {
   ernaehrungUi,
   FlatsPage,
   navGroup,
+  navGroups,
   PersonsPage,
   ProfilesPage,
   RecipePage,
@@ -51,7 +52,23 @@ describe('UI package of the diary', () => {
         { id: 'ernaehrung-personen', label: 'Personen', href: 'personen' },
       ],
     })
-    expect(ernaehrungUi).toEqual({ navGroup, routes })
+    expect(ernaehrungUi).toEqual({ navGroup, navGroups, routes })
+  })
+
+  it('has an English group with the same ids and places', () => {
+    const places = ({ items }: typeof navGroup) => items.map(({ id, href }) => ({ id, href }))
+    expect(navGroups.de).toEqual(navGroup)
+    expect(places(navGroups.en)).toEqual(places(navGroup))
+    expect(navGroups.en.title).toBe('Food')
+    expect(navGroups.en.items.map((item) => item.label)).toEqual([
+      'Diary',
+      'Week plan',
+      'Shopping list',
+      'Recipes',
+      'Profiles',
+      'Flats',
+      'People',
+    ])
   })
 
   it('calls the API under apiBase and never at a fixed origin', async () => {

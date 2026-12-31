@@ -14,6 +14,6 @@ This project ships as a container image, with a manual publish from the default 
 | API                 | `/api/tagebuch` and `/api/planer/`, `shared/openapi.json` |
 | Smoke needle        | `eintraege`                                               |
 
-`NAME` in the Makefile is the npm package name and the GitHub repository name. The UI text and the user docs are German.
+`NAME` in the Makefile is the npm package name and the GitHub repository name. The UI text is German and English, and the user docs are German.
 
 @.claude/skills/r-project-setup/rules.md

@@ -1,20 +1,23 @@
 import { Btn, EmptyState, ErrorState, Modal, type BtnVariant } from '@rbe/orgme-ui'
 import { useId, type ReactNode, type Ref } from 'react'
+import { useTexts } from '../language'
+import { COMMON } from './common.texts'
 import { problemText } from './problemText'
 import type { Loaded } from './useLoad'
 import type { Save } from './useSave'
 
 /** The content of a loaded page, with the load error above it and „Erneut laden". */
 export function LoadView<T>({ load, children }: { load: Loaded<T>; children: (data: T) => ReactNode }) {
+  const texts = useTexts(COMMON)
   return (
     <>
       {load.error !== undefined && (
-        <ErrorState onRetry={() => void load.reload()} retryLabel="Erneut laden">
-          {problemText(load.error)}
+        <ErrorState onRetry={() => void load.reload()} retryLabel={texts.reload}>
+          {problemText(load.error, texts)}
         </ErrorState>
       )}
       {load.data !== undefined && children(load.data)}
-      {load.data === undefined && load.error === undefined && <p className="ui-empty">Lädt …</p>}
+      {load.data === undefined && load.error === undefined && <p className="ui-empty">{texts.loading}</p>}
     </>
   )
 }
@@ -57,10 +60,11 @@ export function ActionBtn({ variant = 'primary', type = 'button', busy, idle, on
 }
 
 export function NoDay({ text }: { text: string }) {
+  const texts = useTexts(COMMON)
   return (
     <>
       <EmptyState>{text}</EmptyState>
-      <a href="woche">Zum Wochenplan</a>
+      <a href="woche">{texts.toWeek}</a>
     </>
   )
 }
@@ -75,10 +79,11 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
 }
 
 export function SaveProblem({ save }: { save: Save }) {
-  if (!save.error) return null
+  const texts = useTexts(COMMON)
+  if (save.error === undefined) return null
   return (
     <p className="ernaehrung-planer-problem" role="alert">
-      {save.error}
+      {problemText(save.error, texts)}
     </p>
   )
 }
@@ -105,6 +110,7 @@ type FormDialogProps = {
 }
 
 export function FormDialog(props: FormDialogProps) {
+  const texts = useTexts(COMMON)
   const titleId = useId()
   return (
     <Modal
@@ -123,10 +129,10 @@ export function FormDialog(props: FormDialogProps) {
       <div className="ui-modal-actions">
         {props.extra}
         <Btn variant="secondary" onClick={props.onClose}>
-          Abbrechen
+          {texts.cancel}
         </Btn>
         <ActionBtn type="submit" busy={props.save.pending} disabled={props.submitDisabled}>
-          {props.save.pending ? 'Speichern …' : 'Speichern'}
+          {props.save.pending ? texts.saving : texts.save}
         </ActionBtn>
       </div>
     </Modal>

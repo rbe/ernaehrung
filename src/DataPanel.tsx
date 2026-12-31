@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react'
+import { TEXTS, type DataTexts } from './DataPanel.texts'
+import { useTexts } from './language'
 import { today, type Tagebuch } from './model'
-import { fromCsv, fromJson, mergeDiaries, toCsv, toJson, type MergeResult } from './transfer'
+import { fromCsv, fromJson, ImportError, mergeDiaries, toCsv, toJson, type MergeResult } from './transfer'
+import { TEXTS as IMPORT_TEXTS, type ImportProblem } from './transfer.texts'
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }))
@@ -13,6 +16,28 @@ function download(name: string, text: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+type Outcome =
+  | { kind: 'nothingNew'; duplicates: number }
+  | { kind: 'imported'; added: number; days: number; duplicates: number; skipped: number; unknown: string[] }
+
+type Failure =
+  { kind: 'refused' } | { kind: 'problem'; problem: ImportProblem } | { kind: 'unreadable'; message: string }
+
+function outcomeText(outcome: Outcome, texts: DataTexts): string {
+  if (outcome.kind === 'nothingNew') return texts.nothingNew(outcome.duplicates)
+  const parts = [texts.added(outcome.added)]
+  if (outcome.days) parts.push(texts.days(outcome.days))
+  if (outcome.duplicates) parts.push(texts.duplicates(outcome.duplicates))
+  if (outcome.skipped) parts.push(texts.skipped(outcome.skipped))
+  if (outcome.unknown.length) parts.push(texts.unknown(outcome.unknown.join(', ')))
+  return `${parts.join(', ')}.`
+}
+
+function failureOf(error: unknown): Failure {
+  if (error instanceof ImportError) return { kind: 'problem', problem: error.problem }
+  return { kind: 'unreadable', message: error instanceof Error ? error.message : '' }
+}
+
 type Props = {
   diary: Tagebuch
   filePath: string
@@ -21,77 +46,83 @@ type Props = {
 }
 
 export function DataPanel({ diary, filePath, disabled, onImport }: Props) {
+  const texts = useTexts(TEXTS)
+  const problems = useTexts(IMPORT_TEXTS)
   const fileRef = useRef<HTMLInputElement>(null)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [failure, setFailure] = useState<Failure | null>(null)
 
   async function importFile(file: File) {
-    setMessage('')
-    setError('')
+    setOutcome(null)
+    setFailure(null)
     try {
       const text = await file.text()
       const parsed = /\.json$/i.test(file.name) || text.trimStart().startsWith('{') ? fromJson(text) : fromCsv(text)
       const merged = mergeDiaries(diary, parsed.diary)
-      if (!merged.added && !merged.days) {
-        setMessage(`Nichts Neues: ${merged.duplicates} Mahlzeiten sind schon im Tagebuch.`)
+      const { added, days, duplicates } = merged
+      if (!added && !days) {
+        setOutcome({ kind: 'nothingNew', duplicates })
         return
       }
-      const ok = await onImport(merged)
-      if (!ok) {
-        setError('Übernehmen hat nicht geklappt. Das Tagebuch ist unverändert.')
+      if (!(await onImport(merged))) {
+        setFailure({ kind: 'refused' })
         return
       }
-      const parts = [`${merged.added} Mahlzeiten übernommen`]
-      if (merged.days) parts.push(`${merged.days} Tage ergänzt`)
-      if (merged.duplicates) parts.push(`${merged.duplicates} schon vorhanden`)
-      if (parsed.skipped) parts.push(`${parsed.skipped} Zeilen ohne gültiges Datum übersprungen`)
-      if (parsed.unknownLabels.length) parts.push(`unbekannte Angaben ignoriert: ${parsed.unknownLabels.join(', ')}`)
-      setMessage(`${parts.join(', ')}.`)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Die Datei ließ sich nicht lesen.')
+      const { skipped, unknownLabels: unknown } = parsed
+      setOutcome({ kind: 'imported', added, days, duplicates, skipped, unknown })
+    } catch (error) {
+      setFailure(failureOf(error))
     }
+  }
+
+  function failureText(shown: Failure): string {
+    if (shown.kind === 'refused') return texts.refused
+    if (shown.kind === 'problem') return problems[shown.problem]
+    return shown.message || texts.unreadable
   }
 
   return (
     <div className="stack">
-      <div className="block">
-        <h2>Speicherort</h2>
+      <div className="ui-card">
+        <h2>{texts.storage}</h2>
         <p>
-          Das Tagebuch liegt in <code className="mono">{filePath || '…'}</code> auf diesem Rechner.
+          {texts.storedAt} <code>{filePath || '…'}</code> {texts.onThisComputer}
         </p>
-        <p className="hint">Git ignoriert den Ordner data. Im Repository liegt nur das Programm.</p>
+        <p className="hint">{texts.gitHint}</p>
       </div>
 
-      <div className="block">
-        <h2>Exportieren</h2>
-        <p className="hint">CSV öffnet sich in Excel oder Numbers. JSON enthält alles und eignet sich zur Sicherung.</p>
+      <div className="ui-card">
+        <h2>{texts.exportHeading}</h2>
+        <p className="hint">{texts.exportHint}</p>
         <div className="row-actions">
           <button
             type="button"
-            className="btn ghost"
+            className="ui-btn ui-btn--secondary"
             onClick={() => download(`vertraeglichkeitstagebuch-${today()}.csv`, toCsv(diary), 'text/csv;charset=utf-8')}
           >
-            Als CSV speichern
+            {texts.saveCsv}
           </button>
           <button
             type="button"
-            className="btn ghost"
+            className="ui-btn ui-btn--secondary"
             onClick={() => download(`vertraeglichkeitstagebuch-${today()}.json`, toJson(diary), 'application/json')}
           >
-            Als JSON speichern
+            {texts.saveJson}
           </button>
         </div>
       </div>
 
-      <div className="block">
-        <h2>Importieren</h2>
-        <p className="hint">
-          Nimmt den CSV-Export aus dem Claude-Artefakt oder eine JSON-Sicherung dieser App. Mahlzeiten, die schon da
-          sind, werden übersprungen. Nichts wird gelöscht.
-        </p>
+      <div className="ui-card">
+        <h2>{texts.importHeading}</h2>
+        <p className="hint">{texts.importHint}</p>
         <div className="row-actions">
-          <button type="button" className="btn" disabled={disabled} onClick={() => fileRef.current?.click()}>
-            Datei wählen
+          <button
+            type="button"
+            className="ui-btn ui-btn--primary"
+            disabled={disabled}
+            onClick={() => fileRef.current?.click()}
+          >
+            {texts.chooseFile}
           </button>
           <input
             ref={fileRef}
@@ -105,14 +136,14 @@ export function DataPanel({ diary, filePath, disabled, onImport }: Props) {
             }}
           />
         </div>
-        {message && (
+        {outcome && (
           <p className="ok" role="status">
-            {message}
+            {outcomeText(outcome, texts)}
           </p>
         )}
-        {error && (
+        {failure && (
           <p className="err" role="alert">
-            {error}
+            {failureText(failure)}
           </p>
         )}
       </div>

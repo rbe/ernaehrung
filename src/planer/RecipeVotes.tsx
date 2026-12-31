@@ -1,7 +1,9 @@
 import { Card } from '@rbe/orgme-ui'
 import type { Person, Recipe, Vote } from '../../shared/types'
+import { useTexts } from '../language'
 import { usePlanner } from './page'
 import { SaveProblem } from './parts'
+import { RECIPE_TEXTS } from './recipes.texts'
 import { useSave } from './useSave'
 
 type Props = { recipe: Recipe; persons: Person[]; onSaved: () => Promise<void> }
@@ -9,6 +11,7 @@ type Props = { recipe: Recipe; persons: Person[]; onSaved: () => Promise<void> }
 export function RecipeVotes({ recipe, persons, onSaved }: Props) {
   const api = usePlanner()
   const save = useSave()
+  const texts = useTexts(RECIPE_TEXTS)
 
   function vote(personId: string, choice: Vote['vote']) {
     void save.run(async () => {
@@ -18,20 +21,20 @@ export function RecipeVotes({ recipe, persons, onSaved }: Props) {
   }
 
   return (
-    <Card title="Gemeinsame Entscheidung">
+    <Card title={texts.decision}>
       {persons.length === 0 && (
         <p className="ui-empty">
-          Noch keine Person angelegt. <a href="personen">Personen anlegen</a>
+          {texts.noPerson} <a href="personen">{texts.addPersons}</a>
         </p>
       )}
       {persons.map((person) => (
-        <div key={person.id} className="ernaehrung-planer-split" role="group" aria-label={`Abstimmung: ${person.name}`}>
+        <div key={person.id} className="ernaehrung-planer-split" role="group" aria-label={texts.vote(person.name)}>
           <span>{person.name}</span>
-          <span className="ernaehrung-planer-row">
+          <span className="ui-chips">
             {(
               [
-                ['like', 'Gefällt mir', recipe.likes],
-                ['skip', 'Ablehnen', recipe.skips],
+                ['like', texts.like, recipe.likes],
+                ['skip', texts.skip, recipe.skips],
               ] as const
             ).map(([choice, label, voters]) => {
               const on = voters.includes(person.id)
@@ -39,8 +42,8 @@ export function RecipeVotes({ recipe, persons, onSaved }: Props) {
                 <button
                   key={choice}
                   type="button"
-                  className={`ui-btn ${on ? 'ui-btn--primary' : 'ui-btn--secondary'}`}
-                  aria-label={`${person.name}: ${label}${on ? ' (ausgewählt)' : ''}`}
+                  className="ui-chip"
+                  aria-label={texts.choice(person.name, label, on)}
                   aria-pressed={on}
                   aria-disabled={save.pending || undefined}
                   aria-busy={save.pending || undefined}

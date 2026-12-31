@@ -1,15 +1,20 @@
 import { Card, EmptyState, PageHead } from '@rbe/orgme-ui'
 import { useCallback, useState } from 'react'
 import type { Flat, Person, ShoppingItem } from '../../shared/types'
-import { ACQUISITION_LABEL } from './labels'
+import { useLanguage, useTexts } from '../language'
+import { COMMON } from './common.texts'
+import { LABELS } from './labels'
 import { plannerPage, usePlanner } from './page'
 import { LoadView } from './parts'
+import { SHOPPING_TEXTS } from './shopping.texts'
 import { useLoad } from './useLoad'
 import { formatDate, isoWeekStart, todayKey } from './weekDates'
 import { WeekNav } from './WeekNav'
 
 function Shopping() {
   const api = usePlanner()
+  const texts = useTexts(SHOPPING_TEXTS)
+  const common = useTexts(COMMON)
   const [weekStart, setWeekStart] = useState(() => isoWeekStart(todayKey()))
   const load = useLoad(
     useCallback(async () => {
@@ -24,18 +29,15 @@ function Shopping() {
 
   return (
     <>
-      <PageHead title="Einkaufsliste" sub="Aus den geplanten Mahlzeiten der Woche.">
+      <PageHead title={texts.title} sub={texts.sub}>
         <WeekNav weekStart={weekStart} onChange={setWeekStart} />
       </PageHead>
       <LoadView load={load}>
         {({ list, flats, persons }) =>
           list.items.length === 0 ? (
             <>
-              <EmptyState>
-                Keine Einkäufe in dieser Woche. Es zählen nur Zutaten von geplanten Mahlzeiten an Tagen, an denen jemand
-                in der Wohnung ist.
-              </EmptyState>
-              <a href="woche">Zum Wochenplan</a>
+              <EmptyState>{texts.empty}</EmptyState>
+              <a href="woche">{common.toWeek}</a>
             </>
           ) : (
             <ShoppingGroups items={list.items} flats={flats} persons={persons} />
@@ -47,6 +49,8 @@ function Shopping() {
 }
 
 function ShoppingGroups({ items, flats, persons }: { items: ShoppingItem[]; flats: Flat[]; persons: Person[] }) {
+  const texts = useTexts(SHOPPING_TEXTS)
+  const labels = useTexts(LABELS)
   const unassigned = items.filter((item) => !item.assignedTo).length
   const flatIds = [...new Set(items.map((item) => item.flatId))]
   return (
@@ -55,10 +59,10 @@ function ShoppingGroups({ items, flats, persons }: { items: ShoppingItem[]; flat
         const ofFlat = items.filter((item) => item.flatId === flatId)
         const ways = [...new Set(ofFlat.map((item) => item.acquisitionType))]
         return (
-          <Card key={flatId} title={flats.find((flat) => flat.id === flatId)?.name ?? 'Unbekannte Wohnung'}>
+          <Card key={flatId} title={flats.find((flat) => flat.id === flatId)?.name ?? texts.unknownFlat}>
             {ways.map((way) => (
               <section key={way}>
-                <h3>{ACQUISITION_LABEL[way]}</h3>
+                <h3 className="ui-section-title">{labels.acquisition[way]}</h3>
                 <ShoppingRows items={ofFlat.filter((item) => item.acquisitionType === way)} persons={persons} />
               </section>
             ))}
@@ -67,10 +71,7 @@ function ShoppingGroups({ items, flats, persons }: { items: ShoppingItem[]; flat
       })}
       {unassigned > 0 && (
         <p className="ui-note">
-          {unassigned === 1
-            ? '1 Eintrag konnte keiner Person zugewiesen werden.'
-            : `${unassigned} Einträge konnten keiner Person zugewiesen werden.`}{' '}
-          Prüfe die Anwesenheiten im <a href="woche">Wochenplan</a>.
+          {texts.unassigned(unassigned)} {texts.checkPresence} <a href="woche">{texts.weekPlan}</a>.
         </p>
       )}
     </>
@@ -78,8 +79,11 @@ function ShoppingGroups({ items, flats, persons }: { items: ShoppingItem[]; flat
 }
 
 function ShoppingRows({ items, persons }: { items: ShoppingItem[]; persons: Person[] }) {
+  const language = useLanguage()
+  const texts = useTexts(SHOPPING_TEXTS)
+  const common = useTexts(COMMON)
   const personName = (id?: string) =>
-    id ? (persons.find((person) => person.id === id)?.name ?? 'Unbekannt') : 'Niemand zugewiesen'
+    id ? (persons.find((person) => person.id === id)?.name ?? common.unknown) : texts.nobody
   return (
     <ul className="ernaehrung-planer-list">
       {items.map((item, index) => (
@@ -88,7 +92,7 @@ function ShoppingRows({ items, persons }: { items: ShoppingItem[]; persons: Pers
             {item.quantity} {item.unit} <strong>{item.ingredient}</strong>
           </span>
           <span className="ui-sub">
-            bis {formatDate(item.neededByDate)} · {personName(item.assignedTo)}
+            {texts.neededBy(formatDate(item.neededByDate, language))} · {personName(item.assignedTo)}
           </span>
         </li>
       ))}

@@ -1,3 +1,7 @@
+import { TEXTS } from './controls.texts'
+import { diaryWord } from './diaryWords'
+import { useLanguage, useTexts } from './language'
+
 type SegProps = {
   options: string[]
   value: string
@@ -5,19 +9,23 @@ type SegProps = {
   /** Tapping the active option again clears it. */
   optional?: boolean
   label: string
+  /** The text of an option that is not a word of the diary. */
+  show?: (option: string) => string
 }
 
-export function Seg({ options, value, onChange, optional = true, label }: SegProps) {
+export function Seg({ options, value, onChange, optional = true, label, show }: SegProps) {
+  const language = useLanguage()
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className="ui-chips" role="group" aria-label={label}>
       {options.map((o) => (
         <button
           key={o}
           type="button"
+          className="ui-chip"
           aria-pressed={value === o}
           onClick={() => onChange(value === o && optional ? '' : o)}
         >
-          {o}
+          {show ? show(o) : diaryWord(o, language)}
         </button>
       ))}
     </div>
@@ -32,26 +40,26 @@ type MultiProps = {
 }
 
 export function MultiSeg({ items, values, onChange, label }: MultiProps) {
+  const language = useLanguage()
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className="ui-chips" role="group" aria-label={label}>
       {items.map(([key, text]) => {
         const on = values.includes(key)
         return (
           <button
             key={key}
             type="button"
+            className="ui-chip"
             aria-pressed={on}
             onClick={() => onChange(on ? values.filter((v) => v !== key) : [...values, key])}
           >
-            {text}
+            {diaryWord(text, language)}
           </button>
         )
       })}
     </div>
   )
 }
-
-const LEVELS = ['keine', 'leicht', 'mittel', 'stark']
 
 type ScaleProps = {
   value: number | null
@@ -60,6 +68,7 @@ type ScaleProps = {
 }
 
 export function Scale({ value, onChange, label }: ScaleProps) {
+  const { levels } = useTexts(TEXTS)
   return (
     <div className="scale" role="group" aria-label={label}>
       {[0, 1, 2, 3].map((v) => (
@@ -67,8 +76,8 @@ export function Scale({ value, onChange, label }: ScaleProps) {
           key={v}
           type="button"
           data-v={v}
-          title={LEVELS[v]}
-          aria-label={`${label}: ${v} ${LEVELS[v]}`}
+          title={levels[v]}
+          aria-label={`${label}: ${v} ${levels[v]}`}
           aria-pressed={value === v}
           onClick={() => onChange(value === v ? null : v)}
         >
