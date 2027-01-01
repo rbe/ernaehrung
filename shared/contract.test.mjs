@@ -90,6 +90,7 @@ describe('openapi contract', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/health',
       '/tools',
+      '/persons',
       '/api/tagebuch',
       '/api/tagebuch/mahlzeiten',
       '/api/tagebuch/mahlzeiten/{id}',

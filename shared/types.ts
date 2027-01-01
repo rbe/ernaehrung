@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/persons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The persons of the planner that the owner linked to one person of OrgMe (rule 19 of the contract) */
+        get: operations["getLinkedPersons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tagebuch": {
         parameters: {
             query?: never;
@@ -645,6 +662,11 @@ export interface components {
              * @enum {boolean}
              */
             tools: true;
+            /**
+             * @description The subsystem answers GET /persons.
+             * @enum {boolean}
+             */
+            persons: true;
         };
         Unauthorized: {
             /** @enum {string} */
@@ -656,21 +678,38 @@ export interface components {
         MealType: "breakfast" | "lunch" | "dinner" | "snack";
         /** @enum {string} */
         KitchenCapability: "full" | "basic" | "none";
+        /** @description The persons of the planner that the owner linked to one person of OrgMe, ordered by title. */
+        LinkedPersons: {
+            persons: {
+                /** @description The name of the person in the planner. */
+                title: string;
+                /** @description What the planner holds about the person. */
+                text: string;
+                /** @description The page with the persons, relative to the mount place of the UI package. */
+                href: string;
+            }[];
+        };
         /** @description A person that the planner plans for. */
         Person: {
             id: string;
             name: string;
             color: string;
+            /** @description The id of the person of OrgMe that the owner linked to this person. Missing without a link. */
+            orgmePerson?: string;
         };
         /** @description The body that creates a Person. The server sets the id and each default. */
         PersonInput: {
             name: string;
             color?: string;
+            /** @description The id of the person of OrgMe that the owner linked to this person. */
+            orgmePerson?: string;
         };
         /** @description The fields of a Person to change. A field that is missing stays as it is. */
         PersonPatch: {
             name?: string;
             color?: string;
+            /** @description The id of the person of OrgMe that the owner linked to this person. null removes the link. */
+            orgmePerson?: string | null;
         };
         FridgeItem: {
             ingredient: string;
@@ -1287,6 +1326,7 @@ export type Unauthorized = components['schemas']['Unauthorized'];
 export type FoodCategory = components['schemas']['FoodCategory'];
 export type MealType = components['schemas']['MealType'];
 export type KitchenCapability = components['schemas']['KitchenCapability'];
+export type LinkedPersons = components['schemas']['LinkedPersons'];
 export type Person = components['schemas']['Person'];
 export type PersonInput = components['schemas']['PersonInput'];
 export type PersonPatch = components['schemas']['PersonPatch'];
@@ -1419,6 +1459,65 @@ export interface operations {
             };
             /** @description Method not allowed */
             405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getLinkedPersons: {
+        parameters: {
+            query: {
+                id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The linked persons. The list is empty without a link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkedPersons"];
+                };
+            };
+            /** @description The id is missing, empty, or too long */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A planner file could not be read */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
