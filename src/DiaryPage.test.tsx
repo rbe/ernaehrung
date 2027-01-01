@@ -9,6 +9,7 @@ import { blankDay, blankMeal, today, type Eintrag, type Tag, type Tagebuch } fro
 let diary: Tagebuch
 let writes: { method: string; url: string; body: Record<string, unknown> | undefined }[]
 let fails: boolean
+let failsToLoad: boolean
 /** How long each answer takes. */
 let delay: number
 /** The server stores the next write, and its answer gets lost. */
@@ -17,6 +18,7 @@ let losesAnswer: boolean
 /** The routes for one record: a write changes only the fields that it names. */
 function answer(method: string, url: string, body: Record<string, unknown> = {}): Response {
   const [kind, key = ''] = url.split('/').slice(3)
+  if (method === 'GET' && failsToLoad) return Response.json({}, { status: 500 })
   if (method === 'GET') return Response.json({ path: 'x', revision: '1', data: diary })
   if (fails) return Response.json({ error: 'kaputt' }, { status: 500 })
   if (kind === 'tage') {
@@ -42,6 +44,7 @@ beforeEach(() => {
   diary = { eintraege: [], tage: {} }
   writes = []
   fails = false
+  failsToLoad = false
   delay = 0
   losesAnswer = false
   vi.stubGlobal('scrollTo', vi.fn())
@@ -209,6 +212,44 @@ it('stores a new meal one time when the answer to the first try gets lost', asyn
   await user.click(screen.getByRole('button', { name: 'Noch einmal speichern' }))
   await stored()
   expect(diary.eintraege).toMatchObject([{ essen: 'Suppe' }])
+})
+
+it('does not take the next new meal for one whose answer got lost', async () => {
+  const user = userEvent.setup()
+  losesAnswer = true
+  const { container } = render(<DiaryPage apiBase="" />)
+  await user.type(await field(container, '#f-essen'), 'Suppe')
+  await user.tab()
+  await user.click(await screen.findByRole('button', { name: 'Ohne Speichern schließen' }))
+  await user.click(screen.getByRole('tab', { name: 'Eintragen' }))
+  await user.type(await field(container, '#f-essen'), 'Brot')
+  await stored()
+  expect(diary.eintraege.map((meal) => meal.essen)).toEqual(['Suppe', 'Brot'])
+})
+
+it('keeps the fields of a day while its date is empty', async () => {
+  const user = userEvent.setup()
+  const { container } = render(<DiaryPage apiBase="" />)
+  await user.click(await screen.findByText('Tag (Stuhlgang, Schlaf, Stress)'))
+  fails = true
+  const note = (await field(container, '#d-notiz')) as HTMLTextAreaElement
+  await user.type(note, 'x')
+  await user.clear(container.querySelector('#d-datum')!)
+  expect(screen.getByText('Bitte ein Datum wählen.')).toBeTruthy()
+  expect(note.isConnected).toBe(true)
+  expect(note.value).toBe('x')
+})
+
+it('keeps what is stored when only the reload after a write fails', async () => {
+  const user = userEvent.setup()
+  const { container } = render(<DiaryPage apiBase="" />)
+  const food = (await field(container, '#f-essen')) as HTMLTextAreaElement
+  failsToLoad = true
+  await user.type(food, 'Suppe')
+  await stored()
+  await user.type(container.querySelector('#f-notiz')!, 'n')
+  await waitFor(() => expect(diary.eintraege).toMatchObject([{ essen: 'Suppe', notiz: 'n' }]), { timeout: 2000 })
+  expect(food.value).toBe('Suppe')
 })
 
 it('removes one meal from the history', async () => {

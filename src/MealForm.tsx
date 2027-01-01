@@ -14,8 +14,8 @@ type Props = {
   /** The stored entry, or a blank one without an id. Another entry needs a new form. */
   initial: Eintrag
   focusSymptoms: boolean
-  /** Stores the changed fields, or a new entry when id is ''. Resolves to the stored entry. */
-  onSave: (id: string, changes: Partial<MealContent>) => Promise<Eintrag>
+  /** Stores the changed fields, or a new entry when id is ''. Without `entry`, only the reload failed. */
+  onSave: (id: string, changes: Partial<MealContent>) => Promise<{ id: string; entry?: Eintrag }>
   onDone: () => void
   /** Lets the page ask whether the form may go. */
   saveRef: RefObject<Autosave | null>
@@ -39,9 +39,9 @@ export function MealForm({ initial, focusSymptoms, onSave, onDone, saveRef }: Pr
     const { id, content: before } = stored.current
     const changes = id ? changedFields(before, content) : content
     if (Object.keys(changes).length === 0) return
-    const entry = await onSave(id, changes)
-    const theirs = contentToStore(contentOf(entry))
-    stored.current = { id: entry.id, content: theirs }
+    const saved = await onSave(id, changes)
+    const theirs = saved.entry ? contentToStore(contentOf(saved.entry)) : content
+    stored.current = { id: saved.id, content: theirs }
     // What another window or the assistant changed meanwhile comes in, and what the person typed meanwhile stays.
     // At once, so that the next write starts from the merged form.
     flushSync(() => setForm((f) => rebased(f, content, theirs)))

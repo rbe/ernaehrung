@@ -65,7 +65,7 @@ export function useAutosave<T>(
           await sent.write(sent.value as T)
         } catch (error) {
           setFailure({ error })
-          return false
+          return discarded.current
         }
         settled.current = { key: sent.key, typedKey: sent.typedKey }
         setStored(settled.current)

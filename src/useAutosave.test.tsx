@@ -132,6 +132,19 @@ describe('a form that saves itself', () => {
     expect(write).toHaveBeenCalledTimes(1)
   })
 
+  it('goes when the person discards during a write that fails', async () => {
+    let fail = () => {}
+    const { result, rerender } = open(() => new Promise((_, reject) => (fail = () => reject(new Error('kaputt')))))
+    rerender({ value: 'b' })
+    await pass()
+    act(() => result.current.discard())
+    await act(async () => {
+      const gone = result.current.flush()
+      fail()
+      expect(await gone).toBe(true)
+    })
+  })
+
   it('asks before leaving when a change waits behind a write that it cannot overtake', async () => {
     const { write, end } = heldWrite()
     const { rerender } = open(write)

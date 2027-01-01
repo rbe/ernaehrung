@@ -84,6 +84,12 @@ function Day() {
     window.history.replaceState(window.history.state, '', `?${dayParams({ date, flatId })}`)
   }
 
+  // Without anybody there is no editor, so its meals must be stored first.
+  async function choosePresence(next: PresenceChoice, { presentPersonIds }: DayDetail) {
+    const isLast = !next.flatId && presentPersonIds.length === 1
+    if (!isLast || (await mayLeave(editor))) presence.choose(next)
+  }
+
   return (
     <>
       <BackLink href="woche">{texts.week}</BackLink>
@@ -109,7 +115,13 @@ function Day() {
           if (!loaded) return <SetUpFirst persons={persons} />
           return (
             <>
-              <Attendance day={loaded} flats={flats} persons={persons} cells={cells} onChoose={presence.choose} />
+              <Attendance
+                day={loaded}
+                flats={flats}
+                persons={persons}
+                cells={cells}
+                onChoose={(next) => void choosePresence(next, loaded)}
+              />
               <SaveProblem save={presence.save} onRetry={presence.retry} />
               {loaded.presentPersonIds.length === 0 ? (
                 <EmptyState>{texts.nobody}</EmptyState>

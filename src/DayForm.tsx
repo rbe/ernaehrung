@@ -13,8 +13,8 @@ type Props = {
   date: string
   stored: Tag | undefined
   onDateChange: (date: string) => void
-  /** Resolves to the stored day. */
-  onSave: (date: string, changes: Partial<DayContent>) => Promise<Tag>
+  /** Resolves to the stored day, or to undefined when only the reload failed. */
+  onSave: (date: string, changes: Partial<DayContent>) => Promise<Tag | undefined>
   /** Lets the page ask whether the form may go. */
   saveRef: RefObject<Autosave | null>
 }
@@ -66,7 +66,7 @@ export function DayForm({ onDateChange, ...day }: Props) {
           </p>
         )}
       </div>
-      {isDay && <DayFields key={day.date} {...day} />}
+      <DayFields key={day.date} {...day} />
     </div>
   )
 }
@@ -81,7 +81,8 @@ function DayFields({ date, stored, onSave, saveRef }: Omit<Props, 'onDateChange'
   async function store(content: DayContent) {
     const changes = changedFields(base.current, content)
     if (Object.keys(changes).length === 0) return
-    const theirs = contentToStore(contentOf(await onSave(date, changes)))
+    const day = await onSave(date, changes)
+    const theirs = day ? contentToStore(contentOf(day)) : content
     base.current = theirs
     // What another window or the assistant changed meanwhile comes in, and what the person typed meanwhile stays.
     // At once, so that the next write starts from the merged form.

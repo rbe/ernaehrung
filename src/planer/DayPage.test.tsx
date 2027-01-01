@@ -251,11 +251,16 @@ describe('opening a day', () => {
     let fails = true
     const { calls } = server({
       'PUT /api/planer/presence/2026-12-25/p2': () => (fails ? failure(500, 'kaputt')() : {}),
+      'DELETE /api/planer/presence/2026-12-25/p1': {},
     })
     const user = userEvent.setup()
     render(<DayPage apiBase="" />)
     await user.click(await screen.findByRole('checkbox', { name: 'Ben' }))
     expect((await screen.findByRole('alert')).textContent).toBe('kaputt')
+    // Another choice that works does not hide it.
+    await user.click(screen.getByRole('checkbox', { name: 'Anna' }))
+    await waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true))
+    expect(screen.getByRole('alert').textContent).toBe('kaputt')
     fails = false
     await user.click(screen.getByRole('button', { name: 'Noch einmal speichern' }))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
@@ -270,6 +275,9 @@ describe('opening a day', () => {
     await user.click(screen.getByRole('button', { name: 'Nächster Tag' }))
     expect((await screen.findByRole('alert')).textContent).toBe('kaputt')
     expect(window.location.search).toBe('?date=2026-12-25&flatId=f1')
+    // Without anybody the meals go too, so the last person stays.
+    await user.click(screen.getByRole('checkbox', { name: 'Anna' }))
+    expect(screen.getByDisplayValue('Apfelx')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Änderungen verwerfen' }))
     expect(screen.getByDisplayValue('Apfel')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Nächster Tag' }))

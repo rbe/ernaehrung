@@ -13,7 +13,7 @@ import { useTexts } from './language'
 import { MealForm } from './MealForm'
 import { Seg } from './controls'
 import { changedFields, contentOf, type MealContent } from './mealContent'
-import { blankDay, blankMeal, today, type Eintrag, type Tag, type Tagebuch } from './model'
+import { blankMeal, today, type Eintrag, type Tag, type Tagebuch } from './model'
 import type { MergeResult } from './transfer'
 import { mayLeave, type Autosave } from './useAutosave'
 
@@ -52,7 +52,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
   /** The meal or the day that is open. */
   const form = useRef<Autosave>(null)
   /** A new meal whose request had no answer, and the meals before it. */
-  const unsure = useRef<{ meal: MealContent; before: Set<string> } | null>(null)
+  const unsure = useRef<{ key: number; meal: MealContent; before: Set<string> } | null>(null)
 
   /** Loads the diary, or resolves to undefined. `saved` names the entry that the form with this key just stored. */
   const reload = useCallback(
@@ -132,20 +132,17 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
     return run
   }
 
-  async function saveMeal(id: string, changes: Partial<MealContent>): Promise<Eintrag> {
+  async function saveMeal(id: string, changes: Partial<MealContent>) {
     // The server checks each value. The form offers only values of the contract.
     const meal = id ? await changeMeal(apiBase, id, changes as EintragPatch) : await addMeal(changes as MealContent)
     const file = await reload({ key: open.key, id: meal.id })
-    const stored = file?.eintraege.find((entry) => entry.id === meal.id)
-    if (stored) return stored
-    const before = current.current?.eintraege.find((entry) => entry.id === meal.id) ?? blankMeal()
-    return { ...before, ...changes, sym: { ...before.sym, ...changes.sym }, id: meal.id }
+    return { id: meal.id, entry: file?.eintraege.find((entry) => entry.id === meal.id) }
   }
 
   /** Creates a meal. After a request without an answer it looks first whether the meal is there already. */
   async function addMeal(meal: MealContent): Promise<{ id: string }> {
     const earlier = unsure.current
-    if (earlier) {
+    if (earlier?.key === open.key) {
       const { data } = await loadDiary(apiBase)
       const found = data.eintraege.find(
         (entry) =>
@@ -155,16 +152,16 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
       if (found) return changeMeal(apiBase, found.id, meal as EintragPatch)
     }
     const before = new Set(current.current?.eintraege.map((entry) => entry.id))
-    unsure.current = { meal, before }
+    unsure.current = { key: open.key, meal, before }
     const created = await createMeal(apiBase, meal as EintragInput)
     unsure.current = null
     return created
   }
 
-  async function saveDay(date: string, changes: Partial<Tag>): Promise<Tag> {
+  async function saveDay(date: string, changes: Partial<Tag>) {
     await changeDay(apiBase, date, changes as TagPatch)
     const file = await reload()
-    return file?.tage[date] ?? { ...(current.current?.tage[date] ?? blankDay(date)), ...changes }
+    return file?.tage[date]
   }
 
   async function removeMeal(entry: Eintrag) {

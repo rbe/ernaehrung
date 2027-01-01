@@ -80,7 +80,7 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   )
 }
 
-export function SaveProblem({ save, onRetry }: { save: Save; onRetry?: () => void }) {
+export function SaveProblem({ save, onRetry }: { save: Pick<Save, 'error'>; onRetry?: () => void }) {
   const texts = useTexts(COMMON)
   if (save.error === undefined) return null
   return (

@@ -1,7 +1,6 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { Presence } from '../../shared/types'
 import { usePlanner } from './page'
-import { useSave, type Save } from './useSave'
 
 export type PresenceChoice = {
   date: string
@@ -13,7 +12,8 @@ export type PresenceChoice = {
 }
 
 export type PresenceSave = {
-  save: Save
+  /** What the last failed write threw, until each failed choice is stored. */
+  save: { error: unknown }
   choose: (choice: PresenceChoice) => void
   /** Stores the choices again whose write failed. */
   retry: () => void
@@ -22,8 +22,7 @@ export type PresenceSave = {
 /** Stores who is where, one choice after the other. */
 export function usePresence(reload: () => Promise<void>): PresenceSave {
   const api = usePlanner()
-  const save = useSave()
-  const { run } = save
+  const [error, setError] = useState<unknown>(undefined)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   // The trip and the origin belong to the flat. They come back when the person chooses the flat again.
   const known = useRef(new Map<string, Presence>())
@@ -46,11 +45,18 @@ export function usePresence(reload: () => Promise<void>): PresenceSave {
             })
           : api.deletePresence(date, personId)
       queue.current = queue.current.then(async () => {
-        if (!(await run(() => write().finally(reload)))) failed.current.set(cell, choice)
+        try {
+          await write()
+        } catch (problem) {
+          failed.current.set(cell, choice)
+          setError(problem)
+        }
+        if (failed.current.size === 0) setError(undefined)
+        await reload()
       })
     },
-    [api, run, reload],
+    [api, reload],
   )
   const retry = useCallback(() => [...failed.current.values()].forEach(choose), [choose])
-  return { save, choose, retry }
+  return { save: { error }, choose, retry }
 }
