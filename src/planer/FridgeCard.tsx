@@ -25,10 +25,11 @@ export function FridgeCard({ flat, onChanged }: Props) {
   const [editing, setEditing] = useState<FridgeItem | null>(null)
 
   // The reload also runs after a failure, because another window can have removed the ingredient.
-  // The pressed button is gone then, and the focus must not land on the button that removes the next one.
   async function removeItem(item: FridgeItem) {
-    await remove.run(() => api.deleteFridgeItem(flat.id, item.ingredient).finally(onChanged))
-    content.current?.focus()
+    const pressed = document.activeElement
+    const removed = await remove.run(() => api.deleteFridgeItem(flat.id, item.ingredient).finally(onChanged))
+    // The pressed button goes, and the focus with it. A focus that the person moved meanwhile stays.
+    if (removed && [pressed, document.body].includes(document.activeElement)) content.current?.focus()
   }
 
   return (

@@ -46,6 +46,19 @@ describe('the tools for the assistant', () => {
     ])
   })
 
+  // id: ADR-2026-12-25-qth
+  it('change a fridge only one ingredient at a time', () => {
+    expect(tool('change_flat').input.properties).toHaveProperty('notes')
+    expect(tool('change_flat').input.properties).not.toHaveProperty('fridgeContents')
+    expect(Object.keys(tool('set_fridge_item').input.properties)).toEqual([
+      'id',
+      'ingredient',
+      'quantity',
+      'unit',
+      'expiresAt',
+    ])
+  })
+
   it('hold the whole input without a reference into the contract', () => {
     expect(JSON.stringify(assistantTools)).not.toContain('$ref')
     expect(tool('change_meal').input.required).toEqual(['id'])

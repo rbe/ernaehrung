@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Flat } from '../../shared/types'
 import { LanguageProvider } from '../language'
-import { failure, fakeServer } from './fakeServer.test.helper'
+import { failure, fakeServer, held } from './fakeServer.test.helper'
 import { FridgePage } from './FridgePage'
 import { HOME } from './testData.test.helper'
 
@@ -132,6 +132,24 @@ describe('fridge page', () => {
 
     expect(screen.queryByText('Butter')).toBeNull()
     expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1)
+  })
+
+  it('leaves the focus in the form when the person types there while a removal runs', async () => {
+    const removal = held()
+    const calls = fakeServer({
+      'GET /api/planer/flats': () => [calls.some((call) => call.method === 'DELETE') ? HOME : FILLED],
+      'DELETE /api/planer/flats/f1/fridge/Butter': removal.answer,
+    })
+    const user = userEvent.setup()
+    render(<FridgePage apiBase="" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Butter entfernen' }))
+    const name = screen.getByLabelText('Zutat')
+    await user.type(name, 'Eier')
+    removal.resolve(null)
+
+    await waitFor(() => expect(screen.queryByText('Butter')).toBeNull())
+    expect(document.activeElement).toBe(name)
   })
 
   it('gives the focus back to the same ingredient when a new date changes the order', async () => {

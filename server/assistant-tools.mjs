@@ -140,6 +140,8 @@ const TOOLS = [
     'Changes the given fields of a flat. Every other field stays. A list replaces the stored list, ' +
       'so read the flat first, and do not change a list that you got cut. ' +
       'For the fridge use set_fridge_item and delete_fridge_item.',
+    // A whole fridge from the assistant would undo what a page entered meanwhile.
+    ['fridgeContents'],
   ],
   [
     'set_fridge_item',
@@ -182,9 +184,11 @@ function inputOf({ parameters = [], requestBody }) {
   }
 }
 
-function toolOf([name, kind, operation, description]) {
+/** `hidden` names the fields of the body that the tool does not offer. */
+function toolOf([name, kind, operation, description, hidden = []]) {
   const [method, path] = operation.split(' ')
   const input = inputOf(spec.paths[path][method.toLowerCase()])
+  for (const field of hidden) delete input.properties[field]
   return { name, description, input, method, path, kind, external: false }
 }
 
