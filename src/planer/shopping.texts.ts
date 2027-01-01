@@ -13,6 +13,7 @@ const de = {
   checkPresence: 'Prüfe die Anwesenheiten im',
   weekPlan: 'Wochenplan',
   nobody: 'Niemand zugewiesen',
+  toFridge: 'Was schon da ist, im Kühlschrank eintragen',
   neededBy: (date: string) => `bis ${date}`,
 }
 
@@ -28,6 +29,7 @@ const en: ShoppingTexts = {
   checkPresence: 'Check who is there in the',
   weekPlan: 'week plan',
   nobody: 'Nobody assigned',
+  toFridge: 'Enter what is at home in the fridge',
   neededBy: (date) => `by ${date}`,
 }
 

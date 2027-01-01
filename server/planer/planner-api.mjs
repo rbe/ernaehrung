@@ -3,6 +3,7 @@ import { AiServiceError, AI_FAILURE_TEXT, createAiService } from './ai-service.m
 import { addDays, isCalendarDay, isoWeekOf, monthOf } from './dates.mjs'
 import { PlannerError } from './errors.mjs'
 import { createPlannerFiles, MisfitError } from './files.mjs'
+import { deleteFridgeItem, setFridgeItem } from './fridge.mjs'
 import { createJobs } from './jobs.mjs'
 import { deletePresence, planRecipe, setMealPlan, setPresence } from './months.mjs'
 import { deletePerson } from './person-removal.mjs'
@@ -160,6 +161,13 @@ const ROUTES = {
   ...listRoutes('persons', 'persons'),
   ...listRoutes('profiles', 'profiles'),
   ...listRoutes('flats', 'flats'),
+  [`${BASE}/flats/{id}/fridge/{ingredient}`]: {
+    put: (files, { params, body }) => ok(setFridgeItem(files, params.id, params.ingredient, body)),
+    delete: (files, { params }) => {
+      deleteFridgeItem(files, params.id, params.ingredient)
+      return done()
+    },
+  },
   ...listRoutes('trips', 'trips'),
   ...recipeListRoute,
   [`${BASE}/recipes/{id}`]: {

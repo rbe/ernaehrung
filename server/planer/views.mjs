@@ -5,7 +5,8 @@ import { ALL_CATEGORIES } from './starter-profiles.mjs'
 
 const BASIC_KITCHEN_MINUTES = 30
 
-const normalize = (name) => name.toLowerCase().trim()
+/** Two ingredients with the same normalized name are the same one. */
+export const normalize = (name) => name.toLowerCase().trim()
 const union = (a, b) => [...new Set([...a, ...b])]
 const inWeek = ({ weekStart, weekEnd }, date) => date >= weekStart && date <= weekEnd
 

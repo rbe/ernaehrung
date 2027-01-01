@@ -40,7 +40,10 @@ function Shopping() {
               <a href="woche">{common.toWeek}</a>
             </>
           ) : (
-            <ShoppingGroups items={list.items} flats={flats} persons={persons} />
+            <>
+              <ShoppingGroups items={list.items} flats={flats} persons={persons} />
+              <a href="kuehlschrank">{texts.toFridge}</a>
+            </>
           )
         }
       </LoadView>
