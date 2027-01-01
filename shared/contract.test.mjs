@@ -102,6 +102,7 @@ describe('openapi contract', () => {
       '/api/planer/profiles/{id}',
       '/api/planer/flats',
       '/api/planer/flats/{id}',
+      '/api/planer/flats/{id}/fridge/{ingredient}',
       '/api/planer/trips',
       '/api/planer/trips/{id}',
       '/api/planer/recipes',

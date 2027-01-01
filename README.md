@@ -42,6 +42,7 @@ Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, 
 
 - **Wochenplan**: wer an welchem Tag in welcher Wohnung ist. Ein Klick auf einen Tag öffnet einen Dialog für die Anwesenheit. Ist sie gesetzt, führt „Tag öffnen“ dort zu den Mahlzeiten.
 - **Einkaufsliste**: was für die geplanten Mahlzeiten der Woche fehlt, und wer es kauft. Eine Mahlzeit zählt nur, wenn an dem Tag jemand in der Wohnung ist.
+- **Kühlschrank**: was in jeder Wohnung schon da ist, mit Menge und Haltbarkeit. Diese Zutaten fehlen auf der Einkaufsliste dieser Wohnung. Liegt eine Zutat nur in einer anderen Wohnung, steht sie dort zum Mitbringen. Der Name muss so geschrieben sein wie in der Mahlzeit. Die Menge und das Datum ändern die Liste nicht.
 - **Rezepte**: Rezepte anlegen, bewerten und in den Plan eintragen.
 - **Profile**: was eine Person nicht isst. Vier Startprofile sind angelegt.
 - **Wohnungen** und **Personen**.
@@ -63,7 +64,7 @@ Der Planer schreibt seine Dateien in den Ordner `planer` neben der Tagebuchdatei
 
 ## Assistent von OrgMe
 
-Läuft das Programm in OrgMe, kann der Assistent dort das Tagebuch, die Auswertung und den Essensplaner lesen. Er kann auch Mahlzeiten und Tage eintragen, ändern und löschen, Rezepte pflegen und Mahlzeiten planen. Das geht erst, wenn du in OrgMe unter Einstellungen → KI-Assistent den Schalter „Werkzeuge von ernaehrung“ einschaltest. Neben dem Schalter steht, an welche KI die Daten gehen.
+Läuft das Programm in OrgMe, kann der Assistent dort das Tagebuch, die Auswertung und den Essensplaner lesen. Er kann auch Mahlzeiten und Tage eintragen, ändern und löschen, Rezepte pflegen, Mahlzeiten planen und den Kühlschrank führen. Das geht erst, wenn du in OrgMe unter Einstellungen → KI-Assistent den Schalter „Werkzeuge von ernaehrung“ einschaltest. Neben dem Schalter steht, an welche KI die Daten gehen.
 
 Ist die Seite des Tagebuchs offen, während der Assistent etwas ändert, zeigt sie die Änderung erst nach dem Neuladen.
 

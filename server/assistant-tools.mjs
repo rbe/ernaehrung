@@ -137,8 +137,23 @@ const TOOLS = [
     'change_flat',
     'write',
     `PUT ${PLANNER}/flats/{id}`,
-    'Changes the given fields of a flat, such as fridgeContents. Every other field stays. A list replaces the stored list, ' +
-      'so read the flat first, and do not change a list that you got cut.',
+    'Changes the given fields of a flat. Every other field stays. A list replaces the stored list, ' +
+      'so read the flat first, and do not change a list that you got cut. ' +
+      'For the fridge use set_fridge_item and delete_fridge_item.',
+    // A whole fridge from the assistant would undo what a page entered meanwhile.
+    ['fridgeContents'],
+  ],
+  [
+    'set_fridge_item',
+    'write',
+    `PUT ${PLANNER}/flats/{id}/fridge/{ingredient}`,
+    'Puts one ingredient into the fridge of a flat, or replaces its amount and its best-before date. The other ingredients stay.',
+  ],
+  [
+    'delete_fridge_item',
+    'delete',
+    `DELETE ${PLANNER}/flats/{id}/fridge/{ingredient}`,
+    'Takes one ingredient out of the fridge of a flat. The other ingredients stay.',
   ],
 ]
 
@@ -169,9 +184,11 @@ function inputOf({ parameters = [], requestBody }) {
   }
 }
 
-function toolOf([name, kind, operation, description]) {
+/** `hidden` names the fields of the body that the tool does not offer. */
+function toolOf([name, kind, operation, description, hidden = []]) {
   const [method, path] = operation.split(' ')
   const input = inputOf(spec.paths[path][method.toLowerCase()])
+  for (const field of hidden) delete input.properties[field]
   return { name, description, input, method, path, kind, external: false }
 }
 

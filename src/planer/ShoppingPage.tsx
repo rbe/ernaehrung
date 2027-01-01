@@ -3,7 +3,6 @@ import { useCallback, useState } from 'react'
 import type { Flat, Person, ShoppingItem } from '../../shared/types'
 import { useLanguage, useTexts } from '../language'
 import { COMMON } from './common.texts'
-import { LABELS } from './labels'
 import { plannerPage, usePlanner } from './page'
 import { LoadView } from './parts'
 import { SHOPPING_TEXTS } from './shopping.texts'
@@ -44,26 +43,28 @@ function Shopping() {
           )
         }
       </LoadView>
+      <a href="kuehlschrank">{texts.toFridge}</a>
     </>
   )
 }
 
 function ShoppingGroups({ items, flats, persons }: { items: ShoppingItem[]; flats: Flat[]; persons: Person[] }) {
   const texts = useTexts(SHOPPING_TEXTS)
-  const labels = useTexts(LABELS)
+  const flatName = (id: string) => flats.find((flat) => flat.id === id)?.name ?? texts.unknownFlat
   const unassigned = items.filter((item) => !item.assignedTo).length
   const flatIds = [...new Set(items.map((item) => item.flatId))]
   return (
     <>
       {flatIds.map((flatId) => {
         const ofFlat = items.filter((item) => item.flatId === flatId)
-        const ways = [...new Set(ofFlat.map((item) => item.acquisitionType))]
+        // undefined: to buy. Else the flat to bring it from.
+        const sourceIds = [...new Set(ofFlat.map((item) => item.sourceFlatId))]
         return (
-          <Card key={flatId} title={flats.find((flat) => flat.id === flatId)?.name ?? texts.unknownFlat}>
-            {ways.map((way) => (
-              <section key={way}>
-                <h3 className="ui-section-title">{labels.acquisition[way]}</h3>
-                <ShoppingRows items={ofFlat.filter((item) => item.acquisitionType === way)} persons={persons} />
+          <Card key={flatId} title={flatName(flatId)}>
+            {sourceIds.map((sourceId) => (
+              <section key={sourceId ?? ''}>
+                <h3 className="ui-section-title">{sourceId ? texts.bringFrom(flatName(sourceId)) : texts.buyFresh}</h3>
+                <ShoppingRows items={ofFlat.filter((item) => item.sourceFlatId === sourceId)} persons={persons} />
               </section>
             ))}
           </Card>

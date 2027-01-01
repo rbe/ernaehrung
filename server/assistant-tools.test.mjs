@@ -41,6 +41,21 @@ describe('the tools for the assistant', () => {
       'plan_meal',
       'replace_day_meals',
       'change_flat',
+      'set_fridge_item',
+      'delete_fridge_item',
+    ])
+  })
+
+  // id: ADR-2026-12-25-qth
+  it('change a fridge only one ingredient at a time', () => {
+    expect(tool('change_flat').input.properties).toHaveProperty('notes')
+    expect(tool('change_flat').input.properties).not.toHaveProperty('fridgeContents')
+    expect(Object.keys(tool('set_fridge_item').input.properties)).toEqual([
+      'id',
+      'ingredient',
+      'quantity',
+      'unit',
+      'expiresAt',
     ])
   })
 

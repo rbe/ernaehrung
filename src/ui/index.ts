@@ -8,6 +8,7 @@ import { DiaryPage as Diary } from '../DiaryPage'
 import { packagePage } from '../packagePage'
 import { DayPage as Day } from '../planer/DayPage'
 import { FlatsPage as Flats } from '../planer/FlatsPage'
+import { FridgePage as Fridge } from '../planer/FridgePage'
 import { PersonsPage as Persons } from '../planer/PersonsPage'
 import { ProfilesPage as Profiles } from '../planer/ProfilesPage'
 import { RecipePage as Recipe } from '../planer/RecipePage'
@@ -25,6 +26,7 @@ export type { DiaryPageProps } from '../DiaryPage'
 export const DiaryPage = packagePage(Diary)
 export const DayPage = packagePage(Day)
 export const FlatsPage = packagePage(Flats)
+export const FridgePage = packagePage(Fridge)
 export const PersonsPage = packagePage(Persons)
 export const ProfilesPage = packagePage(Profiles)
 export const RecipePage = packagePage(Recipe)
@@ -40,6 +42,7 @@ export const routes: SubsystemRoute[] = [
   { path: 'woche', Page: WeekPage },
   { path: 'tag', Page: DayPage },
   { path: 'einkauf', Page: ShoppingPage },
+  { path: 'kuehlschrank', Page: FridgePage },
   { path: 'rezepte', Page: RecipesPage },
   { path: 'rezept', Page: RecipePage },
   { path: 'vorschlaege', Page: SuggestPage },
@@ -57,6 +60,7 @@ export const navGroup: SubsystemNavGroup = {
     { id: 'ernaehrung-tagebuch', label: 'Tagebuch', href: '' },
     { id: 'ernaehrung-woche', label: 'Wochenplan', href: 'woche' },
     { id: 'ernaehrung-einkauf', label: 'Einkaufsliste', href: 'einkauf' },
+    { id: 'ernaehrung-kuehlschrank', label: 'Kühlschrank', href: 'kuehlschrank' },
     { id: 'ernaehrung-rezepte', label: 'Rezepte', href: 'rezepte' },
     { id: 'ernaehrung-profile', label: 'Profile', href: 'profile' },
     { id: 'ernaehrung-wohnungen', label: 'Wohnungen', href: 'wohnungen' },
@@ -68,6 +72,7 @@ const ENGLISH_LABELS: Record<string, string> = {
   'ernaehrung-tagebuch': 'Diary',
   'ernaehrung-woche': 'Week plan',
   'ernaehrung-einkauf': 'Shopping list',
+  'ernaehrung-kuehlschrank': 'Fridge',
   'ernaehrung-rezepte': 'Recipes',
   'ernaehrung-profile': 'Profiles',
   'ernaehrung-wohnungen': 'Flats',

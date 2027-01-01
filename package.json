@@ -1,6 +1,6 @@
 {
   "name": "ernaehrung",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Lokales Verträglichkeitstagebuch: Mahlzeiten, Beschwerden und Muster",
   "type": "module",
   "bin": {
@@ -22,6 +22,7 @@
     "server/planer/dates.mjs",
     "server/planer/errors.mjs",
     "server/planer/files.mjs",
+    "server/planer/fridge.mjs",
     "server/planer/jobs.mjs",
     "server/planer/months.mjs",
     "server/planer/person-removal.mjs",

@@ -8,6 +8,8 @@ import type {
   FoodProfile,
   FoodProfileInput,
   FoodProfilePatch,
+  FridgeItem,
+  FridgeItemInput,
   MealFromRecipe,
   MealPlan,
   MealPlanInput,
@@ -51,6 +53,11 @@ export function createPlannerApi(apiBase: string) {
     createFlat: (input: FlatInput) => call<Flat>('POST', `${root}/flats`, input),
     updateFlat: (id: string, patch: FlatPatch) => call<Flat>('PUT', `${root}/flats/${part(id)}`, patch),
     deleteFlat: (id: string) => call<void>('DELETE', `${root}/flats/${part(id)}`),
+
+    setFridgeItem: (flatId: string, ingredient: string, input: FridgeItemInput) =>
+      call<FridgeItem>('PUT', `${root}/flats/${part(flatId)}/fridge/${part(ingredient)}`, input),
+    deleteFridgeItem: (flatId: string, ingredient: string) =>
+      call<void>('DELETE', `${root}/flats/${part(flatId)}/fridge/${part(ingredient)}`),
 
     listRecipes: () => call<Recipe[]>('GET', `${root}/recipes`),
     createRecipe: (input: RecipeInput) => call<Recipe>('POST', `${root}/recipes`, input),

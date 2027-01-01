@@ -47,6 +47,28 @@ describe('shopping list', () => {
     expect(calls.some((call) => call.url === '/api/planer/shopping?date=2026-12-28')).toBe(true)
   })
 
+  it('names each flat to bring an ingredient from', async () => {
+    const carried = { ...ITEM, acquisitionType: 'carryFromFlatB' }
+    fakeServer({
+      'GET /api/planer/shopping': {
+        weekStart: '2026-12-21',
+        weekEnd: '2026-12-27',
+        items: [
+          { ...carried, ingredient: 'Milch', sourceFlatId: 'f2' },
+          { ...carried, ingredient: 'Salz', sourceFlatId: 'f3' },
+        ],
+      },
+      'GET /api/planer/flats': [HOME, { ...HOME, id: 'f2', name: 'Süd' }, { ...HOME, id: 'f3', name: 'West' }],
+      'GET /api/planer/persons': [],
+    })
+    render(<ShoppingPage apiBase="" />)
+
+    const south = await screen.findByRole('heading', { name: 'Mitbringen aus Süd' })
+    expect(south.parentElement?.textContent).toContain('Milch')
+    expect(south.parentElement?.textContent).not.toContain('Salz')
+    expect(screen.getByRole('heading', { name: 'Mitbringen aus West' })).toBeTruthy()
+  })
+
   it('shows the error of the server', async () => {
     fakeServer({
       'GET /api/planer/shopping': failure(500, 'Datei mealplan_2026-12.json ist kaputt.'),
@@ -93,9 +115,12 @@ describe('a week without shopping', () => {
 
     expect(
       await screen.findByText(
-        'Keine Einkäufe in dieser Woche. Es zählen nur Zutaten von geplanten Mahlzeiten an Tagen, an denen jemand in der Wohnung ist.',
+        'Keine Einkäufe in dieser Woche. Es zählen nur Zutaten von geplanten Mahlzeiten an Tagen, an denen jemand in der Wohnung ist. Was dort im Kühlschrank steht, fehlt hier.',
       ),
     ).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Zum Wochenplan' }).getAttribute('href')).toBe('woche')
+    expect(screen.getByRole('link', { name: 'Was schon da ist, im Kühlschrank eintragen' }).getAttribute('href')).toBe(
+      'kuehlschrank',
+    )
   })
 })
