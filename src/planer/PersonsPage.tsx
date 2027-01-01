@@ -115,6 +115,7 @@ type PersonDialogProps = {
 function PersonDialog(props: PersonDialogProps) {
   const api = usePlanner()
   const texts = useTexts(PERSON_TEXTS)
+  const common = useTexts(COMMON)
   const [name, setName] = useState(props.person.name)
   const [colour, setColour] = useState(props.person.color)
   const linked = props.person.orgmePerson ?? ''
@@ -136,6 +137,7 @@ function PersonDialog(props: PersonDialogProps) {
     <FormDialog
       title={texts.editPerson}
       value={name.trim() ? { name: name.trim(), color: colour, link: orgmePerson } : null}
+      invalid={common.nameMissing}
       write={write}
       onSaved={props.onSaved}
       onClose={props.onClose}

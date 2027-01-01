@@ -9,6 +9,10 @@ import { blankDay, blankMeal, today, type Eintrag, type Tag, type Tagebuch } fro
 let diary: Tagebuch
 let writes: { method: string; url: string; body: Record<string, unknown> | undefined }[]
 let fails: boolean
+/** How long each answer takes. */
+let delay: number
+/** The server stores the next write, and its answer gets lost. */
+let losesAnswer: boolean
 
 /** The routes for one record: a write changes only the fields that it names. */
 function answer(method: string, url: string, body: Record<string, unknown> = {}): Response {
@@ -38,11 +42,17 @@ beforeEach(() => {
   diary = { eintraege: [], tage: {} }
   writes = []
   fails = false
+  delay = 0
+  losesAnswer = false
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('fetch', async (url: string, { method = 'GET', body }: RequestInit = {}) => {
     const sent = body ? (JSON.parse(String(body)) as Record<string, unknown>) : undefined
     if (method !== 'GET') writes.push({ method, url, body: sent })
-    return answer(method, url, sent)
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
+    const response = answer(method, url, sent)
+    if (method === 'GET' || !losesAnswer) return response
+    losesAnswer = false
+    throw new TypeError('lost')
   })
 })
 afterEach(() => {
@@ -70,7 +80,7 @@ describe('the form of a day', () => {
     await stored()
     expect(writes).toEqual([{ method: 'PUT', url: `/api/tagebuch/tage/${today()}`, body: { notiz: 'getippt' } }])
     expect(diary.tage[today()]).toMatchObject({ stuhl: '4', notiz: 'getippt' })
-    expect(screen.getByRole('button', { name: '4' }).getAttribute('aria-pressed')).toBe('true')
+    await waitFor(() => expect(screen.getByRole('button', { name: '4' }).getAttribute('aria-pressed')).toBe('true'))
   })
 })
 
@@ -130,6 +140,75 @@ describe('the form of a meal', () => {
     await stored()
     expect(diary.eintraege).toMatchObject([{ essen: 'Suppe' }])
   })
+})
+
+describe('what the person types is not lost', () => {
+  const type = async (user: ReturnType<typeof userEvent.setup>, field: Element, keys: string) => {
+    for (const key of keys) {
+      await user.type(field, key)
+      await new Promise((resolve) => setTimeout(resolve, 60))
+    }
+  }
+
+  it.each([
+    ['meal', '#f-essen', () => diary.eintraege.map((meal) => meal.essen)],
+    ['day', '#d-notiz', () => Object.values(diary.tage).map((day) => day.notiz)],
+  ])('while slow writes of a %s run', async (kind, selector, texts) => {
+    const user = userEvent.setup()
+    const { container } = render(<DiaryPage apiBase="" />)
+    if (kind === 'day') await user.click(await screen.findByText('Tag (Stuhlgang, Schlaf, Stress)'))
+    const input = (await field(container, selector)) as HTMLTextAreaElement
+    delay = 50
+    await type(user, input, 'ab')
+    await waitFor(() => expect(writes).toHaveLength(1), { timeout: 2000 })
+    await type(user, input, 'cdefghij')
+
+    await stored()
+    expect(input.value).toBe('abcdefghij')
+    expect(texts()).toEqual(['abcdefghij'])
+  })
+
+  it('when the meal cannot be stored yet and the person wants to go', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<DiaryPage apiBase="" />)
+    await user.type(await field(container, '#f-notiz'), 'Notiz')
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
+    await user.click(screen.getByRole('tab', { name: 'Verlauf' }))
+    await user.click(screen.getByText('Tag (Stuhlgang, Schlaf, Stress)'))
+    expect(container.querySelector<HTMLTextAreaElement>('#f-notiz')!.value).toBe('Notiz')
+
+    await user.click(screen.getByRole('button', { name: 'Ohne Speichern schließen' }))
+    expect(container.querySelector('#f-notiz')).toBeNull()
+    expect(writes).toEqual([])
+  })
+
+  it('when a day cannot be stored, until the person discards it', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<DiaryPage apiBase="" />)
+    await user.click(await screen.findByText('Tag (Stuhlgang, Schlaf, Stress)'))
+    fails = true
+    const note = (await field(container, '#d-notiz')) as HTMLTextAreaElement
+    await user.type(note, 'x')
+    await user.click(screen.getByRole('tab', { name: 'Verlauf' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('kaputt')
+    expect(note.value).toBe('x')
+    await user.click(screen.getByRole('button', { name: 'Änderungen verwerfen' }))
+    expect(note.value).toBe('')
+    await user.click(screen.getByRole('tab', { name: 'Verlauf' }))
+    await waitFor(() => expect(container.querySelector('#d-notiz')).toBeNull())
+  })
+})
+
+it('stores a new meal one time when the answer to the first try gets lost', async () => {
+  const user = userEvent.setup()
+  losesAnswer = true
+  const { container } = render(<DiaryPage apiBase="" />)
+  await user.type(await field(container, '#f-essen'), 'Suppe')
+  await user.tab()
+  expect((await screen.findByRole('alert')).textContent).toBe('Der Server antwortet nicht.')
+  await user.click(screen.getByRole('button', { name: 'Noch einmal speichern' }))
+  await stored()
+  expect(diary.eintraege).toMatchObject([{ essen: 'Suppe' }])
 })
 
 it('removes one meal from the history', async () => {

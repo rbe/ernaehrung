@@ -1,7 +1,7 @@
 import type { SubsystemPageProps } from '@rbe/orgme-contract'
 import { EmptyState, ErrorState, PageHead } from '@rbe/orgme-ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { EintragInput, EintragPatch } from '../shared/types'
+import type { EintragInput, EintragPatch, TagPatch } from '../shared/types'
 import { changeDay, changeMeal, ConflictError, createMeal, deleteMeal, loadDiary, saveDiary } from './api'
 import { Analysis } from './Analysis'
 import { DataPanel } from './DataPanel'
@@ -12,9 +12,10 @@ import { History } from './History'
 import { useTexts } from './language'
 import { MealForm } from './MealForm'
 import { Seg } from './controls'
-import type { MealContent } from './mealContent'
-import { blankMeal, today, type Eintrag, type Tagebuch } from './model'
+import { changedFields, contentOf, type MealContent } from './mealContent'
+import { blankDay, blankMeal, today, type Eintrag, type Tag, type Tagebuch } from './model'
 import type { MergeResult } from './transfer'
+import { mayLeave, type Autosave } from './useAutosave'
 
 const TABS = ['eintragen', 'verlauf', 'auswertung', 'anleitung', 'daten'] as const
 type TabId = (typeof TABS)[number]
@@ -48,8 +49,12 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
   const revision = useRef('')
   const current = useRef<Tagebuch | null>(null)
   const chain = useRef<Promise<unknown>>(Promise.resolve())
+  /** The meal or the day that is open. */
+  const form = useRef<Autosave>(null)
+  /** A new meal whose request had no answer, and the meals before it. */
+  const unsure = useRef<{ meal: MealContent; before: Set<string> } | null>(null)
 
-  /** Loads the diary. `saved` names the entry that the form with this key just stored. */
+  /** Loads the diary, or resolves to undefined. `saved` names the entry that the form with this key just stored. */
   const reload = useCallback(
     async (saved?: { key: number; id: string }) => {
       try {
@@ -64,8 +69,10 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
         setFilePath(file.path)
         setLoadError(false)
         setBanner('')
+        return file.data
       } catch {
         setLoadError(true)
+        return undefined
       }
     },
     [apiBase],
@@ -82,7 +89,11 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
   }, [])
 
   useEffect(() => {
-    const onHash = () => showTab(tabFromHash())
+    async function onHash() {
+      const next = tabFromHash()
+      if (await mayLeave(form)) showTab(next)
+      else history.replaceState(null, '', '#eintragen')
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [showTab])
@@ -93,7 +104,8 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
     return () => clearTimeout(timer)
   }, [toast])
 
-  function setTab(next: TabId) {
+  async function setTab(next: TabId) {
+    if (!(await mayLeave(form))) return
     showTab(next)
     if (window.location.hash.slice(1) !== next) history.replaceState(null, '', `#${next}`)
     window.scrollTo(0, 0)
@@ -120,18 +132,39 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
     return run
   }
 
-  async function saveMeal(id: string, changes: Partial<MealContent>): Promise<string> {
+  async function saveMeal(id: string, changes: Partial<MealContent>): Promise<Eintrag> {
     // The server checks each value. The form offers only values of the contract.
-    const meal = id
-      ? await changeMeal(apiBase, id, changes as EintragPatch)
-      : await createMeal(apiBase, changes as EintragInput)
-    await reload({ key: open.key, id: meal.id })
-    return meal.id
+    const meal = id ? await changeMeal(apiBase, id, changes as EintragPatch) : await addMeal(changes as MealContent)
+    const file = await reload({ key: open.key, id: meal.id })
+    const stored = file?.eintraege.find((entry) => entry.id === meal.id)
+    if (stored) return stored
+    const before = current.current?.eintraege.find((entry) => entry.id === meal.id) ?? blankMeal()
+    return { ...before, ...changes, sym: { ...before.sym, ...changes.sym }, id: meal.id }
   }
 
-  async function saveDay(date: string, changes: object): Promise<void> {
-    await changeDay(apiBase, date, changes)
-    await reload()
+  /** Creates a meal. After a request without an answer it looks first whether the meal is there already. */
+  async function addMeal(meal: MealContent): Promise<{ id: string }> {
+    const earlier = unsure.current
+    if (earlier) {
+      const { data } = await loadDiary(apiBase)
+      const found = data.eintraege.find(
+        (entry) =>
+          !earlier.before.has(entry.id) && Object.keys(changedFields(contentOf(entry), earlier.meal)).length === 0,
+      )
+      unsure.current = null
+      if (found) return changeMeal(apiBase, found.id, meal as EintragPatch)
+    }
+    const before = new Set(current.current?.eintraege.map((entry) => entry.id))
+    unsure.current = { meal, before }
+    const created = await createMeal(apiBase, meal as EintragInput)
+    unsure.current = null
+    return created
+  }
+
+  async function saveDay(date: string, changes: Partial<Tag>): Promise<Tag> {
+    await changeDay(apiBase, date, changes as TagPatch)
+    const file = await reload()
+    return file?.tage[date] ?? { ...(current.current?.tage[date] ?? blankDay(date)), ...changes }
   }
 
   async function removeMeal(entry: Eintrag) {
@@ -161,10 +194,14 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
     history.replaceState(null, '', '#eintragen')
   }
 
+  async function changeMode(next: Mode) {
+    if (await mayLeave(form)) setMode(next)
+  }
+
   function editDay(date: string) {
     setDayDate(date)
     setMode('day')
-    setTab('eintragen')
+    void setTab('eintragen')
   }
 
   return (
@@ -179,7 +216,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
             className="ui-tab"
             role="tab"
             aria-selected={tab === id}
-            onClick={() => setTab(id)}
+            onClick={() => void setTab(id)}
           >
             {texts.tabs[id]}
           </button>
@@ -210,7 +247,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
                 options={['meal', 'day']}
                 show={(option) => texts.modes[option as Mode]}
                 value={mode}
-                onChange={(v) => setMode(v as Mode)}
+                onChange={(v) => void changeMode(v as Mode)}
               />
               {mode === 'meal' ? (
                 <MealForm
@@ -218,10 +255,17 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
                   initial={open.entry}
                   focusSymptoms={open.focusSymptoms}
                   onSave={saveMeal}
-                  onDone={() => setTab('verlauf')}
+                  onDone={() => void setTab('verlauf')}
+                  saveRef={form}
                 />
               ) : (
-                <DayForm date={dayDate} stored={diary.tage[dayDate]} onDateChange={setDayDate} onSave={saveDay} />
+                <DayForm
+                  date={dayDate}
+                  stored={diary.tage[dayDate]}
+                  onDateChange={setDayDate}
+                  onSave={saveDay}
+                  saveRef={form}
+                />
               )}
             </>
           )}

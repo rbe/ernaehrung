@@ -84,6 +84,9 @@ describe('a form that saves itself', () => {
     rerender({ value: null })
     await pass()
     expect(result.current.phase).toBe('invalid')
+    expect(result.current.stuck).toBe(true)
+    expect(asksBeforeLeaving()).toBe(true)
+    await act(async () => expect(await result.current.flush()).toBe(false))
     unmount()
     expect(write).not.toHaveBeenCalled()
   })
@@ -114,6 +117,32 @@ describe('a form that saves itself', () => {
     second.rerender({ value: 'c' })
     window.dispatchEvent(new Event('pagehide'))
     expect(write.mock.calls).toEqual([['b'], ['c']])
+  })
+
+  it('stores nothing that the person discarded', async () => {
+    const write = vi.fn(async () => {})
+    write.mockRejectedValueOnce(new Error('kaputt'))
+    const { result, rerender, unmount } = open(write)
+    rerender({ value: 'b' })
+    await pass()
+    act(() => result.current.onBlur())
+    act(() => result.current.discard())
+    await act(async () => expect(await result.current.flush()).toBe(true))
+    unmount()
+    expect(write).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before leaving when a change waits behind a write that it cannot overtake', async () => {
+    const { write, end } = heldWrite()
+    const { rerender } = open(write)
+    rerender({ value: 'b' })
+    await pass()
+    expect(asksBeforeLeaving()).toBe(false)
+    rerender({ value: 'c' })
+    expect(asksBeforeLeaving()).toBe(true)
+    await end()
+    await end()
+    expect(asksBeforeLeaving()).toBe(false)
   })
 
   it('sends with leave when the window goes, also while a write runs', async () => {

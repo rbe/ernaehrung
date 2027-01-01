@@ -1,14 +1,15 @@
 import { Btn, Card, EmptyState, PageHead } from '@rbe/orgme-ui'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
 import { ownWordsOf } from '../../shared/ingredients.mjs'
 import type { DayDetail, Flat, Person, Presence, ShoppingItem } from '../../shared/types'
 import { useLanguage, useTexts } from '../language'
+import { mayLeave, type Autosave } from '../useAutosave'
 import { dayParams, readDayQuery } from './dayQuery'
 import { DAY_TEXTS } from './day.texts'
 import { LABELS } from './labels'
 import { MealEditor } from './MealEditor'
 import { plannerPage, usePlanner } from './page'
-import { BackLink, Field, LoadView, SaveProblem } from './parts'
+import { ActionBtn, BackLink, Field, LoadView, SaveProblem } from './parts'
 import { isSetUp, SetUpFirst } from './SetUpFirst'
 import { useLoad } from './useLoad'
 import { usePresence, type PresenceChoice } from './usePresence'
@@ -51,12 +52,20 @@ function Day() {
     const { date, flatId } = readDayQuery()
     return { date: date || todayKey(), flatId }
   })
+  // The choice of the flat stays on the page while another day loads, so that it keeps the focus.
+  const [flats, setFlats] = useState<Flat[]>([])
+  const shown = useRef({ date: '', flatId: '' })
+  const editor = useRef<Autosave>(null)
   const load = useLoad(
     useCallback(async () => {
       const [flats, persons, week] = await Promise.all([api.listFlats(), api.listPersons(), api.getWeek(choice.date)])
-      const flat = flatToOpen(choice, flats, week.cells)
+      setFlats(flats)
+      // A flat that the page chose itself stays when its last person leaves.
+      const kept = shown.current.date === choice.date ? shown.current.flatId : ''
+      const flat = flatToOpen({ ...choice, flatId: choice.flatId || kept }, flats, week.cells)
       const cells = week.cells.filter((cell) => cell.date === choice.date)
       if (!flat || !isSetUp(persons, flats)) return { flats, persons, cells }
+      shown.current = { date: choice.date, flatId: flat.id }
       const [day, list] = await Promise.all([api.getDay(choice.date, flat.id), api.getShoppingList(choice.date)])
       const shopping = list.items.filter((item) => item.flatId === flat.id && item.neededByDate === choice.date)
       return { flats, persons, cells, day, shopping }
@@ -68,7 +77,8 @@ function Day() {
   const sub = useSubtitle(day)
 
   // The address names the day, so that a reload and the button to go back show it again.
-  function choose(next: Choice) {
+  async function choose(next: Choice) {
+    if (!(await mayLeave(editor))) return
     setChoice(next)
     const { date, flatId } = next
     window.history.replaceState(window.history.state, '', `?${dayParams({ date, flatId })}`)
@@ -78,22 +88,29 @@ function Day() {
     <>
       <BackLink href="woche">{texts.week}</BackLink>
       <PageHead title={`${day?.flatName ?? texts.day} · ${formatDate(choice.date, language)}`} sub={sub}>
-        <DayNav date={choice.date} onChange={(date) => choose({ date, flatId: '', before: day?.flatId })} />
+        <DayNav date={choice.date} onChange={(date) => void choose({ date, flatId: '', before: day?.flatId })} />
       </PageHead>
+      {flats.length > 1 && (
+        <Field label={texts.flat}>
+          <select
+            value={day?.flatId ?? (choice.flatId || choice.before)}
+            onChange={(event) => void choose({ date: choice.date, flatId: event.target.value })}
+          >
+            {flats.map((flat) => (
+              <option key={flat.id} value={flat.id}>
+                {flat.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <LoadView load={load}>
-        {({ flats, persons, cells, day: loaded, shopping }) => {
+        {({ persons, cells, day: loaded, shopping }) => {
           if (!loaded) return <SetUpFirst persons={persons} />
           return (
             <>
-              <Attendance
-                day={loaded}
-                flats={flats}
-                persons={persons}
-                cells={cells}
-                onChooseFlat={(flatId) => choose({ date: choice.date, flatId })}
-                onChoose={presence.choose}
-              />
-              <SaveProblem save={presence.save} />
+              <Attendance day={loaded} flats={flats} persons={persons} cells={cells} onChoose={presence.choose} />
+              <SaveProblem save={presence.save} onRetry={presence.retry} />
               {loaded.presentPersonIds.length === 0 ? (
                 <EmptyState>{texts.nobody}</EmptyState>
               ) : (
@@ -103,6 +120,7 @@ function Day() {
                   flats={flats}
                   shopping={shopping}
                   onSaved={load.reload}
+                  saveRef={editor}
                 />
               )}
             </>
@@ -121,9 +139,9 @@ function DayNav({ date, onChange }: { date: string; onChange: (date: string) => 
       <Btn variant="secondary" aria-label={texts.previous} onClick={() => onChange(shiftDays(date, -1))}>
         ‹
       </Btn>
-      <Btn variant="secondary" disabled={date === today} onClick={() => onChange(today)}>
+      <ActionBtn variant="secondary" idle={date === today} onClick={() => onChange(today)}>
         {texts.today}
-      </Btn>
+      </ActionBtn>
       <Btn variant="secondary" aria-label={texts.next} onClick={() => onChange(shiftDays(date, 1))}>
         ›
       </Btn>
@@ -137,58 +155,50 @@ type AttendanceProps = {
   persons: Person[]
   /** Who is where on this day. */
   cells: Presence[]
-  onChooseFlat: (flatId: string) => void
   onChoose: (choice: PresenceChoice) => void
 }
 
-/** The flat, and who is there. */
-function Attendance({ day, flats, persons, cells, onChooseFlat, onChoose }: AttendanceProps) {
+/** Who is there. */
+function Attendance({ day, flats, persons, cells, onChoose }: AttendanceProps) {
   const texts = useTexts(DAY_TEXTS)
   const elsewhere = (stored: Presence | undefined) =>
     stored?.flatId === day.flatId ? undefined : flats.find((flat) => flat.id === stored?.flatId)?.name
   return (
     <Card>
-      <div className="foodie-planer-stack">
-        {flats.length > 1 && (
-          <Field label={texts.flat}>
-            <select value={day.flatId} onChange={(event) => onChooseFlat(event.target.value)}>
-              {flats.map((flat) => (
-                <option key={flat.id} value={flat.id}>
-                  {flat.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
-        <fieldset className="foodie-planer-choices">
-          <legend>{texts.whoIsThere}</legend>
-          {persons.map((person) => {
-            const stored = cells.find((cell) => cell.personId === person.id)
-            const isThere = stored?.flatId === day.flatId
-            const other = elsewhere(stored)
-            return (
-              <label key={person.id}>
-                <input
-                  type="checkbox"
-                  checked={isThere}
-                  onChange={() =>
-                    onChoose({ date: day.date, personId: person.id, stored, flatId: isThere ? '' : day.flatId })
-                  }
-                />
-                {person.name}
-                {other && <span className="ui-sub"> ({texts.isElsewhere(other)})</span>}
-              </label>
-            )
-          })}
-        </fieldset>
-      </div>
+      <fieldset className="foodie-planer-choices">
+        <legend>{texts.whoIsThere}</legend>
+        {persons.map((person) => {
+          const stored = cells.find((cell) => cell.personId === person.id)
+          const isThere = stored?.flatId === day.flatId
+          const other = elsewhere(stored)
+          return (
+            <label key={person.id}>
+              <input
+                type="checkbox"
+                checked={isThere}
+                onChange={() =>
+                  onChoose({ date: day.date, personId: person.id, stored, flatId: isThere ? '' : day.flatId })
+                }
+              />
+              {person.name}
+              {other && <span className="ui-sub"> ({texts.isElsewhere(other)})</span>}
+            </label>
+          )
+        })}
+      </fieldset>
     </Card>
   )
 }
 
-type MealsProps = { day: DayDetail; flats: Flat[]; shopping: ShoppingItem[]; onSaved: () => Promise<void> }
+type MealsProps = {
+  day: DayDetail
+  flats: Flat[]
+  shopping: ShoppingItem[]
+  onSaved: () => Promise<void>
+  saveRef: RefObject<Autosave | null>
+}
 
-function Meals({ day, flats, shopping, onSaved }: MealsProps) {
+function Meals({ day, flats, shopping, onSaved, saveRef }: MealsProps) {
   const texts = useTexts(DAY_TEXTS)
   const ownWords = useMemo(() => ownWordsOf(day.ownWords ?? []), [day.ownWords])
   const params = dayParams({ date: day.date, flatId: day.flatId })
@@ -209,6 +219,7 @@ function Meals({ day, flats, shopping, onSaved }: MealsProps) {
         marks={{ profile: day.mergedProfile, fridge: day.fridgeIngredients, shopping, ownWords }}
         flatName={(id) => flats.find((flat) => flat.id === id)?.name ?? ''}
         onSaved={onSaved}
+        saveRef={saveRef}
       />
     </>
   )

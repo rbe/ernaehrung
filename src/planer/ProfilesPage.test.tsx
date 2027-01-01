@@ -106,6 +106,7 @@ describe('food groups of a profile', () => {
     expect(screen.getByRole('alert').textContent).toBe('Mindestens eine Gruppe muss erlaubt bleiben.')
     expect(screen.getByRole('status').textContent).toBe('Noch nicht gespeichert: Ein Feld fehlt oder passt nicht.')
     await user.click(save)
+    await user.click(screen.getByRole('button', { name: 'Ohne Speichern schließen' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls.some((call) => call.method === 'PUT')).toBe(false)
   })

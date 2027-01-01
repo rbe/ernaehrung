@@ -43,16 +43,21 @@ export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
     prepTimeMins: prepValue,
     ingredients: ingredients.filter(hasText),
   }
-  const save = useAutosave(isValid && !proposed ? fields : null, async (changed) => {
-    await api.updateRecipe(recipe.id, changed)
+  const write = (changed: typeof fields) => api.updateRecipe(recipe.id, changed)
+  const store = async (changed: typeof fields) => {
+    await write(changed)
     await onSaved()
+  }
+  const save = useAutosave(isValid && !proposed ? fields : null, store, {
+    leave: write,
+    typed: [proposed, title, servings, prep, ingredients],
   })
 
   return (
     <Card title={texts.editRecipe}>
       <form
         className="foodie-planer-stack"
-        onBlur={() => void save.flush()}
+        onBlur={save.onBlur}
         onSubmit={(event) => {
           event.preventDefault()
           if (!proposed) void leaveWhenStored(save, onClose)
@@ -78,7 +83,7 @@ export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
         </Field>
         {prepValue === undefined && <p className="foodie-planer-problem">{common.wholeNumber(1440)}</p>}
         <IngredientRows ingredients={ingredients} onChange={setIngredients} />
-        <SaveState save={save} invalid={proposed ? '' : undefined} />
+        <SaveState save={save} invalid={proposed ? '' : title.trim() ? undefined : texts.titleMissing} />
         <div className="foodie-planer-row">
           {proposed ? (
             <>

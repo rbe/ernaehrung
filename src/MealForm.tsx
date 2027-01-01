@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { MultiSeg, Scale, Seg } from './controls'
 import { diaryWord } from './diaryWords'
 import { useLanguage, useTexts } from './language'
@@ -7,18 +8,20 @@ import { changedFields, contentOf, contentToStore, isBread, problemOf, type Meal
 import { MARKER_GROUPS, OPTS, SYM, type Eintrag } from './model'
 import { rebased } from './rebase'
 import { DoneButtons, SaveState } from './SaveState'
-import { useAutosave } from './useAutosave'
+import { useAutosave, type Autosave } from './useAutosave'
 
 type Props = {
   /** The stored entry, or a blank one without an id. Another entry needs a new form. */
   initial: Eintrag
   focusSymptoms: boolean
-  /** Stores the changed fields, or a new entry when id is ''. Resolves to the id. */
-  onSave: (id: string, changes: Partial<MealContent>) => Promise<string>
+  /** Stores the changed fields, or a new entry when id is ''. Resolves to the stored entry. */
+  onSave: (id: string, changes: Partial<MealContent>) => Promise<Eintrag>
   onDone: () => void
+  /** Lets the page ask whether the form may go. */
+  saveRef: RefObject<Autosave | null>
 }
 
-export function MealForm({ initial, focusSymptoms, onSave, onDone }: Props) {
+export function MealForm({ initial, focusSymptoms, onSave, onDone, saveRef }: Props) {
   const texts = useTexts(TEXTS)
   const language = useLanguage()
   const [form, setForm] = useState<MealContent>(() => contentOf(initial))
@@ -26,41 +29,35 @@ export function MealForm({ initial, focusSymptoms, onSave, onDone }: Props) {
   // What the file holds as far as this form knows, and the id as soon as there is one.
   const stored = useRef({ id: initial.id, content: contentToStore(contentOf(initial)) })
 
-  // What another window or the assistant changed meanwhile does not overwrite what is being typed.
-  useEffect(() => {
-    if (!initial.id) return
-    const before = stored.current.content
-    const content = contentToStore(contentOf(initial))
-    stored.current = { id: initial.id, content }
-    setForm((f) => rebased(f, before, content))
-  }, [initial])
-
   useEffect(() => {
     if (focusSymptoms) symRef.current?.scrollIntoView({ block: 'start' })
     else window.scrollTo(0, 0)
   }, [focusSymptoms])
 
   const problem = problemOf(form)
-  const save = useAutosave(problem ? null : contentToStore(form), async (content) => {
-    const before = stored.current
-    const changes = before.id ? changedFields(before.content, content) : content
+  async function store(content: MealContent) {
+    const { id, content: before } = stored.current
+    const changes = id ? changedFields(before, content) : content
     if (Object.keys(changes).length === 0) return
-    // At once, so that the answer of the file counts as older than what the person changes now.
-    stored.current = { ...before, content }
-    try {
-      const id = await onSave(before.id, changes)
-      stored.current = { ...stored.current, id }
-    } catch (error) {
-      stored.current = before
-      throw error
-    }
+    const entry = await onSave(id, changes)
+    const theirs = contentToStore(contentOf(entry))
+    stored.current = { id: entry.id, content: theirs }
+    // What another window or the assistant changed meanwhile comes in, and what the person typed meanwhile stays.
+    // At once, so that the next write starts from the merged form.
+    flushSync(() => setForm((f) => rebased(f, content, theirs)))
+  }
+  const save = useAutosave(problem ? null : contentToStore(form), store, {
+    typed: contentToStore(form),
+    // A new meal has no id yet, so a second request would store it twice.
+    leave: initial.id ? (content) => onSave(initial.id, changedFields(stored.current.content, content)) : undefined,
+    ref: saveRef,
   })
 
   const set = <K extends keyof MealContent>(key: K, value: MealContent[K]) => setForm((f) => ({ ...f, [key]: value }))
   const hasBack = isBread(form)
 
   return (
-    <div className="stack" onBlur={() => void save.flush()}>
+    <div className="stack" onBlur={save.onBlur}>
       <div className="ui-card">
         <div className="block-head">
           <h2>{initial.id ? texts.editEntry : texts.newMeal}</h2>

@@ -51,7 +51,7 @@ function Week() {
               {(overview) => (
                 <>
                   <Trips trips={overview.trips} flats={flats} />
-                  <SaveProblem save={presence.save} />
+                  <SaveProblem save={presence.save} onRetry={presence.retry} />
                   <WeekTable
                     persons={persons}
                     flats={flats}

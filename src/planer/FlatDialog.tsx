@@ -32,6 +32,7 @@ export function FlatDialog({ flat, onClose, onSaved }: Props) {
     <FormDialog
       title={flat.id ? texts.editFlat : texts.newFlat}
       value={fields.name ? fields : null}
+      invalid={common.nameMissing}
       write={(changed) => (flat.id ? api.updateFlat(flat.id, changed) : api.createFlat(changed))}
       onSaved={onSaved}
       onClose={onClose}

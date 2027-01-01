@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Seg } from './controls'
 import { TEXTS } from './DayForm.texts'
 import { useTexts } from './language'
@@ -6,13 +7,16 @@ import { changedFields, without } from './mealContent'
 import { DATE, OPTS, blankDay, type Tag } from './model'
 import { rebased } from './rebase'
 import { SaveState } from './SaveState'
-import { useAutosave } from './useAutosave'
+import { mayLeave, useAutosave, type Autosave } from './useAutosave'
 
 type Props = {
   date: string
   stored: Tag | undefined
   onDateChange: (date: string) => void
-  onSave: (date: string, changes: Partial<DayContent>) => Promise<void>
+  /** Resolves to the stored day. */
+  onSave: (date: string, changes: Partial<DayContent>) => Promise<Tag>
+  /** Lets the page ask whether the form may go. */
+  saveRef: RefObject<Autosave | null>
 }
 
 type DayContent = Omit<Tag, 'datum' | 'geaendert'>
@@ -28,6 +32,17 @@ const contentToStore = (form: DayContent): DayContent => ({
 
 export function DayForm({ onDateChange, ...day }: Props) {
   const texts = useTexts(TEXTS)
+  // What the date field shows. The form changes its day only when the day before is stored.
+  const [shownDate, setShownDate] = useState(day.date)
+  const isDay = DATE.test(shownDate)
+
+  async function changeDate(next: string) {
+    setShownDate(next)
+    if (!DATE.test(next)) return
+    if (await mayLeave(day.saveRef)) onDateChange(next)
+    else setShownDate(day.date)
+  }
+
   return (
     <div className="stack">
       <div className="ui-card">
@@ -37,48 +52,50 @@ export function DayForm({ onDateChange, ...day }: Props) {
         </div>
         <label className="field narrow">
           <span className="lbl">{texts.date}</span>
-          <input type="date" id="d-datum" value={day.date} onChange={(e) => onDateChange(e.target.value)} />
+          <input
+            type="date"
+            id="d-datum"
+            value={shownDate}
+            aria-describedby={isDay ? undefined : 'd-datum-problem'}
+            onChange={(e) => void changeDate(e.target.value)}
+          />
         </label>
+        {!isDay && (
+          <p id="d-datum-problem" className="foodie-save-problem" role="alert">
+            {texts.noDate}
+          </p>
+        )}
       </div>
-      <DayFields key={day.date} {...day} />
+      {isDay && <DayFields key={day.date} {...day} />}
     </div>
   )
 }
 
 /** The fields of one day. The date stands outside, so that it keeps the focus when the day changes. */
-function DayFields({ date, stored, onSave }: Omit<Props, 'onDateChange'>) {
+function DayFields({ date, stored, onSave, saveRef }: Omit<Props, 'onDateChange'>) {
   const texts = useTexts(TEXTS)
   const [form, setForm] = useState<DayContent>(() => contentOf(stored ?? blankDay(date)))
   // What the file holds as far as this form knows.
   const base = useRef(contentToStore(form))
 
-  // What another window or the assistant changed meanwhile does not overwrite what is being typed.
-  useEffect(() => {
-    const before = base.current
-    const content = contentToStore(contentOf(stored ?? blankDay(date)))
-    base.current = content
-    setForm((f) => rebased(f, before, content))
-  }, [date, stored])
-
-  const isDay = DATE.test(date)
-  const save = useAutosave(isDay ? contentToStore(form) : null, async (content) => {
-    const before = base.current
-    const changes = changedFields(before, content)
+  async function store(content: DayContent) {
+    const changes = changedFields(base.current, content)
     if (Object.keys(changes).length === 0) return
-    // At once, so that the answer of the file counts as older than what the person changes now.
-    base.current = content
-    try {
-      await onSave(date, changes)
-    } catch (error) {
-      base.current = before
-      throw error
-    }
+    const theirs = contentToStore(contentOf(await onSave(date, changes)))
+    base.current = theirs
+    // What another window or the assistant changed meanwhile comes in, and what the person typed meanwhile stays.
+    // At once, so that the next write starts from the merged form.
+    flushSync(() => setForm((f) => rebased(f, content, theirs)))
+  }
+  const save = useAutosave(contentToStore(form), store, {
+    leave: (content) => onSave(date, changedFields(base.current, content)),
+    ref: saveRef,
   })
 
   const set = <K extends keyof DayContent>(key: K, value: DayContent[K]) => setForm((f) => ({ ...f, [key]: value }))
 
   return (
-    <div className="stack" onBlur={() => void save.flush()}>
+    <div className="stack" onBlur={save.onBlur}>
       <div className="ui-card">
         <div className="field">
           <span className="lbl">{texts.stoolType}</span>
@@ -142,7 +159,7 @@ function DayFields({ date, stored, onSave }: Omit<Props, 'onDateChange'>) {
         </label>
       </div>
       <div className="actions">
-        <SaveState save={save} invalid={texts.noDate} />
+        <SaveState save={save} onUndo={() => setForm(base.current)} />
       </div>
     </div>
   )

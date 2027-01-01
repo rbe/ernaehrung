@@ -25,7 +25,7 @@ const de = {
   loading: 'Tagebuch wird geladen …',
   problems: {
     conflict: 'Die Tagebuchdatei wurde außerhalb dieses Fensters geändert. Lade neu und importiere dann noch einmal.',
-    write: 'Die lokale Datei ließ sich nicht schreiben.',
+    write: 'Die Änderung wurde nicht gespeichert. Der Server antwortet nicht, oder er kann die Datei nicht schreiben.',
   },
   toasts: { deleted: 'Gelöscht' },
 }
@@ -53,7 +53,7 @@ export const TEXTS: Record<Language, DiaryTexts> = {
     loading: 'Loading the diary …',
     problems: {
       conflict: 'The diary file was changed outside this window. Reload, then import again.',
-      write: 'The file on this computer could not be written.',
+      write: 'The change was not saved. The server does not answer, or it cannot write the file.',
     },
     toasts: { deleted: 'Deleted' },
   },

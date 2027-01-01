@@ -224,6 +224,69 @@ describe('opening a day', () => {
     expect(writes(calls)[0].body).toEqual({ flatId: 'f1' })
   })
 
+  it('keeps the flat when its last person leaves', async () => {
+    window.history.replaceState(null, '', '/tag')
+    let cells: Presence[] = [
+      { ...AT_HOME, flatId: 'f2' },
+      { personId: 'p2', date: '2026-12-25', flatId: 'f1' },
+    ]
+    const { calls } = server({
+      'GET /api/planer/flats': [AWAY, HOME],
+      'GET /api/planer/week': () => ({ weekStart: '2026-12-21', weekEnd: '2026-12-27', cells, trips: [] }),
+      'GET /api/planer/day': () => ({ ...DAY, flatId: 'f2', flatName: 'Wohnung B' }),
+      'DELETE /api/planer/presence/2026-12-25/p1': () => {
+        cells = cells.slice(1)
+        return {}
+      },
+    })
+    const user = userEvent.setup()
+    render(<DayPage apiBase="" />)
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Anna', checked: true }))
+    await waitFor(() => expect(calls.filter((call) => call.url.startsWith('/api/planer/day'))).toHaveLength(2))
+    expect(dayOf(calls)).toBe('/api/planer/day?date=2026-12-25&flatId=f2')
+  })
+
+  it('offers another try when a presence is not stored', async () => {
+    let fails = true
+    const { calls } = server({
+      'PUT /api/planer/presence/2026-12-25/p2': () => (fails ? failure(500, 'kaputt')() : {}),
+    })
+    const user = userEvent.setup()
+    render(<DayPage apiBase="" />)
+    await user.click(await screen.findByRole('checkbox', { name: 'Ben' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('kaputt')
+    fails = false
+    await user.click(screen.getByRole('button', { name: 'Noch einmal speichern' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(writes(calls)).toHaveLength(2)
+  })
+
+  it('stays on the day while its meals are not stored', async () => {
+    server({ meals: [APPLE], [PLAN]: failure(500, 'kaputt') })
+    const user = userEvent.setup()
+    render(<DayPage apiBase="" />)
+    await user.type(await screen.findByDisplayValue('Apfel'), 'x')
+    await user.click(screen.getByRole('button', { name: 'Nächster Tag' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('kaputt')
+    expect(window.location.search).toBe('?date=2026-12-25&flatId=f1')
+    await user.click(screen.getByRole('button', { name: 'Änderungen verwerfen' }))
+    expect(screen.getByDisplayValue('Apfel')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Nächster Tag' }))
+    await waitFor(() => expect(window.location.search).toBe('?date=2026-12-26'))
+  })
+
+  it('keeps the focus on the choice of the flat', async () => {
+    server()
+    const user = userEvent.setup()
+    render(<DayPage apiBase="" />)
+    await screen.findByRole('group', { name: 'Wer ist da?' })
+    const flat = screen.getByLabelText('Wohnung')
+    await user.selectOptions(flat, 'f2')
+    await screen.findByRole('group', { name: 'Wer ist da?' })
+    expect(document.activeElement).toBe(flat)
+  })
+
   it('names the missing step without persons', async () => {
     server({ 'GET /api/planer/persons': [] })
     render(<DayPage apiBase="" />)

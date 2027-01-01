@@ -65,6 +65,7 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
   return (
     <FormDialog
       title={profile ? texts.editProfile : texts.newProfile}
+      invalid={fields.name ? undefined : common.nameMissing}
       value={fields.name && !maxPrepInvalid && !groupsInvalid ? fields : null}
       write={(changed) => (profile ? api.updateProfile(profile.id, changed) : api.createProfile(changed))}
       onSaved={onSaved}

@@ -7,6 +7,7 @@ const de = {
   retry: 'Noch einmal speichern',
   done: 'Fertig',
   discard: 'Ohne Speichern schließen',
+  undo: 'Änderungen verwerfen',
 }
 
 const en: typeof de = {
@@ -16,6 +17,7 @@ const en: typeof de = {
   retry: 'Try to save again',
   done: 'Done',
   discard: 'Close without saving',
+  undo: 'Discard the changes',
 }
 
 export const SAVE_TEXTS: Record<Language, typeof de> = { de, en }

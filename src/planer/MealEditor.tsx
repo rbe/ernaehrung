@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import type { DayDetail, Meal } from '../../shared/types'
 import { SaveState } from '../SaveState'
-import { useAutosave } from '../useAutosave'
+import { useAutosave, type Autosave } from '../useAutosave'
 import { MEAL_TYPES } from './labels'
 import { emptyMeal, mealsToStore, mergedMeals, sameMeals, type MarkSources } from './mealDraft'
 import { MealSlot } from './MealSlot'
@@ -12,10 +13,12 @@ type Props = {
   marks: MarkSources
   flatName: (id: string) => string
   onSaved: () => Promise<void>
+  /** Lets the page ask whether the editor may go. */
+  saveRef: RefObject<Autosave | null>
 }
 
 /** The meals of one day and one flat. A new day or flat needs a new editor. */
-export function MealEditor({ day, marks, flatName, onSaved }: Props) {
+export function MealEditor({ day, marks, flatName, onSaved, saveRef }: Props) {
   const api = usePlanner()
   const { date, flatId } = day
   const [meals, setMeals] = useState(day.meals)
@@ -38,16 +41,18 @@ export function MealEditor({ day, marks, flatName, onSaved }: Props) {
     if (sameMeals(mine, base.current)) return
     const theirs = (await api.getDay(date, flatId)).meals
     const plan = await api.setMealPlan(date, flatId, { meals: mergedMeals(base.current, mine, theirs) })
-    takeStored(mine, plan.meals)
+    // At once, so that the next write starts from the merged meals.
+    flushSync(() => takeStored(mine, plan.meals))
     await onSaved()
   }
 
   const save = useAutosave(mealsToStore(meals, stored), write, {
     leave: (mine) => api.setMealPlan(date, flatId, { meals: mine }),
+    ref: saveRef,
   })
 
   return (
-    <div className="foodie-planer-stack" onBlur={() => void save.flush()}>
+    <div className="foodie-planer-stack" onBlur={save.onBlur}>
       {MEAL_TYPES.map((type) => (
         <MealSlot
           key={type}
@@ -61,7 +66,7 @@ export function MealEditor({ day, marks, flatName, onSaved }: Props) {
           onRemove={(removed) => setMeals(meals.filter((meal) => meal.id !== removed.id))}
         />
       ))}
-      <SaveState save={save} />
+      <SaveState save={save} onUndo={() => setMeals(stored)} />
     </div>
   )
 }

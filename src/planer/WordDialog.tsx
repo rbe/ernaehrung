@@ -38,7 +38,12 @@ export function WordDialog({ isNew, word, onClose, onSaved }: Props) {
           <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required />
         </Field>
       )}
-      <FoodGroupChoice legend={texts.groups} chosen={groups} onChange={setGroups} />
+      <FoodGroupChoice
+        legend={texts.groups}
+        chosen={groups}
+        onChange={setGroups}
+        problem={!isNew && groups.length === 0 ? texts.noGroup : undefined}
+      />
     </FormDialog>
   )
 }

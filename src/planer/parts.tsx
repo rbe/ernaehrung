@@ -80,13 +80,20 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   )
 }
 
-export function SaveProblem({ save }: { save: Save }) {
+export function SaveProblem({ save, onRetry }: { save: Save; onRetry?: () => void }) {
   const texts = useTexts(COMMON)
   if (save.error === undefined) return null
   return (
-    <p className="foodie-planer-problem" role="alert">
-      {problemText(save.error, texts)}
-    </p>
+    <div className="foodie-planer-row">
+      <p className="foodie-planer-problem" role="alert">
+        {problemText(save.error, texts)}
+      </p>
+      {onRetry && (
+        <Btn variant="secondary" size="sm" onClick={onRetry}>
+          {texts.retry}
+        </Btn>
+      )}
+    </div>
   )
 }
 
@@ -103,6 +110,8 @@ type FormDialogProps<T> = {
   title: string
   /** What the form stores, or null while it is not valid. */
   value: T | null
+  /** Why the form is not valid. */
+  invalid?: string
   write: (value: T) => Promise<unknown>
   /** Runs after each write. */
   onSaved: () => Promise<void>
@@ -138,11 +147,12 @@ function DialogFrame({ title, onClose, onSubmit, actions, children }: FrameProps
   )
 }
 
-function EditDialog<T>({ title, value, write, onSaved, onClose, children }: FormDialogProps<T>) {
-  const save = useAutosave(value, async (changed: T) => {
+function EditDialog<T>({ title, value, invalid, write, onSaved, onClose, children }: FormDialogProps<T>) {
+  const store = async (changed: T) => {
     await write(changed)
     await onSaved()
-  })
+  }
+  const save = useAutosave(value, store, { leave: write })
   const leave = () => void leaveWhenStored(save, onClose)
   return (
     <DialogFrame
@@ -151,10 +161,10 @@ function EditDialog<T>({ title, value, write, onSaved, onClose, children }: Form
       onSubmit={leave}
       actions={<DoneButtons save={save} onDone={onClose} submit />}
     >
-      <div className="foodie-planer-stack" onBlur={() => void save.flush()}>
+      <div className="foodie-planer-stack" onBlur={save.onBlur}>
         {children}
       </div>
-      <SaveState save={save} />
+      <SaveState save={save} invalid={invalid} />
     </DialogFrame>
   )
 }

@@ -20,7 +20,7 @@ const de = {
   medicineExample: 'z. B. Fenchel-Anis-Kümmel-Tee, Simeticon',
   note: 'Notiz zum Tag',
   noteExample: 'Reise, Hotel, besondere Belastung, Erkältung …',
-  noDate: 'Noch nicht gespeichert: Bitte ein Datum wählen.',
+  noDate: 'Bitte ein Datum wählen.',
 }
 
 export const TEXTS: Record<Language, typeof de> = {
@@ -45,6 +45,6 @@ export const TEXTS: Record<Language, typeof de> = {
     medicineExample: 'For example fennel, anise and caraway tea, simeticone',
     note: 'Note about the day',
     noteExample: 'Travel, hotel, unusual strain, a cold …',
-    noDate: 'Not saved yet: please choose a date.',
+    noDate: 'Please choose a date.',
   },
 }

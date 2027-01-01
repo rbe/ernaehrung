@@ -12,18 +12,29 @@ export type PresenceChoice = {
   flatId: string
 }
 
+export type PresenceSave = {
+  save: Save
+  choose: (choice: PresenceChoice) => void
+  /** Stores the choices again whose write failed. */
+  retry: () => void
+}
+
 /** Stores who is where, one choice after the other. */
-export function usePresence(reload: () => Promise<void>): { save: Save; choose: (choice: PresenceChoice) => void } {
+export function usePresence(reload: () => Promise<void>): PresenceSave {
   const api = usePlanner()
   const save = useSave()
   const { run } = save
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   // The trip and the origin belong to the flat. They come back when the person chooses the flat again.
   const known = useRef(new Map<string, Presence>())
+  const failed = useRef(new Map<string, PresenceChoice>())
 
   const choose = useCallback(
-    ({ date, personId, stored, flatId }: PresenceChoice) => {
-      const keyOf = (flat: string) => `${date} ${personId} ${flat}`
+    (choice: PresenceChoice) => {
+      const { date, personId, stored, flatId } = choice
+      const cell = `${date} ${personId}`
+      failed.current.delete(cell)
+      const keyOf = (flat: string) => `${cell} ${flat}`
       if (stored) known.current.set(keyOf(stored.flatId), stored)
       const before = known.current.get(keyOf(flatId))
       const write = () =>
@@ -34,9 +45,12 @@ export function usePresence(reload: () => Promise<void>): { save: Save; choose: 
               travelOriginFlatId: before?.travelOriginFlatId,
             })
           : api.deletePresence(date, personId)
-      queue.current = queue.current.then(() => run(() => write().finally(reload)))
+      queue.current = queue.current.then(async () => {
+        if (!(await run(() => write().finally(reload)))) failed.current.set(cell, choice)
+      })
     },
     [api, run, reload],
   )
-  return { save, choose }
+  const retry = useCallback(() => [...failed.current.values()].forEach(choose), [choose])
+  return { save, choose, retry }
 }
