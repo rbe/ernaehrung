@@ -66,8 +66,8 @@ const LISTED_WORDS = new Set(KINDS.flatMap((kind) => [...kind.words, ...(kind.we
 const oneWordNames = ({ names }) => names.filter((name) => !/\s/.test(name) && !LISTED_WORDS.has(name.toLowerCase()))
 const entry = (kind, weak) => (word) => ({
   word: fold(word),
-  kinds: withWiderKinds(kind.id),
-  groups: [...withWiderKinds(kind.id)].map((id) => byId.get(id).category).filter(Boolean),
+  kinds: [...withWiderKinds(kind.id)],
+  assumed: kind.assumed ?? [],
   weak,
 })
 const WORDS = KINDS.flatMap((kind) => [
@@ -78,8 +78,8 @@ const WORDS = KINDS.flatMap((kind) => [
 const phraseKey = (text) => tokensOf(text).map(stem).join(' ')
 const KIND_OF_NAME = new Map(KINDS.flatMap((kind) => kind.names.map((name) => [phraseKey(name), kind.id])))
 
-// The last one is Öl, as in Sesamöl.
-const ENDINGS = new Set(['', 'e', 'n', 'en', 'er', 'ern', 's', 'es', 'ol'])
+// The word is also found before Öl, as in Distelöl, and in a small form, as in Würstchen.
+const ENDINGS = new Set(['', 'e', 'n', 'en', 'er', 'ern', 's', 'es', 'ol', 'chen'])
 
 /**
  * Where `word` stands in `token` as a part of a German compound, or -1. What is left before and after it is empty,
@@ -117,7 +117,7 @@ function isPlantBased(token, previous, { word, start, end }) {
 
 const FREE_OF = /^(\p{L}{2,}?)frei(e|er|es|en|em)?$/u
 const WITHOUT = /^(ohne|kein|keine)$/
-const VEGAN = /^((vegan|pflanzlich|veggie)(e|er|es|en|em)?|.*ersatz)$/
+const VEGAN = /^((vegan|pflanzlich)(e|er|es|en|em)?|veggie.*|.*ersatz)$/
 const VEGETARIAN = /^vegetarisch(e|er|es|en|em)?$/
 const ANIMAL_KINDS = ['meat', 'fish', 'seafood', 'dairy', 'eggs', 'honey']
 const MEAT_AND_FISH = ['meat', 'fish', 'seafood']
@@ -137,28 +137,30 @@ function splitAbsent(tokens) {
   return { absent, present }
 }
 
-/** True when `other` is an animal before a weak food: Lachsfilet and `Lachs Filet` are no red meat. */
-function saysWhatItIs(other, weak) {
-  if (other.weak || !MEAT_AND_FISH.some((kind) => other.kinds.has(kind))) return false
-  return other.token === weak.token ? other.start < weak.start : other.token === weak.token - 1
-}
+const ANIMALS = ['beef', 'pork', 'lamb', 'game', 'poultry', 'fish', 'seafood']
+const namesAnimal = ({ kinds, weak, assumed }) =>
+  !weak && assumed.length === 0 && ANIMALS.some((animal) => kinds.includes(animal))
 
-/** True for the first word of `gehacktes Basilikum`, which is no meat. */
-const isOnlyChopped = (token, next) => token === 'gehacktes' && foodsInToken(next).length > 0
+/** True for the first word of `gehacktes Basilikum` and of `Burger Buns`, which are no meat. */
+const isNoMeat = (token, next) =>
+  (token === 'gehacktes' && foodsInToken(next).length > 0) || (token === 'burger' && /^buns?$/.test(next))
 
 function foodsInTokens(tokens) {
-  const foods = tokens.flatMap((token, at) =>
-    isOnlyChopped(token, tokens[at + 1] ?? '')
+  return tokens.flatMap((token, at) =>
+    isNoMeat(token, tokens[at + 1] ?? '')
       ? []
-      : foodsInToken(token)
-          .filter((food) => !isPlantBased(token, tokens[at - 1] ?? '', food))
-          .map((food) => ({ ...food, token: at })),
+      : foodsInToken(token).filter((food) => !isPlantBased(token, tokens[at - 1] ?? '', food)),
   )
-  return foods.filter((food) => !food.weak || !foods.some((other) => saysWhatItIs(other, food)))
+}
+
+/** Beside an animal, a cut is no food of its own, and a sausage is not assumed to be pork: `Filet vom Lachs`. */
+function kindsOf(foods) {
+  if (!foods.some(namesAnimal)) return foods.flatMap(({ kinds }) => kinds)
+  return foods.filter(({ weak }) => !weak).flatMap(({ kinds, assumed }) => kinds.filter((id) => !assumed.includes(id)))
 }
 
 /** `Butter oder vegane Margarine` names two foods, and `vegane` belongs to the second one. */
-const partsOf = (text) => text.split(/\s(?:und|oder)\s|[/&+]/i)
+const partsOf = (text) => text.split(/[\s(,](?:und|oder|bzw\.?|alternativ|auch)\s|[/&+]/i)
 
 function analysePart(text) {
   const { absent, present } = splitAbsent(tokensOf(text))
@@ -166,21 +168,18 @@ function analysePart(text) {
     ...(present.some((token) => VEGAN.test(token)) ? ANIMAL_KINDS : []),
     ...(present.some((token) => VEGETARIAN.test(token)) ? MEAT_AND_FISH : []),
   ]
-  const foods = foodsInTokens(present).filter((food) => !without.some((kind) => food.kinds.has(kind)))
-  const absentKinds = new Set(absent.map(kindOfName).filter(Boolean))
-  return {
-    tokens: present,
-    kinds: new Set(foods.flatMap((food) => [...food.kinds]).filter((kind) => !absentKinds.has(kind))),
-    groups: new Set(foods.flatMap((food) => food.groups)),
-  }
+  const foods = foodsInTokens(present).filter((food) => !without.some((kind) => food.kinds.includes(kind)))
+  const absentKinds = absent.map(kindOfName)
+  return { tokens: present, kinds: kindsOf(foods).filter((kind) => !absentKinds.includes(kind)) }
 }
 
 const meaningOf = remembered((name) => {
   const parts = partsOf(name).map(analysePart)
+  const kinds = new Set(parts.flatMap((part) => part.kinds))
   return {
     tokens: parts.flatMap((part) => part.tokens),
-    kinds: new Set(parts.flatMap((part) => [...part.kinds])),
-    groups: new Set(parts.flatMap((part) => [...part.groups])),
+    kinds,
+    groups: new Set([...kinds].map((id) => byId.get(id).category).filter(Boolean)),
   }
 })
 

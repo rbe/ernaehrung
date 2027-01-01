@@ -3,7 +3,7 @@
 // A kind is a group of foods. `names` are the words with which a profile excludes the whole kind, and a name of one
 // word is a word of the kind too. `words` are foods of the kind. `within` names the wider kinds. `category` is the food
 // group of the contract, and a food is also in the groups of its wider kinds. `weak` words, such as Filet, do not count
-// when an animal stands before them: Lachsfilet.
+// beside the name of an animal: Lachsfilet. `assumed` names what a kind is only while no other animal is named.
 //
 // A word is found inside a longer one: `lachs` finds Räucherlachs and Lachsfilet. So a food needs its own word only
 // when a shorter word would give a wrong answer: `kokosmilch` hides `milch`. Write the word with umlauts, in the
@@ -43,8 +43,10 @@ export const KINDS = [
     within: ['redMeat'],
     category: 'redMeat',
     names: [],
-    words: words('burger döner gyros cevapcici köttbullar bolognese'),
-    weak: words('fleisch steak schnitzel gulasch geschnetzeltes filet braten kotelett roulade keule ragout frikassee'),
+    words: words('gyros cevapcici köttbullar bolognese'),
+    weak: words(
+      'fleisch steak schnitzel gulasch geschnetzeltes filet braten kotelett roulade keule ragout frikassee burger döner',
+    ),
   },
   {
     id: 'beef',
@@ -63,11 +65,11 @@ export const KINDS = [
   {
     // Minced meat and gelatine that name no animal are often of pork.
     id: 'mince',
+    assumed: ['pork', 'redMeat'],
     within: ['pork'],
     category: 'redMeat',
     names: ['Gelatine'],
-    words: words('faschiertes bulette'),
-    weak: words('hack hackfleisch gehacktes frikadelle'),
+    words: words('faschiertes bulette hack hackfleisch gehacktes frikadelle'),
   },
   {
     id: 'sausage',
@@ -78,12 +80,13 @@ export const KINDS = [
   },
   {
     id: 'porkSausage',
+    assumed: ['pork', 'redMeat'],
     within: ['pork', 'sausage'],
     category: 'processedMeat',
     names: [],
     words: words(
       `wurst wiener cabanossi landjäger leberkäse fleischkäse mortadella aufschnitt lyoner krakauer frankfurter speck
-       bacon pancetta prosciutto serrano schinken salami guanciale chorizo lachsschinken bierschinken`,
+      bacon pancetta prosciutto serrano schinken salami guanciale chorizo lachsschinken bierschinken`,
     ),
   },
   {
@@ -145,8 +148,8 @@ export const KINDS = [
     names: ['Fisch'],
     words: words(
       `fisch lachs wildlachs seelachs forelle thunfisch kabeljau dorsch hering matjes makrele sardine sardelle anchovis zander
-       karpfen scholle seezunge heilbutt butt pangasius barsch rotbarsch aal räucheraal dorade seeteufel tilapia kaviar
-       rogen surimi rollmops bückling sprotte hecht saibling schellfisch wels flunder schillerlocke worcester`,
+      karpfen scholle seezunge heilbutt butt pangasius barsch rotbarsch aal räucheraal dorade seeteufel tilapia kaviar
+      rogen surimi rollmops bückling sprotte hecht saibling schellfisch wels flunder schillerlocke worcester`,
     ),
   },
   {
@@ -181,7 +184,7 @@ export const KINDS = [
     names: ['Milchprodukte', 'Kuhmilchprodukte', 'Milcherzeugnisse', 'Molkereiprodukte'],
     words: words(
       `sahne rahm schmand fraîche molke kefir ayran skyr joghurt jogurt yoghurt yogurt quark topfen mascarpone pudding
-       eis vanilleeis speiseeis milcheis erdbeereis schokoladeneis eiscreme double cremefine schlagobers tzatziki zaziki`,
+      eis vanilleeis speiseeis milcheis erdbeereis schokoladeneis eiscreme double cremefine schlagobers tzatziki zaziki`,
     ),
   },
   {
@@ -199,7 +202,7 @@ export const KINDS = [
     names: ['Käse'],
     words: words(
       `käse gouda emmentaler edamer parmesan parmigiano grana pecorino mozzarella ricotta camembert brie gorgonzola
-       halloumi burrata mozarella greyerzer appenzeller provolone paneer raclette gruyère cheddar manchego feta tilsiter roquefort obatzda`,
+      halloumi burrata mozarella greyerzer appenzeller provolone paneer raclette gruyère cheddar manchego feta tilsiter roquefort obatzda`,
     ),
   },
   { id: 'pesto', within: ['cheese'], category: 'condiments', names: [], words: words('pesto') },
@@ -239,9 +242,9 @@ export const KINDS = [
     names: [],
     words: words(
       `weizen seitan bulgur couscous grieß nudel pasta spaghetti penne fusilli farfalle tagliatelle linguine rigatoni
-       makkaroni cannelloni lasagne tortellini tortelloni ravioli spätzle maultasche ramen udon gnocchi knödel kloß brot
-       brötchen baguette ciabatta toast semmel laugenbrezel brezel breze paniermehl brösel panko crouton zwieback mehl
-       teig pizza kuchen flammkuchen keks cracker croissant tortilla wrap pita waffel muschelnudel`,
+      makkaroni cannelloni lasagne tortellini tortelloni ravioli spätzle maultasche ramen udon gnocchi knödel kloß brot
+      brötchen baguette ciabatta toast semmel laugenbrezel brezel breze paniermehl brösel panko crouton zwieback mehl
+      teig pizza burgerbrötchen hamburgerbrötchen dönerbrot kuchen flammkuchen keks cracker croissant tortilla wrap pita waffel muschelnudel`,
     ),
   },
   {
@@ -324,11 +327,11 @@ export const KINDS = [
     names: ['Gemüse'],
     words: words(
       `gemüse kartoffel süßkartoffel tomate fleischtomate paprika gurke zucchini aubergine karotte möhre mohrrübe
-       pastinake petersilienwurzel rettich radieschen rübe steckrübe bete fenchel spinat mangold salat ruccola buttersalat feldsalat
-       kopfsalat rucola rauke chicorée radicchio endivie spargel artischocke artischockenherz kürbis butternut butternuss
-       butternusskürbis butterkürbis avocado olive kaper mehligkochend bambussprosse sprosse alge zuckermais
-       zuckerschote zuckererbse zuckerrübe zuckerhut weinblatt eisbergsalat okra topinambur schwarzwurzel tamarillo gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak
-       tomatenfilet kartoffelgulasch gemüsefrikadelle gemüseburger`,
+      pastinake petersilienwurzel rettich radieschen rübe steckrübe bete fenchel spinat mangold salat ruccola buttersalat feldsalat
+      kopfsalat rucola rauke chicorée radicchio endivie spargel artischocke artischockenherz kürbis butternut butternuss
+      butternusskürbis butterkürbis avocado olive kaper mehligkochend bambussprosse sprosse alge zuckermais
+      zuckerschote zuckererbse zuckerrübe zuckerhut weinblatt eisbergsalat okra topinambur schwarzwurzel tamarillo gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak
+      tomatenfilet kartoffelgulasch gemüsefrikadelle gemüseburger`,
     ),
   },
   {
@@ -362,7 +365,7 @@ export const KINDS = [
     names: ['Pilze'],
     words: words(
       `pilz champignon pfifferling eierschwammerl steinpilz shiitake austernpilz austernseitling kräuterseitling
-       seitling pilzgulasch morchel trüffel portobello`,
+      seitling pilzgulasch morchel trüffel portobello`,
     ),
   },
   {
@@ -370,9 +373,9 @@ export const KINDS = [
     category: 'fruits',
     names: ['Obst', 'Früchte'],
     words: words(
-      `obst frucht fruchtfleisch orangenfilet zitronenfilet apfel apfelbutter birne banane traube weintraube zuckermelone wassermelone rosine sultanine korinthe kirsche pfirsich nektarine aprikose
-       pflaume zwetschge mango ananas kiwi papaya melone feige dattel granatapfel maracuja litschi rhabarber quitte
-       tamarinde kokos kokosnuss kokosmilch cranberry passionsfrucht`,
+      `obst frucht fruchtfleisch hagebutte orangenfilet zitronenfilet apfel apfelbutter birne banane traube weintraube zuckermelone wassermelone rosine sultanine korinthe kirsche pfirsich nektarine aprikose
+      pflaume zwetschge mango ananas kiwi papaya melone feige dattel granatapfel maracuja litschi rhabarber quitte
+      tamarinde kokos kokosnuss kokosmilch cranberry passionsfrucht`,
     ),
   },
   {
@@ -397,9 +400,9 @@ export const KINDS = [
     names: ['Gewürze', 'Kräuter'],
     words: words(
       `gewürz kräuter wildkräuter petersilie basilikum oregano thymian rosmarin salbei dill minze koriander estragon majoran kerbel
-       kresse schnittlauch bärlauch liebstöckel lorbeer pfeffer salz zimt zimtrinde muskat muskatnuss nelke kümmel
-       kreuzkümmel kurkuma curry safran kardamom anis ingwer chili peperoni vanille wacholder cayennepfeffer piment
-       zitronengras zitronenmelisse bohnenkraut holunderblüte`,
+      kresse schnittlauch bärlauch liebstöckel lorbeer pfeffer salz zimt zimtrinde muskat muskatnuss nelke kümmel
+      kreuzkümmel kurkuma curry safran kardamom anis ingwer chili peperoni vanille wacholder cayennepfeffer piment
+      zitronengras zitronenmelisse bohnenkraut holunderblüte`,
     ),
   },
   { id: 'mustard', category: 'condiments', names: ['Senf'], words: words('senf') },
@@ -408,7 +411,7 @@ export const KINDS = [
     category: 'condiments',
     names: [],
     words: words(
-      'essig weinessig balsamico ketchup brühe bouillon hefe bierhefe sambal harissa tabasco backpulver natron meerrettich',
+      'essig weinessig balsamico ketchup brühe bouillon hefe bierhefe sambal harissa tabasco steaksauce steaksoße steakpfeffer steakgewürz burgersauce burgersoße gyrosgewürz backpulver natron meerrettich',
     ),
   },
   {
@@ -416,10 +419,14 @@ export const KINDS = [
     category: 'oils',
     names: ['Öl', 'Öle'],
     words: words(
-      `öl olivenöl rapsöl sonnenblumenöl pflanzenöl speiseöl bratöl leinöl distelöl maiskeimöl margarine kokosfett
-       kakaobutter`,
+      `öl olivenöl rapsöl sonnenblumenöl pflanzenöl speiseöl bratöl leinöl distelöl maiskeimöl kokosöl kürbiskernöl traubenkernöl margarine kokosfett
+      kakaobutter`,
     ),
   },
+  { id: 'sesameOil', within: ['sesame'], category: 'oils', names: [], words: words('sesamöl') },
+  { id: 'soyOil', within: ['soy'], category: 'oils', names: [], words: words('sojaöl') },
+  { id: 'peanutOil', within: ['peanuts'], category: 'oils', names: [], words: words('erdnussöl') },
+  { id: 'nutOil', within: ['nuts'], category: 'oils', names: [], words: words('walnussöl haselnussöl mandelöl') },
   {
     id: 'sugar',
     category: 'sweets',
@@ -438,7 +445,7 @@ export const KINDS = [
     names: ['Alkohol', 'alkoholische Getränke'],
     words: words(
       `wein sekt prosecco champagner rum gin wodka likör sherry portwein cognac weinbrand whisky whiskey marsala
-       amaretto schnaps kirschwasser wermut sake aperol grappa mirin brandy calvados campari ouzo cidre madeira rumtopf doppelkorn kornbrand`,
+      amaretto schnaps kirschwasser wermut sake aperol grappa mirin brandy calvados campari ouzo cidre madeira rumtopf doppelkorn kornbrand`,
     ),
   },
   {
@@ -470,9 +477,9 @@ export const KINDS = [
  */
 export const FALSE_ENDS = words(
   `süßkartoffel seelachs tintenfisch leberkäse fleischkäse kokosmilch kokosnuss muskatnuss butternuss erdnussbutter
-   kakaobutter apfelbutter kaffeebohne kakaobohne holzkohle schwein knoblauch schnittlauch bärlauch fruchtfleisch
-   buchweizen tamarinde palatschinken petersilienwurzel rucola ruccola orangenfilet tomatenfilet zitronenfilet
-   gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak`,
+  kakaobutter apfelbutter kaffeebohne kakaobohne holzkohle schwein knoblauch schnittlauch bärlauch fruchtfleisch
+  buchweizen tamarinde palatschinken petersilienwurzel rucola ruccola orangenfilet tomatenfilet zitronenfilet
+  gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak`,
 )
 
 /**
@@ -483,19 +490,22 @@ export const PLANT_BASES = [
     bases: words('soja hafer mandel kokos reis dinkel cashew erbse erbsen hanf lupine lupinen haselnuss'),
     foods: words('milch sahne fraîche'),
   },
-  { bases: words('soja hafer lupine lupinen'), foods: words('joghurt jogurt yoghurt yogurt skyr quark käse') },
+  {
+    bases: words('soja hafer lupine lupinen mandel cashew'),
+    foods: words('joghurt jogurt yoghurt yogurt skyr quark käse'),
+  },
   { bases: words('erdnuss mandel cashew haselnuss kakao sesam pistazie pistazien shea'), foods: words('butter') },
   {
-    bases: words('soja tofu seitan lupine lupinen tempeh erbse erbsen'),
+    bases: words('soja tofu seitan lupine lupinen tempeh erbse erbsen bohnen linsen kichererbsen gemüse grünkern'),
     foods: words(
       `fleisch hack hackfleisch gehacktes steak schnitzel gulasch geschnetzeltes filet braten frikadelle burger wurst
-       wiener speck salami schinken bolognese`,
+      wiener speck salami schinken bolognese`,
     ),
   },
   {
     bases: words(
       `reis mais buchweizen mandel kokos kartoffel kichererbse kichererbsen linse linsen soja lupine lupinen hirse
-       quinoa johannisbrotkern guarkern kastanie kastanien erbse erbsen teff konjak bohne bohnen amaranth`,
+      quinoa johannisbrotkern guarkern kastanie kastanien erbse erbsen teff konjak bohne bohnen amaranth`,
     ),
     foods: words('mehl nudel pasta grieß waffel knödel kloß cracker'),
   },

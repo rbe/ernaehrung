@@ -18,7 +18,7 @@ describe('food groups of a name', () => {
     ['Rinderhack', ['redMeat']],
     ['Filet', ['redMeat']],
     ['Leberkäse', ['processedMeat', 'redMeat']],
-    ['Putensalami', ['processedMeat', 'poultry']],
+    ['Putensalami', ['poultry', 'processedMeat']],
     ['Mayonnaise', ['condiments', 'eggs']],
     ['Pesto', ['condiments', 'dairy']],
     ['Sojasauce', ['condiments', 'legumes']],
@@ -39,9 +39,11 @@ describe('food groups of a name', () => {
     ['Kichererbsen', ['legumes']],
     ['Eiswürfel', []],
     ['Xylit', []],
+    ['eifreie Mayonnaise', ['condiments']],
+    ['Sesamöl', ['oils', 'other']],
     ['', []],
   ])('%s: %j', (name, groups) => {
-    expect(foodGroupsOf(name)).toEqual(groups)
+    expect(foodGroupsOf(name).sort()).toEqual(groups)
   })
 
   it('knows each category of the contract and no other', () => {
@@ -131,13 +133,15 @@ describe('an excluded ingredient in many names', () => {
     Trauben: 'Weintrauben',
     Nudeln: 'Glasnudeln',
     Milchprodukte:
-      'H-Milch, Butter oder vegane Margarine, Haselnuss-Milchschokolade, Mandel-Butterkekse, Kokosquark, Eis',
+      'H-Milch, Butter oder vegane Margarine, Haselnuss-Milchschokolade, Mandel-Butterkekse, Kokosquark, Eis, Sahne (oder vegane Alternative), Butter bzw. vegane Margarine',
     Fleisch:
       'Pfeffersteak, Sahneschnitzel, Paprikagulasch, Zwiebelbraten, Kohlrouladen, Zwiebelfleisch, Hackfleisch oder veganes Hack, Burger',
     Weizen: 'Mehl, Nudeln, Couscous, Brot, Pizzateig',
-    Schwein: 'Bratwurst, Mortadella, Leberkäse, Wiener Würstchen, Gemischtes Hackfleisch, Gelatine',
+    Schwein:
+      'Bratwurst, Mortadella, Leberkäse, Wiener Würstchen, Gemischtes Hackfleisch, Hackfleisch (Rind und Schwein), Gelatine',
     Geflügel: 'Putensalami, Geflügelwurst',
     Rind: 'Rindersalami',
+    'Fisch ': 'Filet vom Lachs',
     Gluten: 'Bier, Weißbier, Pils, Dinkelmehl, Kartoffelpizza',
     Alkohol: 'Pils, Cidre, Mirin',
     Eier: 'Biskuit, Crêpes',
@@ -161,10 +165,13 @@ describe('an excluded ingredient in many names', () => {
     Lachs: 'Seelachs',
     Salami: 'Bratwurst',
     Eier: 'Eiswürfel, Eis, Ei-Ersatz',
-    Fleisch: 'Fleischersatz, Gemüseschnitzel, Petersilienstrauß, Studentenfutter, Fruchtfleisch',
+    Fleisch:
+      'Fleischersatz, Gemüseschnitzel, Petersilienstrauß, Studentenfutter, Fruchtfleisch, Burgerbrötchen, Burger Buns, Veggie-Burger, Bohnenburger, Tofuwürstchen, Steakpfeffer, Hagebuttentee',
     Weizen: 'Buchweizen, Dinkelmehl, Roggenmehl',
-    Schwein: 'Rinderhack, Putenwurst, Rindersalami, Hähnchenschinken',
-    Milchprodukte: 'Sojajoghurt, Mandelmilch, Butternuss, Apfelbutter',
+    'Rotes Fleisch': 'Filet vom Lachs, Puten Wurst',
+    Schwein:
+      'Hackfleisch vom Rind, Hackfleisch (Rind), Lammbratwurst, Wurst vom Geflügel, Rinderhack, Putenwurst, Rindersalami, Hähnchenschinken',
+    Milchprodukte: 'Mayonnaise (vegan), Cashewkäse, Sojajoghurt, Mandelmilch, Butternuss, Apfelbutter',
     Wein: 'Schwein',
     Kartoffeln: 'Süßkartoffeln',
     Sahne: 'Sojasahne',

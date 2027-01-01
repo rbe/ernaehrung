@@ -14,6 +14,7 @@ proposals: []
 The planner knows German ingredient names from a word list that ships with the program, so that `Lachsfilet` is fish, `Flammkuchen` is not lamb, the food groups of a profile count, and `Ei` at home covers `Eier` in a meal. Out of scope: English ingredient names, a question to the AI about an unknown word, and the amounts of the shopping list.
 
 - size: large, because the change has more than 20 files. It stores nothing new and changes no contract. The plan first said normal.
+- plan review: `r-reviewer` read the plan together with the first diff, because the size became large late. It found that the rule on longer words was too wide, and the plan now names the exceptions.
 - boundary: `shared/foods.mjs` holds the words, and `shared/ingredients.mjs` answers what a name means. Both are pure and read no file. `server/planer/views.mjs` and the pages call `shared/ingredients.mjs`, so that the mark on the day page and the answer of the server never differ.
 
 The cause of the defect, read in `compatibilityOf` of `server/planer/views.mjs` and run with the tests: the check compares text parts and knows no food, and no code reads `allowedCategories` for a recipe.
@@ -49,7 +50,10 @@ The word list is in `shared/foods.mjs`, and `shared/ingredients.mjs` reads it. `
 - r-shell: the `Makefile` copies the two new files into `build/dist`.
 - Decided: a partly filled `allowedCategories` now counts, so the starter profiles `Vegetarisch` and `Vegan` also refuse `Garnelen`, because both lists lack seafood. If wrong: a recipe shows a conflict that the person does not want, and one click on the group removes it.
 - Decided: `Gluten` covers oats, and `Nüsse` covers peanuts, because a person who excludes them is mostly better served with a conflict too many. If wrong: a conflict too many.
-- Decided: `Fleisch` covers poultry and gelatine. Sausage, minced meat, and gelatine that name no animal count as pork. If wrong: a conflict too many.
+- Decided: `Fleisch` covers poultry and gelatine. Sausage, minced meat, and gelatine count as pork while the name holds no other animal. If wrong: a conflict too many.
+- Decided: bread and biscuits of another cereal, such as `Roggenbrot`, count as wheat, because bought ones often hold it. `Dinkelmehl` does not. If wrong: a conflict too many.
+- Decided: `Kokosjoghurt` counts as dairy, because it can be milk yoghurt with coconut. `Mandeljoghurt` does not. If wrong: a conflict too many.
+- Decided: `Nudeln ohne Ei und Milch` still conflicts with `Milch`, because `ohne` covers one word. If wrong: a conflict too many.
 - Decided: for vegetables, herbs, and cheese, the preparation behind a comma does not count for the fridge. `gehackte Tomaten` and `Rindfleisch, gehackt` stay foods of their own. If wrong: an ingredient stands on the shopping list that is at home.
 - Failed: one rule that each longer known word hides the excluded word, because `Kokos` then did not find `Kokosmilch`, and `Lachs` did not find `Wildlachs`. A list names the exceptions now.
 
@@ -57,4 +61,26 @@ The word list is in `shared/foods.mjs`, and `shared/ingredients.mjs` reads it. `
 
 ## Review
 
-Not invoked yet.
+Six check agents and `r-reviewer` read the change. A second `r-reviewer` read the fixes and ran about 450 names.
+
+- security: no secret in the diff, input checked. Finding, fixed: the lookup of irregular plurals was a plain object and answered for `constructor`. It is a `Map` now.
+- privacy: no finding. The prompt also names the excluded food groups, and no person.
+- ux-ui-design: no finding. The checkboxes pass criterion 2.5.8 by the spacing exception. The profile page and the dialog were opened in a browser at 1000 and 390 pixels.
+- api-design: not HTTP. The exports match `shared/ingredients.d.mts`.
+- observability: no finding.
+- performance: 3 findings, fixed. The words of a token are remembered, the bound is 20000, and a profile is asked once. 500 recipes with 7500 different names and 5 profiles took 164 ms on the first request and 39 ms on the second.
+- Findings of the first `r-reviewer`, fixed: short words (`Reis` in `Basmatireis`), `H-Milch`, `Pfeffersteak`, `Wildlachs`, `Butter oder vegane Margarine`, the group of a wider kind, wheat in flour, pork in sausage, beer, missing words, and wrong pairs for the fridge.
+- Findings of the second `r-reviewer`, fixed: a vegan alternative in brackets, `Burgerbrötchen`, `Hackfleisch vom Rind`, `eifreie Mayonnaise`, `Hagebuttentee`, `Mandeljoghurt`, and `Sesamöl`. Left as decided above: rye bread and `ohne` before two words.
+- Method, names, and pattern: server and pages call `shared/ingredients.mjs`, as the boundary says.
+- plan: proven: `Lachsfilet` is fish and `Flammkuchen` is not lamb, `server/planer/views.test.mjs` and `shared/ingredients.test.mjs`.
+- plan: proven: the food groups of a profile count, `server/planer/views.test.mjs`.
+- plan: proven: `Ei` at home covers `Eier` in a meal, `server/planer/views.test.mjs`.
+- plan: proven: the day page marks as the server does, `src/planer/mealDraft.test.ts`.
+- plan: proven: the dialog shows and changes the food groups and refuses a profile without one, `src/planer/ProfilesPage.test.tsx`.
+- plan: proven: an unknown name conflicts only when it holds the excluded word, `shared/ingredients.test.mjs`.
+- plan: proven: names that say what they lack, `shared/ingredients.test.mjs`.
+- plan: proven: a doubtful pair counts as two foods, `shared/ingredients.test.mjs`.
+- plan: proven: the prompts name the excluded groups and no person, `server/planer/recipe-ai.test.mjs`.
+- plan: proven: the two new files ship, `scripts/pack-list.test.mjs`.
+- regression: `finds the food in the name, and counts the food groups of a profile` failed on the old code.
+- Left alone: the amounts of the shopping list, which are [W-2027-01-01-csf](../roadmap/W-2027-01-01-csf.md). A word that the list does not know.
