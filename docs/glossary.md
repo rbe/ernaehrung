@@ -20,6 +20,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | flat | A place where persons eat, at home or on a trip (German `Wohnung`). | `server/planer/records.mjs` |
 | food group | One of the 17 categories of the contract, such as fish or dairy, that a food profile allows or excludes (German `Lebensmittelgruppe`). | `shared/foods.mjs` |
 | food profile | What a person does not eat and prefers (German `Ernährungsprofil`). | `server/planer/starter-profiles.mjs` |
+| foodie | This project, its command, and its name in the OrgMe contract: the food diary with the food planner beside it. | `server/subsystem.mjs` |
 | gate | One of the six checks `make editorconfig`, `make format`, `make lint`, `make test`, `make integration`, and `make coverage`. | `Makefile` |
 | history file | The record of one closed task: what each stage did and what each gate returned. | `docs/history/` |
 | image | The container image `ghcr.io/rbe/foodie`, which is the delivery of this project. | `Containerfile` |
@@ -44,4 +45,4 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | symptom | A complaint that the user rates for a meal, German `Beschwerde`; the five symptoms are fullness, heartburn, bloating, wind, and pain. | `shared/diary.mjs` |
 | token file | The file that `ORGME_TOKEN_FILE` names; it holds the bearer token that every request needs, with mode `0600`. | `server/subsystem.mjs` |
 | UI package | The export `foodie/ui` with `navGroup`, `navGroups`, `routes`, and `foodieUi`, which OrgMe mounts. | `src/ui/index.ts` |
-| Verträglichkeitstagebuch | The German name of this product: a local food and symptom diary that compares meals with and without a feature. | `artifact/vertraeglichkeitstagebuch.html` |
+| Verträglichkeitstagebuch | The German name of the diary page: a local food and symptom diary that compares meals with and without a feature. | `artifact/vertraeglichkeitstagebuch.html` |

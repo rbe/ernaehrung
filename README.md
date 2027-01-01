@@ -36,6 +36,10 @@ npm install -g .
 
 Die Pipeline veröffentlicht das Container-Image. Sie legt kein GitHub-Release an.
 
+### Wechsel von ernaehrung zu foodie
+
+Bis Version 1.9.0 hieß das Programm `ernaehrung`. Die Variablen `ERNAEHRUNG_*` wirken nicht mehr, sie heißen jetzt `FOODIE_*`. Der Starter aus `make install` speichert in `~/.local/share/foodie` statt in `~/.local/share/ernaehrung`. Verschiebe die Daten vor dem ersten Start von `foodie`: Beende das alte Programm und führe `make move-names` im Checkout von [OrgMe](https://github.com/rbe/orgme) aus. Der Befehl bricht ab, wenn es den neuen Ordner schon gibt.
+
 ## Essensplaner
 
 Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, Wohnungen und Profile. Die Seiten:
