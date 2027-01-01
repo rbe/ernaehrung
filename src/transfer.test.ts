@@ -73,8 +73,12 @@ describe('csv', () => {
 
 describe('json', () => {
   // id: ADR-0010
-  it('keeps the marker of the files that were saved under the old name', () => {
-    expect(JSON.parse(toJson(diary)).format).toBe('ernaehrung-tagebuch')
+  it('has a marker without the name of the program and reads a file with the former marker', () => {
+    const saved = toJson(diary)
+    expect(JSON.parse(saved).format).toBe('tagebuch')
+    const former = saved.replace('"format": "tagebuch"', '"format": "ernaehrung-tagebuch"')
+    expect(former).toContain('ernaehrung-tagebuch')
+    expect(fromJson(former).diary).toEqual(diary)
   })
 
   it('round-trips the whole diary and accepts the API shape', () => {
