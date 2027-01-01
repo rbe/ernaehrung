@@ -24,12 +24,15 @@ function remembered(compute) {
 /** Lower case, without accents and umlaut dots, so that `Äpfel` holds `Apfel`. */
 const fold = (text) => text.toLowerCase().replaceAll('ß', 'ss').normalize('NFD').replace(/\p{M}/gu, '')
 
+// How a food is cooked, and no roast (`Braten`): angebratene Zwiebeln.
+const FRIED = /^\p{L}*gebraten(e|er|es|en|em)?$/u
+
 /** `Soja-Milch (frisch)` as ['sojamilch', 'frisch'], and `H-Milch` as ['h', 'milch']. */
 const tokensOf = (name) =>
   fold(name)
     .replace(/(?<=\p{L}{4})-(?=\p{L})/gu, '')
     .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
+    .filter((token) => token !== '' && !FRIED.test(token))
 
 const IRREGULAR = new Map([
   ['eier', 'ei'],
@@ -39,6 +42,13 @@ const IRREGULAR = new Map([
   ['lammer', 'lamm'],
   ['cashews', 'cashew'],
   ['shrimps', 'shrimp'],
+  ['pizzen', 'pizza'],
+  ['rinder', 'rind'],
+  ['kalber', 'kalb'],
+  ['crepes', 'crep'],
+  ['brioches', 'brioch'],
+  ['schnaps', 'schnaps'],
+  ['klops', 'klops'],
   // These are no singular or plural of Kirschen, Kohl, Rüben, and Rind.
   ['kirsch', 'kirschwasser'],
   ['kohle', 'kohle'],
@@ -49,7 +59,10 @@ const IRREGULAR = new Map([
 /** One form for singular and plural. It is no German word: `tomat` for Tomate and Tomaten. */
 function stem(token) {
   if (IRREGULAR.has(token)) return IRREGULAR.get(token)
-  const cut = token.replace(/(en|(?<=[lr])n|e|(?<=[aio])s)$/, '')
+  const cut = token
+    .replace(/eier$/, 'ei')
+    .replace(/(?<=i)sse$/, 's')
+    .replace(/(en|(?<=[lr])(?<!ker)n|e|(?<=[aio]|\p{L}{3}[dgklnpt]|ee)s)$/u, '')
   return cut.length >= MIN_PART ? cut : token
 }
 
@@ -117,7 +130,7 @@ function isPlantBased(token, previous, { word, start, end }) {
 
 const FREE_OF = /^(\p{L}{2,}?)frei(e|er|es|en|em)?$/u
 const WITHOUT = /^(ohne|kein|keine)$/
-const VEGAN = /^((vegan|pflanzlich)(e|er|es|en|em)?|veggie.*|.*ersatz)$/
+const VEGAN = /^((vegan|pflanzlich)(e|er|es|en|em)?|veggie.*|.*ersatz|.*alternative)$/
 const VEGETARIAN = /^vegetarisch(e|er|es|en|em)?$/
 const ANIMAL_KINDS = ['meat', 'fish', 'seafood', 'dairy', 'eggs', 'honey']
 const MEAT_AND_FISH = ['meat', 'fish', 'seafood']

@@ -41,6 +41,18 @@ describe('food groups of a name', () => {
     ['Xylit', []],
     ['eifreie Mayonnaise', ['condiments']],
     ['Sesamöl', ['oils', 'other']],
+    // Found with the names of a public food list.
+    ['würziger Tofu', ['legumes']],
+    ['gebackene Bohnen', ['legumes']],
+    ['angebratene Zwiebeln', ['vegetables']],
+    ['Honigmelone', ['fruits']],
+    ['Zimtschnecke', ['grains']],
+    ['Weinbergschnecke', ['seafood']],
+    ['Erdbeerjoghurt', ['dairy', 'fruits']],
+    ['Joghurtalternative aus Soja', ['legumes']],
+    ['Pouletschnitzel', ['poultry']],
+    ['Kirschtomaten', ['vegetables']],
+    ['Eistee', ['beverages']],
     ['', []],
   ])('%s: %j', (name, groups) => {
     expect(foodGroupsOf(name).sort()).toEqual(groups)
@@ -210,6 +222,13 @@ describe('the same food', () => {
     ['Parmesan, gerieben', 'Parmesan'],
     ['große Zwiebeln', 'Zwiebel'],
     ['Shrimps', 'Garnelen'],
+    ['Champignons', 'Champignon'],
+    ['Steaks', 'Steak'],
+    ['Kürbisse', 'Kürbis'],
+    ['Pizzen', 'Pizza'],
+    ['Kürbiskerne', 'Kürbiskern'],
+    ['Spiegeleier', 'Spiegelei'],
+    ['Zucchetti', 'Zucchini'],
   ])('%s is %s', (a, b) => {
     expect(sameIngredient(a, b)).toBe(true)
   })
@@ -233,7 +252,8 @@ describe('the same food', () => {
   })
 
   it('keeps each known word apart from the others that are no synonym', () => {
-    const known = [...new Set(KINDS.flatMap((kind) => kind.words))]
+    // `erdbeer` stands beside `erdbeere`, because it is the form inside Erdbeerjoghurt.
+    const known = [...new Set(KINDS.flatMap((kind) => kind.words))].filter((word) => !word.endsWith('beer'))
     const synonyms = (a, b) => SYNONYMS.some((same) => same.includes(a) && same.includes(b))
     const mixed = known.flatMap((a, at) =>
       known.slice(at + 1).flatMap((b) => (sameIngredient(a, b) && !synonyms(a, b) ? [`${a} ${b}`] : [])),

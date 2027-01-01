@@ -43,9 +43,10 @@ export const KINDS = [
     within: ['redMeat'],
     category: 'redMeat',
     names: [],
-    words: words('gyros cevapcici köttbullar bolognese'),
+    words: words('gyros cevapcici köttbullar bolognese bolognaise'),
     weak: words(
-      'fleisch steak schnitzel gulasch geschnetzeltes filet braten kotelett roulade keule ragout frikassee burger döner',
+      `fleisch steak schnitzel gulasch geschnetzeltes filet braten kotelett roulade keule ragout frikassee burger
+      döner plätzli voressen`,
     ),
   },
   {
@@ -53,14 +54,16 @@ export const KINDS = [
     within: ['redMeat'],
     category: 'redMeat',
     names: ['Rind', 'Rindfleisch'],
-    words: words('rind kalb ochse tafelspitz roastbeef tatar beef rumpsteak entrecote'),
+    words: words('rind kalb ochse tafelspitz roastbeef tatar beef rumpsteak entrecote ossobuco'),
   },
   {
     id: 'pork',
     within: ['redMeat'],
     category: 'redMeat',
     names: ['Schwein', 'Schweinefleisch'],
-    words: words('schwein kasseler spanferkel kassler mett hackepeter eisbein schmalz rippchen haxe sülze cordon'),
+    words: words(
+      `schwein kasseler spanferkel kassler mett hackepeter eisbein schmalz rippchen haxe sülze cordon rippli`,
+    ),
   },
   {
     // Minced meat and gelatine that name no animal are often of pork.
@@ -85,8 +88,9 @@ export const KINDS = [
     category: 'processedMeat',
     names: [],
     words: words(
-      `wurst wiener cabanossi landjäger leberkäse fleischkäse mortadella aufschnitt lyoner krakauer frankfurter speck
-      bacon pancetta prosciutto serrano schinken salami guanciale chorizo lachsschinken bierschinken`,
+      `wurst wiener cabanossi landjäger leberkäse fleischkäse mortadella aufschnitt lyoner krakauer frankfurter
+      speck bacon pancetta prosciutto serrano schinken salami guanciale chorizo lachsschinken bierschinken coppa
+      cervelat wienerli cotechino salsiccia saucisson salametti nduja kabanos`,
     ),
   },
   {
@@ -101,7 +105,10 @@ export const KINDS = [
     within: ['beef', 'sausage'],
     category: 'processedMeat',
     names: [],
-    words: [...pairs('rinder rinds kalbs', SAUSAGES), ...words('pastrami corned sucuk')],
+    words: [
+      ...pairs('rinder rinds kalbs', SAUSAGES),
+      ...words('pastrami corned sucuk bresaola mostbröckli bündnerfleisch'),
+    ],
   },
   {
     id: 'lamb',
@@ -116,7 +123,8 @@ export const KINDS = [
     category: 'redMeat',
     names: ['Wild', 'Wildfleisch'],
     words: words(
-      'wildschwein wildfleisch wildgulasch wildragout hirsch reh rehrücken rehkeule rehfleisch rehragout hase kaninchen',
+      `wildschwein wildfleisch wildgulasch wildragout hirsch reh rehrücken rehkeule rehfleisch rehragout rehpfeffer
+      hase kaninchen`,
     ),
   },
   {
@@ -124,21 +132,21 @@ export const KINDS = [
     within: ['redMeat'],
     category: 'redMeat',
     names: ['Innereien'],
-    words: words('leber kalbsniere schweineniere'),
+    words: words('leber kalbsniere schweineniere bries'),
   },
   {
     id: 'poultry',
     within: ['meat'],
     category: 'poultry',
     names: ['Geflügel', 'Geflügelfleisch'],
-    words: words('geflügel pute truthahn ente gans wachtel straußenfleisch straußenfilet straußensteak'),
+    words: words('geflügel pute truthahn trute ente gans wachtel straußenfleisch straußenfilet straußensteak'),
   },
   {
     id: 'chicken',
     within: ['poultry'],
     category: 'poultry',
-    names: ['Huhn', 'Hähnchen', 'Hühnchen', 'Hühnerfleisch'],
-    words: words('huhn hähnchen hühnchen hendl poularde chicken'),
+    names: ['Huhn', 'Hähnchen', 'Hühnchen', 'Poulet', 'Hühnerfleisch'],
+    words: words('huhn hähnchen hühnchen hendl poularde chicken poulet'),
   },
 
   // Fish and seafood
@@ -147,9 +155,10 @@ export const KINDS = [
     category: 'fish',
     names: ['Fisch'],
     words: words(
-      `fisch lachs wildlachs seelachs forelle thunfisch kabeljau dorsch hering matjes makrele sardine sardelle anchovis zander
-      karpfen scholle seezunge heilbutt butt pangasius barsch rotbarsch aal räucheraal dorade seeteufel tilapia kaviar
-      rogen surimi rollmops bückling sprotte hecht saibling schellfisch wels flunder schillerlocke worcester`,
+      `fisch lachs wildlachs seelachs forelle thunfisch kabeljau dorsch hering matjes makrele sardine sardelle
+      anchovis zander karpfen scholle seezunge heilbutt butt pangasius barsch rotbarsch aal räucheraal dorade
+      seeteufel tilapia kaviar rogen surimi rollmops bückling sprotte hecht saibling schellfisch wels flunder
+      schillerlocke worcester thon felche egli pollack köhler`,
     ),
   },
   {
@@ -171,7 +180,8 @@ export const KINDS = [
     category: 'seafood',
     names: ['Weichtiere', 'Muscheln'],
     words: words(
-      'muschel auster tintenfisch calamari calamares kalmar oktopus octopus pulpo vongole sepia krake schnecke',
+      `muschel auster tintenfisch calamari calamares kalmar oktopus octopus pulpo vongole sepia krake weinbergschnecke calamare polpo
+      seppia schnecke`,
     ),
   },
 
@@ -183,8 +193,9 @@ export const KINDS = [
     category: 'dairy',
     names: ['Milchprodukte', 'Kuhmilchprodukte', 'Milcherzeugnisse', 'Molkereiprodukte'],
     words: words(
-      `sahne rahm schmand fraîche molke kefir ayran skyr joghurt jogurt yoghurt yogurt quark topfen mascarpone pudding
-      eis vanilleeis speiseeis milcheis erdbeereis schokoladeneis eiscreme double cremefine schlagobers tzatziki zaziki`,
+      `sahne rahm schmand fraîche molke kefir ayran skyr joghurt jogurt yoghurt yogurt quark topfen mascarpone
+      pudding eis vanilleeis speiseeis milcheis erdbeereis schokoladeneis eiscreme double cremefine schlagobers
+      tzatziki zaziki panna cappuccino macchiato`,
     ),
   },
   {
@@ -202,7 +213,8 @@ export const KINDS = [
     names: ['Käse'],
     words: words(
       `käse gouda emmentaler edamer parmesan parmigiano grana pecorino mozzarella ricotta camembert brie gorgonzola
-      halloumi burrata mozarella greyerzer appenzeller provolone paneer raclette gruyère cheddar manchego feta tilsiter roquefort obatzda`,
+      halloumi burrata mozarella greyerzer appenzeller provolone paneer raclette gruyère cheddar manchego feta
+      tilsiter roquefort obatzda vacherin sbrinz schabziger reblochon tomme limburger parmiggiano cottage`,
     ),
   },
   { id: 'pesto', within: ['cheese'], category: 'condiments', names: [], words: words('pesto') },
@@ -211,7 +223,8 @@ export const KINDS = [
     category: 'eggs',
     names: ['Ei', 'Eier', 'Hühnerei'],
     words: words(
-      'ei eier hühnerei wachtelei entenei eigelb eiweiß eiklar eidotter vollei rührei spiegelei landei freilandei osterei gänseei bioei straußenei frühstücksei eischnee eipulver omelett baiser',
+      `ei eier hühnerei wachtelei entenei eigelb eiweiß eiklar eidotter vollei rührei spiegelei landei freilandei
+      osterei gänseei bioei straußenei frühstücksei eischnee eipulver omelett baiser meringue`,
     ),
   },
   {
@@ -219,7 +232,7 @@ export const KINDS = [
     within: ['eggs'],
     category: 'condiments',
     names: ['Mayonnaise'],
-    words: words('mayonnaise majonäse mayo aioli remoulade hollandaise'),
+    words: words('mayonnaise majonäse mayo aioli remoulade hollandaise cocktailsauce cocktailsoße'),
   },
   { id: 'honey', category: 'sweets', names: ['Honig'], words: words('honig') },
 
@@ -232,7 +245,10 @@ export const KINDS = [
     within: ['gluten'],
     category: 'grains',
     names: [],
-    words: words('dinkel urdinkel roggen gerste graupe hafer grünkern emmer einkorn malz knäckebrot müsli'),
+    words: words(
+      `dinkel urdinkel roggen gerste graupe hafer grünkern emmer einkorn malz knäckebrot müsli müesli getreide kleie
+      cornflakes`,
+    ),
   },
   {
     // What names no cereal is mostly made of wheat.
@@ -241,10 +257,12 @@ export const KINDS = [
     category: 'grains',
     names: [],
     words: words(
-      `weizen seitan bulgur couscous grieß nudel pasta spaghetti penne fusilli farfalle tagliatelle linguine rigatoni
-      makkaroni cannelloni lasagne tortellini tortelloni ravioli spätzle maultasche ramen udon gnocchi knödel kloß brot
-      brötchen baguette ciabatta toast semmel laugenbrezel brezel breze paniermehl brösel panko crouton zwieback mehl
-      teig pizza burgerbrötchen hamburgerbrötchen dönerbrot kuchen flammkuchen keks cracker croissant tortilla wrap pita waffel muschelnudel`,
+      `weizen seitan bulgur couscous grieß nudel pasta spaghetti penne fusilli farfalle tagliatelle linguine
+      rigatoni makkaroni cannelloni lasagne tortellini tortelloni ravioli spätzle maultasche ramen udon gnocchi
+      knödel kloß brot brötchen baguette ciabatta toast semmel laugenbrezel brezel breze paniermehl brösel panko
+      crouton zwieback mehl teig pizza burgerbrötchen hamburgerbrötchen dönerbrot kuchen flammkuchen keks cracker
+      croissant tortilla wrap pita waffel muschelnudel gipfeli weggli bürli semmeli laugengebäck salzgebäck torte bagel donut muffin
+      krapfen lebkuchen frühlingsrolle hefeschnecke nussschnecke zimtschnecke rosinenschnecke mohnschnecke`,
     ),
   },
   {
@@ -252,7 +270,7 @@ export const KINDS = [
     within: ['eggs', 'wheatFoods'],
     category: 'grains',
     names: [],
-    words: words('biskuit brioche crêpe palatschinken pfannkuchen'),
+    words: words('biskuit brioche crêpe palatschinken pfannkuchen biscuit panettone gugelhupf'),
   },
   { id: 'bechamel', within: ['dairy', 'wheat'], category: 'condiments', names: [], words: words('béchamel') },
   {
@@ -260,7 +278,8 @@ export const KINDS = [
     category: 'grains',
     names: [],
     words: words(
-      'reis wildreis milchreis mais polenta hirse quinoa amaranth buchweizen teff glasnudel stärke speisestärke tapioka sago',
+      `reis wildreis milchreis mais polenta hirse quinoa amaranth buchweizen teff glasnudel stärke speisestärke
+      tapioka sago risotto popcorn puffmais`,
     ),
   },
 
@@ -290,7 +309,7 @@ export const KINDS = [
     category: 'other',
     names: ['Nüsse', 'Schalenfrüchte'],
     words: words(
-      'nuss haselnuss walnuss mandel cashew pistazie pekannuss macadamia paranuss pecan studentenfutter amarettini',
+      `nuss haselnuss walnuss mandel cashew pistazie pekannuss macadamia paranuss pecan studentenfutter amarettini`,
     ),
   },
   {
@@ -298,7 +317,7 @@ export const KINDS = [
     within: ['nuts'],
     category: 'sweets',
     names: ['Marzipan', 'Nougat'],
-    words: words('marzipan nougat nugat nutella krokant'),
+    words: words('marzipan nougat nugat nutella krokant gianduja'),
   },
   {
     id: 'peanuts',
@@ -311,7 +330,7 @@ export const KINDS = [
     id: 'seeds',
     category: 'other',
     names: [],
-    words: words('sonnenblumenkern kürbiskern pinienkern leinsamen chiasamen mohn flohsamen'),
+    words: words('sonnenblumenkern kürbiskern pinienkern leinsamen chiasamen mohn flohsamen kastanie maroni marroni'),
   },
   {
     id: 'sesame',
@@ -327,11 +346,14 @@ export const KINDS = [
     names: ['Gemüse'],
     words: words(
       `gemüse kartoffel süßkartoffel tomate fleischtomate paprika gurke zucchini aubergine karotte möhre mohrrübe
-      pastinake petersilienwurzel rettich radieschen rübe steckrübe bete fenchel spinat mangold salat ruccola buttersalat feldsalat
-      kopfsalat rucola rauke chicorée radicchio endivie spargel artischocke artischockenherz kürbis butternut butternuss
-      butternusskürbis butterkürbis avocado olive kaper mehligkochend bambussprosse sprosse alge zuckermais
-      zuckerschote zuckererbse zuckerrübe zuckerhut weinblatt eisbergsalat okra topinambur schwarzwurzel tamarillo gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak
-      tomatenfilet kartoffelgulasch gemüsefrikadelle gemüseburger`,
+      pastinake petersilienwurzel rettich radieschen rübe steckrübe bete fenchel spinat mangold salat ruccola
+      buttersalat feldsalat kopfsalat rucola rauke chicorée radicchio endivie spargel artischocke artischockenherz
+      kürbis butternut butternuss butternusskürbis butterkürbis avocado olive kaper mehligkochend bambussprosse
+      sprosse alge zuckermais zuckerschote zuckererbse zuckerrübe zuckerhut weinblatt eisbergsalat okra topinambur
+      schwarzwurzel tamarillo gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak tomatenfilet
+      kartoffelgulasch gemüsefrikadelle gemüseburger beete rande rüebli kefe lattich krautstiel maniok cassava yuca
+      yamswurzel kabis zucchetti cornichon ratatouille pelati nüsslisalat eierfrucht kirschtomate kirschpaprika
+      pommes rösti cicorino`,
     ),
   },
   {
@@ -340,7 +362,8 @@ export const KINDS = [
     category: 'vegetables',
     names: ['Kohl', 'Kohlgemüse'],
     words: words(
-      'kohl brokkoli broccoli wirsing sauerkraut weißkraut rotkraut romanesco choi kohlrabi welschkraut welschkohl',
+      `kohl brokkoli broccoli wirsing sauerkraut weißkraut rotkraut romanesco choi kohlrabi welschkraut welschkohl
+      blaukraut kimchi wirz`,
     ),
   },
   { id: 'celery', within: ['vegetables'], category: 'vegetables', names: ['Sellerie'], words: words('sellerie') },
@@ -365,7 +388,7 @@ export const KINDS = [
     names: ['Pilze'],
     words: words(
       `pilz champignon pfifferling eierschwammerl steinpilz shiitake austernpilz austernseitling kräuterseitling
-      seitling pilzgulasch morchel trüffel portobello`,
+      seitling pilzgulasch morchel trüffel portobello eierschwamm`,
     ),
   },
   {
@@ -373,9 +396,11 @@ export const KINDS = [
     category: 'fruits',
     names: ['Obst', 'Früchte'],
     words: words(
-      `obst frucht fruchtfleisch hagebutte orangenfilet zitronenfilet apfel apfelbutter birne banane traube weintraube zuckermelone wassermelone rosine sultanine korinthe kirsche pfirsich nektarine aprikose
-      pflaume zwetschge mango ananas kiwi papaya melone feige dattel granatapfel maracuja litschi rhabarber quitte
-      tamarinde kokos kokosnuss kokosmilch cranberry passionsfrucht`,
+      `obst frucht fruchtfleisch hagebutte orangenfilet zitronenfilet apfel apfelbutter birne banane traube
+      weintraube zuckermelone wassermelone rosine sultanine korinthe kirsche pfirsich nektarine aprikose pflaume
+      zwetschge mango ananas kiwi papaya melone feige dattel granatapfel maracuja litschi rhabarber quitte
+      tamarinde kokos kokosnuss kokosmilch cranberry passionsfrucht honigmelone marille mirabelle kaki weinbeere
+      zitronat orangeat guave physalis`,
     ),
   },
   {
@@ -383,14 +408,17 @@ export const KINDS = [
     within: ['fruits'],
     category: 'fruits',
     names: ['Beeren'],
-    words: words('beere erdbeere himbeere brombeere heidelbeere blaubeere johannisbeere stachelbeere preiselbeere'),
+    words: words(
+      `beere erdbeere himbeere brombeere heidelbeere blaubeere johannisbeere stachelbeere preiselbeere waldbeere
+      erdbeer himbeer brombeer heidelbeer blaubeer johannisbeer stachelbeer preiselbeer waldbeer`,
+    ),
   },
   {
     id: 'citrus',
     within: ['fruits'],
     category: 'fruits',
     names: ['Zitrusfrüchte'],
-    words: words('zitrone orange limette mandarine clementine grapefruit pampelmuse'),
+    words: words('zitrone orange limette mandarine clementine grapefruit pampelmuse kumquat yuzu'),
   },
 
   // Herbs, spices, and what gives taste
@@ -399,19 +427,22 @@ export const KINDS = [
     category: 'herbsSpices',
     names: ['Gewürze', 'Kräuter'],
     words: words(
-      `gewürz kräuter wildkräuter petersilie basilikum oregano thymian rosmarin salbei dill minze koriander estragon majoran kerbel
-      kresse schnittlauch bärlauch liebstöckel lorbeer pfeffer salz zimt zimtrinde muskat muskatnuss nelke kümmel
-      kreuzkümmel kurkuma curry safran kardamom anis ingwer chili peperoni vanille wacholder cayennepfeffer piment
-      zitronengras zitronenmelisse bohnenkraut holunderblüte`,
+      `gewürz kräuter wildkräuter petersilie basilikum oregano thymian rosmarin salbei dill minze koriander estragon
+      majoran kerbel kresse schnittlauch bärlauch liebstöckel lorbeer pfeffer salz zimt zimtrinde muskat muskatnuss
+      nelke kümmel kreuzkümmel kurkuma curry safran kardamom anis ingwer chili peperoni vanille wacholder
+      cayennepfeffer piment zitronengras zitronenmelisse bohnenkraut holunderblüte peterli peperoncini jalapeño
+      habanero`,
     ),
   },
-  { id: 'mustard', category: 'condiments', names: ['Senf'], words: words('senf') },
+  { id: 'mustard', category: 'condiments', names: ['Senf'], words: words('senf mostrich') },
   {
     id: 'condiments',
     category: 'condiments',
     names: [],
     words: words(
-      'essig weinessig balsamico ketchup brühe bouillon hefe bierhefe sambal harissa tabasco steaksauce steaksoße steakpfeffer steakgewürz burgersauce burgersoße gyrosgewürz backpulver natron meerrettich',
+      `essig weinessig balsamico ketchup brühe bouillon hefe bierhefe sambal harissa tabasco steaksauce steaksoße
+      steakpfeffer steakgewürz burgersauce burgersoße gyrosgewürz backpulver natron meerrettich salatsauce
+      salatsoße dressing vinaigrette wasabi agar`,
     ),
   },
   {
@@ -419,33 +450,42 @@ export const KINDS = [
     category: 'oils',
     names: ['Öl', 'Öle'],
     words: words(
-      `öl olivenöl rapsöl sonnenblumenöl pflanzenöl speiseöl bratöl leinöl distelöl maiskeimöl kokosöl kürbiskernöl traubenkernöl margarine kokosfett
-      kakaobutter`,
+      `öl olivenöl rapsöl sonnenblumenöl pflanzenöl speiseöl bratöl leinöl distelöl maiskeimöl kokosöl kürbiskernöl
+      traubenkernöl margarine kokosfett kakaobutter hanföl palmöl palmfett avocadoöl mohnöl`,
     ),
   },
   { id: 'sesameOil', within: ['sesame'], category: 'oils', names: [], words: words('sesamöl') },
   { id: 'soyOil', within: ['soy'], category: 'oils', names: [], words: words('sojaöl') },
   { id: 'peanutOil', within: ['peanuts'], category: 'oils', names: [], words: words('erdnussöl') },
-  { id: 'nutOil', within: ['nuts'], category: 'oils', names: [], words: words('walnussöl haselnussöl mandelöl') },
+  {
+    id: 'nutOil',
+    within: ['nuts'],
+    category: 'oils',
+    names: [],
+    words: words('walnussöl haselnussöl mandelöl baumnussöl'),
+  },
   {
     id: 'sugar',
     category: 'sweets',
     names: ['Zucker', 'raffinierter Zucker', 'Haushaltszucker'],
-    words: words('zucker glukosesirup'),
+    words: words('zucker glukosesirup traubenzucker glukose dextrose saccharose fruktose dicksaft'),
   },
   {
     id: 'sweets',
     category: 'sweets',
     names: ['Süßigkeiten'],
-    words: words('schokolade kuvertüre kakao sirup marmelade konfitüre bonbon gummibärchen'),
+    words: words(
+      `schokolade kuvertüre kakao sirup marmelade konfitüre bonbon gummibärchen karamell caramel sorbet wassereis`,
+    ),
   },
   {
     id: 'alcohol',
     category: 'beverages',
     names: ['Alkohol', 'alkoholische Getränke'],
     words: words(
-      `wein sekt prosecco champagner rum gin wodka likör sherry portwein cognac weinbrand whisky whiskey marsala
-      amaretto schnaps kirschwasser wermut sake aperol grappa mirin brandy calvados campari ouzo cidre madeira rumtopf doppelkorn kornbrand`,
+      `wein sekt prosecco champagner rum gin wodka likör sherry portwein porto cognac weinbrand whisky whiskey marsala
+      amaretto schnaps kirschwasser wermut sake aperol grappa mirin brandy calvados campari ouzo cidre madeira
+      rumtopf doppelkorn kornbrand cider jerez vermouth branntwein`,
     ),
   },
   {
@@ -459,7 +499,10 @@ export const KINDS = [
     id: 'beverages',
     category: 'beverages',
     names: ['Getränke'],
-    words: words('kaffee espresso tee saft limonade cola mineralwasser wasser'),
+    words: words(
+      `kaffee espresso tee saft limonade cola mineralwasser wasser getränk drink most schorle eistee grüntee
+      schwarztee kräutertee früchtetee kamillentee pfefferminztee kombucha`,
+    ),
   },
 
   // Words that hold the name of another food and are none of it. They have no food group that could be wrong.
@@ -467,7 +510,7 @@ export const KINDS = [
     id: 'lookalikes',
     category: 'other',
     names: [],
-    words: words('weinstein kaffeebohne kakaobohne kohlensäure holzkohle sahnesteif'),
+    words: words('weinstein kaffeebohne kakaobohne kohlensäure holzkohle sahnesteif freiburger'),
   },
 ]
 
@@ -476,10 +519,10 @@ export const KINDS = [
  * Süßkartoffel. Each other longer word holds the food at its end, such as Wildlachs.
  */
 export const FALSE_ENDS = words(
-  `süßkartoffel seelachs tintenfisch leberkäse fleischkäse kokosmilch kokosnuss muskatnuss butternuss erdnussbutter
-  kakaobutter apfelbutter kaffeebohne kakaobohne holzkohle schwein knoblauch schnittlauch bärlauch fruchtfleisch
-  buchweizen tamarinde palatschinken petersilienwurzel rucola ruccola orangenfilet tomatenfilet zitronenfilet
-  gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak`,
+  `süßkartoffel seelachs tintenfisch leberkäse fleischkäse kokosmilch kokosnuss muskatnuss butternuss
+      erdnussbutter kakaobutter apfelbutter kaffeebohne kakaobohne holzkohle schwein knoblauch schnittlauch
+      bärlauch fruchtfleisch buchweizen tamarinde palatschinken petersilienwurzel rucola ruccola orangenfilet
+      tomatenfilet zitronenfilet gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak`,
 )
 
 /**
@@ -498,8 +541,8 @@ export const PLANT_BASES = [
   {
     bases: words('soja tofu seitan lupine lupinen tempeh erbse erbsen bohnen linsen kichererbsen gemüse grünkern'),
     foods: words(
-      `fleisch hack hackfleisch gehacktes steak schnitzel gulasch geschnetzeltes filet braten frikadelle burger wurst
-      wiener speck salami schinken bolognese`,
+      `fleisch hack hackfleisch gehacktes steak schnitzel gulasch geschnetzeltes filet braten frikadelle burger
+      wurst wiener speck salami schinken bolognese`,
     ),
   },
   {
@@ -515,7 +558,7 @@ export const PLANT_BASES = [
 
 /** Two words for the same food. The first one stands for all. */
 export const SYNONYMS = [
-  words('karotte möhre mohrrübe'),
+  words('karotte möhre mohrrübe rüebli'),
   words('paprika paprikaschote'),
   words('sahne schlagsahne'),
   words('quark topfen speisequark'),
@@ -536,4 +579,12 @@ export const SYNONYMS = [
   words('heidelbeere blaubeere'),
   words('rucola ruccola rauke'),
   words('garnele shrimp crevette'),
+  words('zucchini zucchetti'),
+  words('wirsing wirz'),
+  words('rotkohl rotkraut blaukraut'),
+  words('weißkohl weißkraut weißkabis'),
+  words('feldsalat nüsslisalat'),
+  words('thunfisch thon'),
+  words('walnuss baumnuss'),
+  words('bete beete'),
 ]
