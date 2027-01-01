@@ -14,6 +14,7 @@ import type {
   MealPlan,
   MealPlanInput,
   Onboarding,
+  OwnWord,
   OnboardingPatch,
   Person,
   PersonInput,
@@ -29,6 +30,9 @@ import type {
   ShoppingList,
   Vote,
   WeekOverview,
+  WordOverview,
+  WordQuestionsRequest,
+  WordSuggestions,
 } from '../../shared/types'
 import { askAi } from './aiJob'
 import { call, part } from './request'
@@ -48,6 +52,11 @@ export function createPlannerApi(apiBase: string) {
     updateProfile: (id: string, patch: FoodProfilePatch) =>
       call<FoodProfile>('PUT', `${root}/profiles/${part(id)}`, patch),
     deleteProfile: (id: string) => call<void>('DELETE', `${root}/profiles/${part(id)}`),
+
+    listWords: () => call<WordOverview>('GET', `${root}/words`),
+    setWord: (name: string, categories: OwnWord['categories']) =>
+      call<OwnWord>('PUT', `${root}/words/${part(name)}`, { categories }),
+    deleteWord: (name: string) => call<void>('DELETE', `${root}/words/${part(name)}`),
 
     listFlats: () => call<Flat[]>('GET', `${root}/flats`),
     createFlat: (input: FlatInput) => call<Flat>('POST', `${root}/flats`, input),
@@ -74,6 +83,10 @@ export function createPlannerApi(apiBase: string) {
     adaptRecipe: async (request: RecipeAdaptationRequest, signal: AbortSignal) => {
       const answer = await askAi(base, '/api/planer/recipe-adaptations', request, signal)
       return (answer as AdaptedIngredients).ingredients
+    },
+    askAboutWords: async (request: WordQuestionsRequest, signal: AbortSignal) => {
+      const answer = await askAi(base, '/api/planer/word-questions', request, signal)
+      return (answer as WordSuggestions).words
     },
 
     setPresence: (date: string, personId: string, input: PresenceInput) =>

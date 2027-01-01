@@ -4,7 +4,7 @@ const de = {
   title: 'Kühlschrank',
   sub: 'Was in jeder Wohnung schon da ist. Diese Zutaten stehen nicht auf der Einkaufsliste dieser Wohnung.',
   howItCounts:
-    'Schreibe den Namen so wie in der Mahlzeit. Die Menge und das Datum ändern die Einkaufsliste nicht: Was hier steht, gilt als vorhanden.',
+    'Ein- und Mehrzahl gelten als gleich: „Ei“ zählt auch für „Eier“. Die Menge und das Datum ändern die Einkaufsliste nicht: Was hier steht, gilt als vorhanden.',
   noFlat: 'Noch keine Wohnung angelegt.',
   toFlats: 'Zu den Wohnungen',
   empty: 'Hier ist noch nichts eingetragen.',
@@ -26,7 +26,7 @@ const en: FridgeTexts = {
   title: 'Fridge',
   sub: 'What each flat already has. These ingredients are not on the shopping list of that flat.',
   howItCounts:
-    'Write the name as in the meal. The amount and the date do not change the shopping list: what is entered here counts as at home.',
+    'A German name counts in the singular and the plural: “Ei” also counts for “Eier”. The amount and the date do not change the shopping list: what is entered here counts as at home.',
   noFlat: 'No flat yet.',
   toFlats: 'Go to the flats',
   empty: 'Nothing is entered here yet.',

@@ -1,10 +1,30 @@
-// The two questions to the AI and what is read from its replies (docs/adr/ADR-2026-12-25-qth.md, rule 11).
+// The three questions to the AI and what is read from its replies (docs/adr/ADR-2026-12-25-qth.md, rule 11).
 
 const MEAL_TYPE_TEXT = { breakfast: 'Frühstück', lunch: 'Mittagessen', dinner: 'Abendessen', snack: 'Snack' }
 const KITCHEN_TEXT = {
   full: 'Vollausstattung',
   basic: 'Grundausstattung (max. 30 Min.)',
   none: 'Keine Küche',
+}
+
+const GROUP_TEXT = {
+  vegetables: 'Gemüse',
+  fruits: 'Obst',
+  grains: 'Getreide',
+  legumes: 'Hülsenfrüchte',
+  dairy: 'Milchprodukte',
+  eggs: 'Eier',
+  fish: 'Fisch',
+  seafood: 'Meeresfrüchte',
+  poultry: 'Geflügel',
+  redMeat: 'Rotes Fleisch',
+  processedMeat: 'Wurst und Schinken',
+  herbsSpices: 'Kräuter und Gewürze',
+  condiments: 'Soßen und Würzmittel',
+  oils: 'Öle',
+  sweets: 'Süßes',
+  beverages: 'Getränke',
+  other: 'Anderes',
 }
 
 /** The most suggestions that one question asks for. */
@@ -19,6 +39,10 @@ export class RecipeReplyError extends Error {
 }
 
 const list = (items) => items.join(', ') || '-'
+const groupsOutside = (allowed) =>
+  Object.keys(GROUP_TEXT)
+    .filter((group) => !allowed.includes(group))
+    .map((group) => GROUP_TEXT[group])
 
 /** Holds what the profiles say and no person: neither a name nor an id. */
 export function suggestPrompt({ mealType, count, mergedProfile }) {
@@ -31,6 +55,7 @@ export function suggestPrompt({ mealType, count, mergedProfile }) {
     `Meal type: ${MEAL_TYPE_TEXT[mealType]}`,
     `Count: ${count}`,
     `Excluded ingredients: ${list(mergedProfile.excludedIngredients)}`,
+    `Excluded food groups: ${list(groupsOutside(mergedProfile.allowedCategories))}`,
     `Cuisine preferences: ${list(mergedProfile.cuisinePreferences)}`,
     `Keywords: ${list(mergedProfile.recipeSearchKeywords)}`,
     `Max prep time: ${mergedProfile.maxPrepTimeMins ?? '-'}`,
@@ -39,7 +64,7 @@ export function suggestPrompt({ mealType, count, mergedProfile }) {
   ].join('\n')
 }
 
-export function adaptPrompt({ title, ingredients, excluded }) {
+export function adaptPrompt({ title, ingredients, excluded, allowedCategories }) {
   const lines = ingredients.map((each) => `- ${[each.quantity, each.unit, each.name].filter(Boolean).join(' ')}`)
   return [
     'Adapt the ingredient list as strict JSON only.',
@@ -48,9 +73,23 @@ export function adaptPrompt({ title, ingredients, excluded }) {
     'quantity and unit are strings. Write all texts in German.',
     `Recipe title: ${title}`,
     `Excluded ingredients to avoid: ${list(excluded)}`,
+    `Excluded food groups: ${list(groupsOutside(allowedCategories))}`,
     'Original ingredients:',
     lines.join('\n') || '-',
-    'Preserve dish intent while removing excluded ingredients.',
+    'Preserve dish intent while removing excluded ingredients and food groups.',
+  ].join('\n')
+}
+
+/** Holds ingredient names and nothing else of the planner. */
+export function wordsPrompt(names) {
+  return [
+    'Say to which food groups each ingredient name belongs, as strict JSON only.',
+    'Return a JSON array where each item has: name, categories.',
+    'name is the ingredient name as given. categories is an array with one to three of these ids:',
+    ...Object.entries(GROUP_TEXT).map(([id, label]) => `- ${id}: ${label}`),
+    'Leave out each name that you do not know.',
+    'Ingredient names:',
+    ...names.map((name) => `- ${JSON.stringify(name)}`),
   ].join('\n')
 }
 
@@ -134,6 +173,16 @@ export function parseSuggestedRecipes(reply) {
   const recipes = replyArray(reply).flatMap(suggestion).slice(0, MAX_SUGGESTIONS)
   if (recipes.length === 0) throw new RecipeReplyError()
   return recipes
+}
+
+/** Only names that were asked, each once, with the groups of the contract. Empty when the AI knows none of them. */
+export function parseWordSuggestions(reply, names) {
+  const items = replyArray(reply).map(fields)
+  return names.flatMap((name) => {
+    const given = items.find((item) => text(item.name, 200).toLowerCase() === name.trim().toLowerCase())?.categories
+    const categories = Object.keys(GROUP_TEXT).filter((group) => Array.isArray(given) && given.includes(group))
+    return categories.length > 0 ? [{ name, categories }] : []
+  })
 }
 
 export function parseAdaptedIngredients(reply) {

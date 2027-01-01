@@ -1,5 +1,6 @@
 // id: ADR-2026-12-25-qth
 // id: ADR-2026-12-28-qgc
+import { ALL_CATEGORIES } from '../../shared/ingredients.mjs'
 import { renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import * as contract from '@rbe/orgme-contract'
@@ -210,6 +211,8 @@ describe('adapting a recipe', () => {
   it('asks with what the profiles that do not fit exclude, and changes no recipe', async () => {
     const { app, service } = await planner(() => reply('[{"name":"Tofu","quantity":200,"unit":"g"}]'))
     await app.create('profiles', { name: 'Ohne Nuss', excludedIngredients: ['Nüsse'] })
+    const allowedCategories = ALL_CATEGORIES.filter((group) => group !== 'seafood')
+    await app.create('profiles', { name: 'Ohne Garnelen', excludedIngredients: ['Hack'], allowedCategories })
     const recipe = await app.create('recipes', {
       title: 'Pfanne',
       ingredients: [{ name: 'Hackfleisch', quantity: '200', unit: 'g' }],
@@ -221,7 +224,8 @@ describe('adapting a recipe', () => {
 
     expect(job.result.ingredients).toEqual([{ name: 'Tofu', quantity: '200', unit: 'g', isOptional: false }])
     const prompt = service.requests[0].body.messages[0].content
-    expect(prompt).toContain('Excluded ingredients to avoid: Fleisch\n')
+    expect(prompt).toContain('Excluded ingredients to avoid: Fleisch, Hack\n')
+    expect(prompt).toContain('Excluded food groups: Meeresfrüchte\n')
     expect(prompt).toContain('- 200 g Hackfleisch')
     expect(app.text('recipes.json')).toBe(before)
   })

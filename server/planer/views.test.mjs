@@ -2,6 +2,8 @@
 import { readdirSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { isoWeekOf } from './dates.mjs'
+import { createPlannerFiles } from './files.mjs'
+import { seedStarterProfiles } from './starter-profiles.mjs'
 import { startPlanner } from './test-harness.mjs'
 import { shoppingList } from './views.mjs'
 
@@ -101,6 +103,30 @@ describe('rule 6: computed, not stored', () => {
     expect((await api('GET', 'recipes')).body[0].compatibleProfileIds).toEqual([profile.id])
     expect(app.json('recipes.json')[0]).not.toHaveProperty('compatibleProfileIds')
     expect(app.json('recipes.json')[0].id).toBe(soup.id)
+  })
+
+  it('finds the food in the name, and counts the food groups of a profile', async () => {
+    seedStarterProfiles(createPlannerFiles(app.dir))
+    const ids = {}
+    for (const { id, name } of (await api('GET', 'profiles')).body) ids[name] = id
+    const conflictsOf = async (...names) => {
+      const { ingredients } = meal(...names)
+      const { id } = await app.create('recipes', { title: names.join(' '), ingredients })
+      return (await api('GET', 'recipes')).body.find((recipe) => recipe.id === id).incompatibleProfileIds
+    }
+    expect(await conflictsOf('Lachsfilet')).toEqual([ids.Vegetarisch, ids.Vegan])
+    expect(await conflictsOf('Garnelen')).toEqual([ids.Vegetarisch, ids.Vegan])
+    expect(await conflictsOf('Reis', 'Parmesan')).toEqual([ids.Vegan, ids.TCM])
+    expect(await conflictsOf('Flammkuchenteig', 'Tamarinde', 'Kokosmilch')).toEqual([])
+  })
+
+  it('takes the plural and a synonym at home for the same food', async () => {
+    await api('PUT', `flats/${home.id}/fridge/Ei`, {})
+    await api('PUT', `flats/${home.id}/fridge/Karotten`, {})
+    await at('2026-12-25', kim, home.id)
+    await api('PUT', `mealplans/2026-12-25/${home.id}`, { meals: [meal('Eier', 'Möhren', 'Eiernudeln')] })
+    const { items } = (await api('GET', 'shopping?date=2026-12-25')).body
+    expect(items.map((item) => item.ingredient)).toEqual(['Eiernudeln'])
   })
 
   it('lists what to buy and what to carry, and who does it', async () => {

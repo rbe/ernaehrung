@@ -1,3 +1,4 @@
+import { ALL_CATEGORIES } from '../../shared/ingredients.mjs'
 import type { ShellPerson } from '@rbe/orgme-contract'
 import type { AiState, DayDetail, Flat, FoodProfile, Person, Recipe } from '../../shared/types'
 
@@ -59,7 +60,7 @@ export const DAY: DayDetail = {
   mergedProfile: {
     personIds: ['p1'],
     excludedIngredients: ['Fleisch'],
-    allowedCategories: [],
+    allowedCategories: ALL_CATEGORIES,
     cuisinePreferences: [],
     recipeSearchKeywords: [],
     maxPrepTimeMins: null,

@@ -23,11 +23,14 @@ import {
   adaptPrompt,
   parseAdaptedIngredients,
   parseSuggestedRecipes,
+  parseWordSuggestions,
   RecipeReplyError,
   suggestPrompt,
+  wordsPrompt,
 } from './recipe-ai.mjs'
 import { seedStarterProfiles } from './starter-profiles.mjs'
-import { dayDetail, shoppingList, weekOverview } from './views.mjs'
+import { deleteWord, setWord, unknownNames, wordOverview } from './words.mjs'
+import { dayDetail, mergeProfiles, shoppingList, weekOverview } from './views.mjs'
 
 // The HTTP routes of the food planner (docs/adr/ADR-2026-12-25-qth.md).
 
@@ -66,6 +69,7 @@ function readDay(files, date, flatId) {
     profiles: files.readList('profiles'),
     trips: files.readList('trips'),
     plans: files.readMonth('mealplan', monthOf(date)),
+    ownWords: files.readList('words'),
   })
 }
 
@@ -109,11 +113,23 @@ async function adaptRecipe(files, { body, ai, jobs }) {
   )
   const profiles = files.readList('profiles').filter((profile) => incompatibleProfileIds.includes(profile.id))
   if (profiles.length === 0) throw new PlannerError(400, 'Das Rezept passt schon zu jedem Profil.')
-  const excluded = [...new Set(profiles.flatMap((profile) => profile.excludedIngredients))]
+  const { excludedIngredients: excluded, allowedCategories } = mergeProfiles(profiles)
   await assertShownReceiver(ai, body.aiHost)
-  const prompt = adaptPrompt({ title, ingredients, excluded })
+  const prompt = adaptPrompt({ title, ingredients, excluded, allowedCategories })
   return accepted(
     jobs.start(async (signal) => ({ ingredients: parseAdaptedIngredients(await ai.ask(prompt, signal)) })),
+  )
+}
+
+/** Asks for the food groups of names that the word list does not know. */
+async function askAboutWords(files, { body, ai, jobs }) {
+  const unknown = unknownNames(files)
+  if (!body.names.every((name) => unknown.includes(name)))
+    throw new PlannerError(400, 'Eine dieser Zutaten ist nicht mehr unbekannt. Bitte neu laden.')
+  await assertShownReceiver(ai, body.aiHost)
+  const prompt = wordsPrompt(body.names)
+  return accepted(
+    jobs.start(async (signal) => ({ words: parseWordSuggestions(await ai.ask(prompt, signal), body.names) })),
   )
 }
 
@@ -168,6 +184,14 @@ const day = (params) => requiredDay(params.date, 'date')
 const ROUTES = {
   ...listRoutes('persons', 'persons'),
   ...listRoutes('profiles', 'profiles'),
+  [`${BASE}/words`]: { get: (files) => ok(wordOverview(files)) },
+  [`${BASE}/words/{name}`]: {
+    put: (files, { params, body }) => ok(setWord(files, params.name, body)),
+    delete: (files, { params }) => {
+      deleteWord(files, params.name)
+      return done()
+    },
+  },
   ...listRoutes('flats', 'flats'),
   [`${BASE}/flats/{id}/fridge/{ingredient}`]: {
     put: (files, { params, body }) => ok(setFridgeItem(files, params.id, params.ingredient, body)),
@@ -205,6 +229,7 @@ const ROUTES = {
   [`${BASE}/ai`]: { get: async (_files, { ai }) => ok(await ai.state()) },
   [`${BASE}/recipe-suggestions`]: { post: suggestRecipes },
   [`${BASE}/recipe-adaptations`]: { post: adaptRecipe },
+  [`${BASE}/word-questions`]: { post: askAboutWords },
   // The common contract fixes this path for every subsystem (rule 19 of ADR-0001 of rbe/orgme-contract).
   '/persons': { get: getLinkedPersons },
   // The common contract fixes this path for every subsystem (rule 4 of ADR-0001 of rbe/orgme-contract).

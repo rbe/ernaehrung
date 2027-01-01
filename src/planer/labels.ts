@@ -1,4 +1,4 @@
-import type { Flat, KitchenCapability, MealType, Recipe } from '../../shared/types'
+import type { Flat, FoodCategory, KitchenCapability, MealType, Recipe } from '../../shared/types'
 import type { Language } from '../language'
 import type { Compatibility } from './recipeFilter'
 
@@ -24,6 +24,7 @@ export type Labels = {
   compatibility: Record<Compatibility, string>
   colour: Record<ColourKey, string>
   ownColour: string
+  foodGroup: Record<FoodCategory, string>
 }
 
 const de: Labels = {
@@ -34,6 +35,25 @@ const de: Labels = {
   compatibility: { full: 'Kompatibel', partial: 'Teilweise', conflict: 'Konflikt' },
   colour: { indigo: 'Indigo', teal: 'Petrol', amber: 'Bernstein', berry: 'Beere', green: 'Grün', blue: 'Blau' },
   ownColour: 'Eigene Farbe',
+  foodGroup: {
+    vegetables: 'Gemüse',
+    fruits: 'Obst',
+    grains: 'Getreide',
+    legumes: 'Hülsenfrüchte',
+    dairy: 'Milchprodukte',
+    eggs: 'Eier',
+    fish: 'Fisch',
+    seafood: 'Meeresfrüchte',
+    poultry: 'Geflügel',
+    redMeat: 'Rotes Fleisch',
+    processedMeat: 'Wurst und Schinken',
+    herbsSpices: 'Kräuter und Gewürze',
+    condiments: 'Soßen und Würzmittel',
+    oils: 'Öle',
+    sweets: 'Süßes',
+    beverages: 'Getränke',
+    other: 'Anderes',
+  },
 }
 
 const en: Labels = {
@@ -44,6 +64,25 @@ const en: Labels = {
   compatibility: { full: 'Compatible', partial: 'Partly', conflict: 'Conflict' },
   colour: { indigo: 'Indigo', teal: 'Teal', amber: 'Amber', berry: 'Berry', green: 'Green', blue: 'Blue' },
   ownColour: 'Own colour',
+  foodGroup: {
+    vegetables: 'Vegetables',
+    fruits: 'Fruit',
+    grains: 'Cereals',
+    legumes: 'Pulses',
+    dairy: 'Dairy products',
+    eggs: 'Eggs',
+    fish: 'Fish',
+    seafood: 'Seafood',
+    poultry: 'Poultry',
+    redMeat: 'Red meat',
+    processedMeat: 'Sausage and ham',
+    herbsSpices: 'Herbs and spices',
+    condiments: 'Sauces and seasonings',
+    oils: 'Oils',
+    sweets: 'Sweets',
+    beverages: 'Drinks',
+    other: 'Other',
+  },
 }
 
 export const LABELS: Record<Language, Labels> = { de, en }

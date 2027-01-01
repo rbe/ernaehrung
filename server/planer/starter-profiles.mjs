@@ -1,24 +1,5 @@
 import { randomUUID } from 'node:crypto'
-
-const ALL_CATEGORIES = [
-  'vegetables',
-  'fruits',
-  'grains',
-  'legumes',
-  'dairy',
-  'eggs',
-  'fish',
-  'seafood',
-  'poultry',
-  'redMeat',
-  'processedMeat',
-  'herbsSpices',
-  'condiments',
-  'oils',
-  'sweets',
-  'beverages',
-  'other',
-]
+import { ALL_CATEGORIES } from '../../shared/ingredients.mjs'
 
 const PLANT_CATEGORIES = [
   'vegetables',
@@ -32,8 +13,6 @@ const PLANT_CATEGORIES = [
   'beverages',
   'other',
 ]
-
-export { ALL_CATEGORIES }
 
 const STARTERS = [
   { name: 'Alles', description: 'Ohne Einschränkungen.', allowedCategories: ALL_CATEGORIES, isDefault: true },

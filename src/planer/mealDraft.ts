@@ -1,4 +1,5 @@
-import type { Meal, MealIngredient, MealType } from '../../shared/types'
+import { excludes, sameIngredient, type OwnWordLookup } from '../../shared/ingredients.mjs'
+import type { Meal, MealIngredient, MealType, MergedProfile } from '../../shared/types'
 
 function newId(): string {
   if ('randomUUID' in crypto) return crypto.randomUUID()
@@ -24,10 +25,12 @@ export function mealsToStore(meals: Meal[]): Meal[] {
 
 export type IngredientMarks = { excluded: boolean; inFridge: boolean }
 
-export function ingredientMarks(name: string, excluded: string[], fridge: string[]): IngredientMarks {
-  const wanted = name.toLowerCase().trim()
-  return {
-    excluded: wanted !== '' && excluded.some((item) => wanted.includes(item.toLowerCase().trim())),
-    inFridge: fridge.includes(wanted),
-  }
+export function ingredientMarks(
+  name: string,
+  profile: MergedProfile,
+  fridge: string[],
+  ownWords?: OwnWordLookup,
+): IngredientMarks {
+  if (name.trim() === '') return { excluded: false, inFridge: false }
+  return { excluded: excludes(profile, name, ownWords), inFridge: fridge.some((item) => sameIngredient(item, name)) }
 }

@@ -18,6 +18,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | diary file | The file `data/tagebuch.json` that holds the diary; `--file` or `ERNAEHRUNG_FILE` changes the path. | `server/tagebuch-api.mjs` |
 | feature | A property of a meal, such as onion, rye bread, or eating fast, which the analysis compares (German `Merkmal`). | `shared/diary.mjs` |
 | flat | A place where persons eat, at home or on a trip (German `Wohnung`). | `server/planer/records.mjs` |
+| food group | One of the 17 categories of the contract, such as fish or dairy, that a food profile allows or excludes (German `Lebensmittelgruppe`). | `shared/foods.mjs` |
 | food profile | What a person does not eat and prefers (German `Ernährungsprofil`). | `server/planer/starter-profiles.mjs` |
 | gate | One of the six checks `make editorconfig`, `make format`, `make lint`, `make test`, `make integration`, and `make coverage`. | `Makefile` |
 | history file | The record of one closed task: what each stage did and what each gate returned. | `docs/history/` |
@@ -29,6 +30,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | MIN_DIFF | The smallest difference between the symptom scores with and without a feature, 0.75, at which the analysis marks the feature. | `shared/diary.mjs` |
 | MIN_N | The smallest number of rated meals with a feature, 3, at which the analysis marks the feature. | `shared/diary.mjs` |
 | OrgMe | The organizer application that mounts the diary as a subsystem under the common contract of rbe/orgme-contract. | `docs/adr/ADR-0010.md` |
+| own word | An ingredient name with the food groups that the owner gave it, because the word list does not know it (German `eigene Zutat`). | `server/planer/words.mjs` |
 | pipeline rules | The document that lists where the pipeline of this repository differs from the pipeline contract. | `docs/pipeline-rules.md` |
 | planner | The food planner: persons, flats, presence, food profiles, recipes, meal plans, and the shopping list (German `Essensplaner`). | `server/planer/planner-api.mjs` |
 | planner folder | The folder `planer/` beside the diary file, which holds the files of the planner. | `server/planer/files.mjs` |
