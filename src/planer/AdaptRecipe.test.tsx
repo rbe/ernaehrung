@@ -66,6 +66,23 @@ describe('adapting a recipe', () => {
     expect(screen.queryByRole('heading', { name: 'Rezept bearbeiten' })).toBeNull()
   })
 
+  it('stores the suggestion only after the person accepts it', async () => {
+    const calls = server(CONFLICT)
+    const user = userEvent.setup()
+    render(<RecipePage apiBase="" />)
+    const writes = () => calls.filter((call) => call.method === 'PUT')
+
+    await user.click(await screen.findByRole('button', { name: 'Für Profile anpassen' }))
+    const title = await screen.findByLabelText('Titel')
+    await user.type(title, '!')
+    await user.tab()
+    expect(writes()).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Vorschlag übernehmen' }))
+    await user.click(await screen.findByRole('button', { name: 'Fertig' }))
+
+    await waitFor(() => expect(writes()).toHaveLength(1))
+  })
+
   it('can be stopped', async () => {
     const calls = server(CONFLICT, { 'GET /jobs/j1': job('running') })
     const user = userEvent.setup()

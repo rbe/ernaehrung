@@ -1,79 +1,67 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { MultiSeg, Scale, Seg } from './controls'
 import { diaryWord } from './diaryWords'
 import { useLanguage, useTexts } from './language'
 import { TEXTS } from './MealForm.texts'
-import { BACK, DATE, MARKER_GROUPS, OPTS, SYM, type Eintrag } from './model'
+import { changedFields, contentOf, contentToStore, isBread, problemOf, type MealContent } from './mealContent'
+import { MARKER_GROUPS, OPTS, SYM, type Eintrag } from './model'
 import { rebased } from './rebase'
+import { DoneButtons, SaveState } from './SaveState'
+import { useAutosave, type Autosave } from './useAutosave'
 
 type Props = {
+  /** The stored entry, or a blank one without an id. Another entry needs a new form. */
   initial: Eintrag
-  editing: boolean
   focusSymptoms: boolean
-  disabled: boolean
-  onSave: (entry: Eintrag) => Promise<boolean>
-  onCancel: () => void
+  /** Stores the changed fields, or a new entry when id is ''. Without `entry`, only the reload failed. */
+  onSave: (id: string, changes: Partial<MealContent>) => Promise<{ id: string; entry?: Eintrag }>
+  onDone: () => void
+  /** Lets the page ask whether the form may go. */
+  saveRef: RefObject<Autosave | null>
 }
 
-export function MealForm({ initial, editing, focusSymptoms, disabled, onSave, onCancel }: Props) {
+export function MealForm({ initial, focusSymptoms, onSave, onDone, saveRef }: Props) {
   const texts = useTexts(TEXTS)
   const language = useLanguage()
-  const [form, setForm] = useState<Eintrag>(initial)
-  const [error, setError] = useState<'' | keyof typeof texts.errors>('')
-  const [busy, setBusy] = useState(false)
+  const [form, setForm] = useState<MealContent>(() => contentOf(initial))
   const symRef = useRef<HTMLDivElement>(null)
-
-  // A stored entry that changed while it is open does not overwrite what is being typed.
-  const base = useRef(initial)
-  useEffect(() => {
-    const before = base.current
-    base.current = initial
-    if (initial.id && before.id === initial.id) {
-      setForm((f) => rebased(f, before, initial))
-      return
-    }
-    setForm(initial)
-    setError('')
-  }, [initial])
+  // What the file holds as far as this form knows, and the id as soon as there is one.
+  const stored = useRef({ id: initial.id, content: contentToStore(contentOf(initial)) })
 
   useEffect(() => {
     if (focusSymptoms) symRef.current?.scrollIntoView({ block: 'start' })
     else window.scrollTo(0, 0)
-  }, [initial, focusSymptoms])
+  }, [focusSymptoms])
 
-  const set = <K extends keyof Eintrag>(key: K, value: Eintrag[K]) => setForm((f) => ({ ...f, [key]: value }))
-  const hasBack = form.marker.some((m) => BACK.has(m))
-
-  async function save() {
-    setError('')
-    if (!DATE.test(form.datum)) {
-      setError('date')
-      return
-    }
-    if (!form.essen.trim() && !form.marker.length) {
-      setError('empty')
-      return
-    }
-    setBusy(true)
-    const ok = await onSave({
-      ...form,
-      essen: form.essen.trim(),
-      getraenke: form.getraenke.trim(),
-      dauer: form.dauer.trim(),
-      notiz: form.notiz.trim(),
-      backHerkunft: hasBack ? form.backHerkunft : '',
-      backTeig: hasBack ? form.backTeig : '',
-    })
-    setBusy(false)
-    if (!ok) setError('save')
+  const problem = problemOf(form)
+  async function store(content: MealContent) {
+    const { id, content: before } = stored.current
+    const changes = id ? changedFields(before, content) : content
+    if (Object.keys(changes).length === 0) return
+    const saved = await onSave(id, changes)
+    const theirs = saved.entry ? contentToStore(contentOf(saved.entry)) : content
+    stored.current = { id: saved.id, content: theirs }
+    // What another window or the assistant changed meanwhile comes in, and what the person typed meanwhile stays.
+    // At once, so that the next write starts from the merged form.
+    flushSync(() => setForm((f) => rebased(f, content, theirs)))
   }
+  const save = useAutosave(problem ? null : contentToStore(form), store, {
+    typed: contentToStore(form),
+    // A new meal has no id yet, so a second request would store it twice.
+    leave: initial.id ? (content) => onSave(initial.id, changedFields(stored.current.content, content)) : undefined,
+    ref: saveRef,
+  })
+
+  const set = <K extends keyof MealContent>(key: K, value: MealContent[K]) => setForm((f) => ({ ...f, [key]: value }))
+  const hasBack = isBread(form)
 
   return (
-    <div className="stack">
+    <div className="stack" onBlur={save.onBlur}>
       <div className="ui-card">
         <div className="block-head">
-          <h2>{editing ? texts.editEntry : texts.newMeal}</h2>
-          {editing && <span className="hint">{texts.editingHint}</span>}
+          <h2>{initial.id ? texts.editEntry : texts.newMeal}</h2>
+          <span className="hint">{texts.savesItself}</span>
         </div>
         <div className="row2">
           <label className="field">
@@ -238,22 +226,8 @@ export function MealForm({ initial, editing, focusSymptoms, disabled, onSave, on
       </div>
 
       <div className="actions">
-        <button
-          type="button"
-          className="ui-btn ui-btn--primary"
-          disabled={busy || disabled}
-          onClick={() => void save()}
-        >
-          {editing ? texts.saveChanges : texts.saveMeal}
-        </button>
-        {editing && (
-          <button type="button" className="ui-btn ui-btn--secondary" onClick={onCancel}>
-            {texts.cancel}
-          </button>
-        )}
-        <span className="err" role="alert">
-          {error && texts.errors[error]}
-        </span>
+        <DoneButtons save={save} onDone={onDone} />
+        <SaveState save={save} invalid={problem && texts.problems[problem]} />
       </div>
     </div>
   )

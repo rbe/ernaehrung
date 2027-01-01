@@ -84,7 +84,7 @@ describe('own words', () => {
     render(<ProfilesPage apiBase="" />)
     await user.click(await screen.findByRole('button', { name: 'Gruppen für Brimse wählen' }))
     expect(screen.queryByRole('button', { name: 'KI nach Gruppen fragen' })).toBeNull()
-    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Speichern' })
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Übernehmen' })
     expect(save.disabled).toBe(true)
     await user.click(screen.getByRole('checkbox', { name: 'Milchprodukte' }))
     await user.click(save)
@@ -103,7 +103,7 @@ describe('own words', () => {
     const dialog = within(screen.getByRole('dialog'))
     await user.type(dialog.getByLabelText('Zutat'), ' Neuling ')
     await user.click(dialog.getByRole('checkbox', { name: 'Obst' }))
-    await user.click(dialog.getByRole('button', { name: 'Speichern' }))
+    await user.click(dialog.getByRole('button', { name: 'Übernehmen' }))
     await screen.findByRole('button', { name: 'Neuling bearbeiten' })
 
     const remove = screen.getByRole('button', { name: 'Zorbel löschen' })
@@ -113,6 +113,22 @@ describe('own words', () => {
     await user.click(remove)
     await waitFor(() => expect(screen.queryByText('Zorbel')).toBeNull())
     expect(writesOf(calls).at(-1)).toMatchObject({ method: 'DELETE', url: '/api/planer/words/Zorbel' })
+  })
+
+  it('stores each changed group of a word at once, but never none', async () => {
+    const calls = server([], { own: [{ name: 'Brimse', categories: ['dairy'] }] })
+    const user = userEvent.setup()
+    render(<ProfilesPage apiBase="" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Brimse bearbeiten' }))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.click(dialog.getByRole('checkbox', { checked: true }))
+    expect(dialog.getByRole('alert').textContent).toBe('Wähle mindestens eine Gruppe.')
+    await user.click(dialog.getByRole('checkbox', { name: 'Fisch' }))
+    await user.click(dialog.getByRole('button', { name: 'Fertig' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(writesOf(calls).map((call) => call.body)).toEqual([{ categories: ['fish'] }])
   })
 
   it('shows and asks for the first 40 names, in English too', async () => {

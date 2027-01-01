@@ -24,10 +24,10 @@ const de = {
   reload: 'Neu laden',
   loading: 'Tagebuch wird geladen …',
   problems: {
-    conflict: 'Die Tagebuchdatei wurde außerhalb dieses Fensters geändert. Lade neu und speichere dann noch einmal.',
-    write: 'Die lokale Datei ließ sich nicht schreiben.',
+    conflict: 'Die Tagebuchdatei wurde außerhalb dieses Fensters geändert. Lade neu und importiere dann noch einmal.',
+    write: 'Die Änderung wurde nicht gespeichert. Der Server antwortet nicht, oder er kann die Datei nicht schreiben.',
   },
-  toasts: { saved: 'Gespeichert', daySaved: 'Tag gespeichert', deleted: 'Gelöscht' },
+  toasts: { deleted: 'Gelöscht' },
 }
 
 export type DiaryTexts = typeof de
@@ -52,9 +52,9 @@ export const TEXTS: Record<Language, DiaryTexts> = {
     reload: 'Reload',
     loading: 'Loading the diary …',
     problems: {
-      conflict: 'The diary file was changed outside this window. Reload, then save again.',
-      write: 'The file on this computer could not be written.',
+      conflict: 'The diary file was changed outside this window. Reload, then import again.',
+      write: 'The change was not saved. The server does not answer, or it cannot write the file.',
     },
-    toasts: { saved: 'Saved', daySaved: 'Day saved', deleted: 'Deleted' },
+    toasts: { deleted: 'Deleted' },
   },
 }

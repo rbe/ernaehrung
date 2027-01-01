@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // id: ADR-2026-12-25-qth
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Person } from '../../shared/types'
@@ -72,7 +72,7 @@ describe('the link of a person to OrgMe', () => {
     const { calls, user } = open(ANNA, ['Cleo'])
     await user.click(await screen.findByRole('button', { name: 'Anna bearbeiten' }))
     await user.selectOptions(await screen.findByLabelText('Person in OrgMe'), 'Cleo')
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
     expect(puts(calls)).toEqual([{ name: 'Anna', color: ANNA.color, orgmePerson: 'id-Cleo' }])
   })
 
@@ -88,8 +88,20 @@ describe('the link of a person to OrgMe', () => {
     const { calls, user } = open({ ...ANNA, orgmePerson: 'id-Cleo' }, ['Cleo'])
     await user.click(await screen.findByRole('button', { name: 'Anna bearbeiten' }))
     await user.selectOptions(await screen.findByLabelText('Person in OrgMe'), 'Keine')
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
     expect(puts(calls)).toEqual([{ name: 'Anna', color: ANNA.color, orgmePerson: null }])
+  })
+
+  it('sends the old link again when the owner changes it back', async () => {
+    const { calls, user } = open({ ...ANNA, orgmePerson: 'id-Cleo' }, ['Cleo'])
+    await user.click(await screen.findByRole('button', { name: 'Anna bearbeiten' }))
+    const choice = await screen.findByLabelText('Person in OrgMe')
+    await user.selectOptions(choice, 'Keine')
+    await user.tab()
+    await waitFor(() => expect(puts(calls)).toHaveLength(1))
+    await user.selectOptions(choice, 'Cleo')
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
+    await waitFor(() => expect(puts(calls)).toMatchObject([{ orgmePerson: null }, { orgmePerson: 'id-Cleo' }]))
   })
 
   it('numbers two persons of OrgMe with one name', async () => {
@@ -115,8 +127,9 @@ describe('the link of a person to OrgMe', () => {
     const { calls, user } = open({ ...ANNA, orgmePerson: 'id-gone' }, ['Cleo'])
     expect(await screen.findByText('Die verknüpfte Person ist in OrgMe gelöscht.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Anna bearbeiten' }))
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
-    expect(puts(calls)).toEqual([{ name: 'Anna', color: ANNA.color }])
+    await user.type(screen.getByLabelText('Name'), '-Lena')
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
+    expect(puts(calls)).toEqual([{ name: 'Anna-Lena', color: ANNA.color }])
   })
 
   it('does not say deleted when the persons of OrgMe did not load', async () => {

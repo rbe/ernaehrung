@@ -129,14 +129,42 @@
   white-space: nowrap;
 }
 .foodie-planer-cell {
-  width: 100%;
-  min-width: 48px;
-  min-height: 40px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 4px 8px;
   background: var(--surface);
   color: var(--fg);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
+  white-space: normal;
+}
+.foodie-planer-cell::after {
+  content: '▾' / '';
+}
+.foodie-planer-cell:hover {
+  border-color: var(--fg);
+}
+.foodie-planer-cell:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.foodie-planer-cell select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
   cursor: pointer;
+}
+.foodie-planer-daylink {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
 }
 .foodie-planer-steps {
   display: flex;

@@ -22,7 +22,7 @@ describe('flats page', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Wohnung A bearbeiten' }))
     await user.type(screen.getByLabelText('Name'), ' Nord')
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({
@@ -83,7 +83,7 @@ describe('flats page in English', () => {
     expect(screen.getByRole('heading', { name: 'Flats' })).toBeTruthy()
     expect(screen.getByRole('option', { name: 'Travel flat' })).toBeTruthy()
     await user.type(screen.getByLabelText('Name'), ' Nord')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Done' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({

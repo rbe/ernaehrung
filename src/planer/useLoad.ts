@@ -16,7 +16,10 @@ export type Loaded<T> = {
 export function useLoad<T>(load: () => Promise<T>): Loaded<T> {
   const [state, setState] = useState<State<T>>({ load, data: undefined, error: undefined })
   const latest = useRef(0)
+  const shown = useRef(load)
   const reload = useCallback(async () => {
+    // A late reload of what the page showed before must not replace what it shows now.
+    if (shown.current !== load) return
     const turn = ++latest.current
     try {
       const data = await load()
@@ -28,11 +31,12 @@ export function useLoad<T>(load: () => Promise<T>): Loaded<T> {
     }
   }, [load])
   useEffect(() => {
+    shown.current = load
     void reload()
     return () => {
       latest.current++
     }
-  }, [reload])
+  }, [load, reload])
   const current = state.load === load
   return { data: current ? state.data : undefined, error: current ? state.error : undefined, reload }
 }

@@ -1,4 +1,6 @@
+import type { EintragInput, EintragPatch, KurzEintrag, TagPatch } from '../shared/types'
 import { normalizeDiary, type Tagebuch } from './model'
+import { call, part } from './planer/request'
 
 export type DiaryFile = {
   path: string
@@ -36,3 +38,17 @@ export async function saveDiary(apiBase: string, data: Tagebuch, revision: strin
   const body = (await response.json()) as { revision: string }
   return body.revision
 }
+
+// One record of the diary for each write (docs/adr/ADR-2026-12-29-fvt.md).
+
+export const createMeal = (apiBase: string, meal: EintragInput) =>
+  call<KurzEintrag>('POST', `${diaryUrl(apiBase)}/mahlzeiten`, meal)
+
+export const changeMeal = (apiBase: string, id: string, patch: EintragPatch) =>
+  call<KurzEintrag>('PUT', `${diaryUrl(apiBase)}/mahlzeiten/${part(id)}`, patch)
+
+export const deleteMeal = (apiBase: string, id: string) =>
+  call<void>('DELETE', `${diaryUrl(apiBase)}/mahlzeiten/${part(id)}`)
+
+export const changeDay = (apiBase: string, date: string, patch: TagPatch) =>
+  call<unknown>('PUT', `${diaryUrl(apiBase)}/tage/${part(date)}`, patch)

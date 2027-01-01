@@ -2,14 +2,15 @@ import { Btn, Card } from '@rbe/orgme-ui'
 import { useState } from 'react'
 import type { Recipe, RecipeIngredient } from '../../shared/types'
 import { useTexts } from '../language'
+import { DoneButtons, leaveWhenStored, SaveState } from '../SaveState'
+import { useAutosave } from '../useAutosave'
 import { COMMON } from './common.texts'
 import { IngredientRows } from './IngredientRows'
 import { hasText } from './mealDraft'
 import { wholeNumber } from './numbers'
 import { usePlanner } from './page'
-import { ActionBtn, Field, SaveProblem } from './parts'
+import { Field } from './parts'
 import { RECIPE_TEXTS } from './recipes.texts'
-import { useSave } from './useSave'
 
 type Props = {
   recipe: Recipe
@@ -20,12 +21,11 @@ type Props = {
 }
 
 /**
- * The draft is a copy that is taken when editing starts. A reload of the recipe (a vote on this page)
- * does not touch it, so unsaved edits survive. Leaving the editor discards it.
+ * The fields are a copy that is taken when editing starts. A reload of the recipe (a vote on this page) does not
+ * touch them. Each change is saved at once, but a draft of the AI only after the person accepts it.
  */
 export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
   const api = usePlanner()
-  const save = useSave()
   const texts = useTexts(RECIPE_TEXTS)
   const common = useTexts(COMMON)
   const [title, setTitle] = useState(recipe.title)
@@ -35,29 +35,35 @@ export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
   const servingsValue = wholeNumber(servings, 100)
   const prepValue = wholeNumber(prep, 1440)
 
-  async function submit() {
-    const saved = await save.run(async () => {
-      await api.updateRecipe(recipe.id, {
-        title: title.trim(),
-        servings: servingsValue,
-        prepTimeMins: prepValue,
-        ingredients: ingredients.filter(hasText),
-      })
-      await onSaved()
-    })
-    if (saved) onClose()
+  const [proposed, setProposed] = useState(!!draft)
+  const isValid = !!title.trim() && servingsValue !== undefined && prepValue !== undefined
+  const fields = {
+    title: title.trim(),
+    servings: servingsValue,
+    prepTimeMins: prepValue,
+    ingredients: ingredients.filter(hasText),
   }
+  const write = (changed: typeof fields) => api.updateRecipe(recipe.id, changed)
+  const store = async (changed: typeof fields) => {
+    await write(changed)
+    await onSaved()
+  }
+  const save = useAutosave(isValid && !proposed ? fields : null, store, {
+    leave: write,
+    typed: [proposed, title, servings, prep, ingredients],
+  })
 
   return (
     <Card title={texts.editRecipe}>
       <form
         className="foodie-planer-stack"
+        onBlur={save.onBlur}
         onSubmit={(event) => {
           event.preventDefault()
-          void submit()
+          if (!proposed) void leaveWhenStored(save, onClose)
         }}
       >
-        {draft && <p className="ui-note">{texts.draft}</p>}
+        {proposed && <p className="ui-note">{texts.draft}</p>}
         <Field label={texts.titleField}>
           <input
             value={title}
@@ -77,18 +83,20 @@ export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
         </Field>
         {prepValue === undefined && <p className="foodie-planer-problem">{common.wholeNumber(1440)}</p>}
         <IngredientRows ingredients={ingredients} onChange={setIngredients} />
-        <SaveProblem save={save} />
+        <SaveState save={save} invalid={proposed ? '' : title.trim() ? undefined : texts.titleMissing} />
         <div className="foodie-planer-row">
-          <ActionBtn
-            type="submit"
-            busy={save.pending}
-            disabled={!title.trim() || servingsValue === undefined || prepValue === undefined}
-          >
-            {save.pending ? common.saving : common.save}
-          </ActionBtn>
-          <Btn variant="secondary" onClick={onClose}>
-            {common.cancel}
-          </Btn>
+          {proposed ? (
+            <>
+              <Btn disabled={!isValid} onClick={() => setProposed(false)}>
+                {texts.acceptDraft}
+              </Btn>
+              <Btn variant="secondary" onClick={onClose}>
+                {texts.discardDraft}
+              </Btn>
+            </>
+          ) : (
+            <DoneButtons save={save} onDone={onClose} submit />
+          )}
         </div>
       </form>
     </Card>
