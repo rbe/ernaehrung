@@ -5,6 +5,7 @@ import { PlannerError } from './errors.mjs'
 import { createPlannerFiles, MisfitError } from './files.mjs'
 import { deleteFridgeItem, setFridgeItem } from './fridge.mjs'
 import { createJobs } from './jobs.mjs'
+import { linkedPersons, MAX_PERSON_ID } from './linked-persons.mjs'
 import { deletePresence, planRecipe, setMealPlan, setPresence } from './months.mjs'
 import { deletePerson } from './person-removal.mjs'
 import { deleteFlat, deleteTrip } from './place-removal.mjs'
@@ -129,6 +130,12 @@ function getShopping(files, { query }) {
   )
 }
 
+function getLinkedPersons(files, { query }) {
+  const id = query.get('id') ?? ''
+  if (!id || id.length > MAX_PERSON_ID) throw new PlannerError(400, `id muss 1 bis ${MAX_PERSON_ID} Zeichen haben`)
+  return ok({ persons: linkedPersons(files.readList('persons'), id) })
+}
+
 // The lists whose records other files name.
 const REMOVALS = { persons: deletePerson, flats: deleteFlat, trips: deleteTrip }
 
@@ -197,6 +204,8 @@ const ROUTES = {
   [`${BASE}/ai`]: { get: async (_files, { ai }) => ok(await ai.state()) },
   [`${BASE}/recipe-suggestions`]: { post: suggestRecipes },
   [`${BASE}/recipe-adaptations`]: { post: adaptRecipe },
+  // The common contract fixes this path for every subsystem (rule 19 of ADR-0001 of rbe/orgme-contract).
+  '/persons': { get: getLinkedPersons },
   // The common contract fixes this path for every subsystem (rule 4 of ADR-0001 of rbe/orgme-contract).
   '/jobs/{id}': {
     get: (_files, { params, jobs }) => ok(jobs.state(params.id)),
@@ -212,7 +221,7 @@ const ROUTES = {
 }
 
 export function isPlannerPath(pathname) {
-  return pathname.startsWith(`${BASE}/`) || pathname.startsWith('/jobs/')
+  return pathname.startsWith(`${BASE}/`) || pathname.startsWith('/jobs/') || pathname === '/persons'
 }
 
 const api = createJsonRoutes(ROUTES, {

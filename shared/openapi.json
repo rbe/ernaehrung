@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ernaehrung",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "HTTP API for the local diary at /api/tagebuch, the tools for the assistant of OrgMe at /tools, and the food planner at /api/planer, a subsystem of OrgMe (docs/adr/ADR-0010.md). On its own the server listens with HTTPS on 127.0.0.1 unless --host is set, and it has no token. Under OrgMe, ORGME_SUBSYSTEM_DIR makes it listen with HTTPS only on 127.0.0.1:4174 with the certificate tls/cert.pem and the key tls/key.pem of that folder, and ORGME_TOKEN_FILE makes every route require the bearer token. ORGME_AI_CLIENT_DIR names the client folder of the AI service, which the routes for recipe suggestions ask."
   },
   "servers": [
@@ -97,6 +97,84 @@
           },
           "405": {
             "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/persons": {
+      "get": {
+        "operationId": "getLinkedPersons",
+        "summary": "The persons of the planner that the owner linked to one person of OrgMe (rule 19 of the contract)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The linked persons. The list is empty without a link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedPersons"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The id is missing, empty, or too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A planner file could not be read",
             "content": {
               "application/json": {
                 "schema": {
@@ -4539,7 +4617,7 @@
       "Health": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "version", "contract", "tools"],
+        "required": ["name", "version", "contract", "tools", "persons"],
         "properties": {
           "name": {
             "type": "string",
@@ -4556,6 +4634,11 @@
             "type": "boolean",
             "enum": [true],
             "description": "The subsystem answers GET /tools."
+          },
+          "persons": {
+            "type": "boolean",
+            "enum": [true],
+            "description": "The subsystem answers GET /persons."
           }
         }
       },
@@ -4600,6 +4683,37 @@
         "type": "string",
         "enum": ["full", "basic", "none"]
       },
+      "LinkedPersons": {
+        "description": "The persons of the planner that the owner linked to one person of OrgMe, ordered by title.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["persons"],
+        "properties": {
+          "persons": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["title", "text", "href"],
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "description": "The name of the person in the planner."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "What the planner holds about the person."
+                },
+                "href": {
+                  "type": "string",
+                  "description": "The page with the persons, relative to the mount place of the UI package."
+                }
+              }
+            }
+          }
+        }
+      },
       "Person": {
         "description": "A person that the planner plans for.",
         "type": "object",
@@ -4619,6 +4733,13 @@
           "color": {
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "orgmePerson": {
+            "description": "The id of the person of OrgMe that the owner linked to this person. Missing without a link.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
           }
         }
       },
@@ -4637,6 +4758,13 @@
           "color": {
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "orgmePerson": {
+            "description": "The id of the person of OrgMe that the owner linked to this person.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
           }
         }
       },
@@ -4654,6 +4782,13 @@
           "color": {
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "orgmePerson": {
+            "description": "The id of the person of OrgMe that the owner linked to this person. null removes the link.",
+            "type": ["string", "null"],
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
           }
         },
         "minProperties": 1

@@ -39,6 +39,14 @@ function newPerson(input, persons) {
   return { id: randomUUID(), color: nextColor(persons), ...input }
 }
 
+// Rule 13: null takes the link to the person of OrgMe away.
+function withoutEmptyLink(record) {
+  if (record.orgmePerson !== null) return record
+  const unlinked = { ...record }
+  delete unlinked.orgmePerson
+  return unlinked
+}
+
 const CREATE = {
   persons: newPerson,
   profiles: (input) => newFoodProfile(input),
@@ -148,7 +156,7 @@ export function createRecord(files, list, input) {
 
 export function updateRecord(files, list, id, patch) {
   const records = files.readList(list)
-  const record = { ...findRecord(records, list, id), ...trimmed(patch) }
+  const record = withoutEmptyLink({ ...findRecord(records, list, id), ...trimmed(patch) })
   CHECK[list]?.(files, patch, record)
   assertKnownPersons(files, list, patch)
   const present = presenter(files, list)

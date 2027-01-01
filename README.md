@@ -49,6 +49,8 @@ Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, 
 
 Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einrichtung die Personen aus OrgMe vor. Übernommen wird ein Name erst mit einem Klick.
 
+In OrgMe lässt sich jede Person mit einer Person aus OrgMe verknüpfen. Hat eine Person dort denselben Namen, schlägt die Seite „Personen“ sie vor, und ein Klick auf „Verknüpfen“ genügt. Eine andere Person wählst du unter „Bearbeiten“. Die Seite der Person in OrgMe zeigt dann, dass es sie im Essensplaner gibt.
+
 ### Rezeptvorschläge mit KI
 
 Der Planer schlägt Rezepte für einen Tag vor und passt ein Rezept an die Profile an, jeweils auf Knopfdruck. Das geht mit und ohne OrgMe. Gesendet werden die Angaben der Profile und das Rezept, aber keine Namen von Personen. Neben jedem Knopf steht, an wen die Anfrage geht.

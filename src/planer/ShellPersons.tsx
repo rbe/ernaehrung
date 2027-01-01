@@ -7,25 +7,29 @@ import { ActionBtn, Field, LoadView, SaveProblem } from './parts'
 import { useLoad } from './useLoad'
 import { PERSON_TEXTS } from './persons.texts'
 import { useSave } from './useSave'
+import { nameKey } from './useShellPersons'
 
 const SHOWN = 12
 
-const normalize = (name: string) => name.trim().toLowerCase()
+/** A name of the shell. `id` is missing when two persons of the shell have this name. */
+export type Proposal = { name: string; id?: string }
 
 /** The names of the shell that the planner does not have, each once and in the order of the alphabet. */
-export function proposedNames(known: ShellPerson[], persons: Person[]): string[] {
-  const taken = new Set(persons.map((person) => normalize(person.name)))
-  const names = new Map<string, string>()
-  for (const { name } of known) {
-    const key = normalize(name)
-    if (key && !taken.has(key) && !names.has(key)) names.set(key, name.trim())
+export function proposals(known: ShellPerson[], persons: Person[]): Proposal[] {
+  const taken = new Set(persons.map(({ name }) => nameKey(name)))
+  const linked = new Set(persons.map(({ orgmePerson }) => orgmePerson))
+  const found = new Map<string, Proposal>()
+  for (const { id, name } of known) {
+    const key = nameKey(name)
+    if (!key || taken.has(key) || linked.has(id)) continue
+    found.set(key, found.has(key) ? { name: name.trim() } : { name: name.trim(), id })
   }
-  return [...names.values()].sort((a, b) => a.localeCompare(b, 'de'))
+  return [...found.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'))
 }
 
 type Props = { read: () => Promise<ShellPerson[]>; persons: Person[]; onAdded: () => Promise<void> }
 
-/** Offers the persons of OrgMe. The planner stores its own copy of a name only when the owner picks it. */
+/** Offers the persons of OrgMe. The planner stores its own copy of a name, and the link, only when the owner picks it. */
 export function ShellPersons({ read, persons, onAdded }: Props) {
   const headingId = useId()
   const load = useLoad(read)
@@ -35,45 +39,43 @@ export function ShellPersons({ read, persons, onAdded }: Props) {
       <h3 id={headingId} className="ui-section-title">
         {texts.fromShell}
       </h3>
-      <LoadView load={load}>
-        {(known) => <Proposals names={proposedNames(known, persons)} onAdded={onAdded} />}
-      </LoadView>
+      <LoadView load={load}>{(known) => <Proposals offers={proposals(known, persons)} onAdded={onAdded} />}</LoadView>
     </section>
   )
 }
 
-function Proposals({ names, onAdded }: { names: string[]; onAdded: () => Promise<void> }) {
+function Proposals({ offers, onAdded }: { offers: Proposal[]; onAdded: () => Promise<void> }) {
   const api = usePlanner()
   const save = useSave()
   const texts = useTexts(PERSON_TEXTS)
   const [search, setSearch] = useState('')
-  const found = names.filter((name) => normalize(name).includes(normalize(search)))
+  const found = offers.filter(({ name }) => nameKey(name).includes(nameKey(search)))
 
-  async function add(name: string) {
+  async function add({ name, id }: Proposal) {
     await save.run(async () => {
-      await api.createPerson({ name })
+      await api.createPerson({ name, ...(id && { orgmePerson: id }) })
       await onAdded()
     })
   }
 
-  if (names.length === 0) return <p className="ui-sub">{texts.noMore}</p>
+  if (offers.length === 0) return <p className="ui-sub">{texts.noMore}</p>
   return (
     <>
-      {names.length > SHOWN && (
+      {offers.length > SHOWN && (
         <Field label={texts.search}>
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
         </Field>
       )}
       <div className="ernaehrung-planer-row">
-        {found.slice(0, SHOWN).map((name) => (
+        {found.slice(0, SHOWN).map((offer) => (
           <ActionBtn
-            key={name}
+            key={offer.name}
             variant="secondary"
             busy={save.pending}
-            aria-label={texts.take(name)}
-            onClick={() => void add(name)}
+            aria-label={texts.take(offer.name)}
+            onClick={() => void add(offer)}
           >
-            + {name}
+            + {offer.name}
           </ActionBtn>
         ))}
       </div>
