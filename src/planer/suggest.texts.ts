@@ -9,9 +9,9 @@ const de = {
   ask: 'Vorschläge holen',
   asking: 'Suche läuft …',
   times: (prep?: number, cook?: number) => `${prep ?? ''} Min. Vorbereitung · ${cook ?? ''} Min. Kochen`,
-  saved: 'Gespeichert',
-  save: 'In Rezepte speichern',
-  openSaved: 'Gespeichertes Rezept öffnen',
+  saved: 'Übernommen',
+  save: 'In die Rezepte übernehmen',
+  openSaved: 'Rezept öffnen',
 }
 
 type SuggestTexts = typeof de
@@ -25,9 +25,9 @@ const en: SuggestTexts = {
   ask: 'Get suggestions',
   asking: 'Searching …',
   times: (prep, cook) => `${prep ?? ''} min preparation · ${cook ?? ''} min cooking`,
-  saved: 'Saved',
-  save: 'Save to recipes',
-  openSaved: 'Open the saved recipe',
+  saved: 'Added',
+  save: 'Add to the recipes',
+  openSaved: 'Open the recipe',
 }
 
 export const SUGGEST_TEXTS: Record<Language, SuggestTexts> = { de, en }

@@ -1,14 +1,16 @@
-import { Card, PageHead } from '@rbe/orgme-ui'
+import { PageHead } from '@rbe/orgme-ui'
 import { useCallback, useEffect, useState } from 'react'
 import type { Flat, Onboarding, Person, Trip } from '../../shared/types'
 import { useLanguage, useTexts } from '../language'
 import { plannerPage, usePlanner } from './page'
-import { LoadView } from './parts'
-import { PresenceDialog } from './PresenceDialog'
+import { LoadView, SaveProblem } from './parts'
+import { isSetUp, SetUpFirst } from './SetUpFirst'
 import { useLoad } from './useLoad'
+import { usePresence } from './usePresence'
+import { useReloadOnReturn } from './useReloadOnReturn'
 import { formatDate, isoWeekStart, todayKey, weekDays } from './weekDates'
 import { WeekNav } from './WeekNav'
-import { WeekTable, type Cell } from './WeekTable'
+import { WeekTable } from './WeekTable'
 import { WEEK_TEXTS } from './week.texts'
 
 /** Rule 9 of the ADR: only a pending setup of a planner that is not set up. */
@@ -20,7 +22,6 @@ function Week() {
   const api = usePlanner()
   const texts = useTexts(WEEK_TEXTS)
   const [weekStart, setWeekStart] = useState(() => isoWeekStart(todayKey()))
-  const [picked, setPicked] = useState<Cell | null>(null)
   const base = useLoad(
     useCallback(async () => {
       const [onboarding, persons, flats] = await Promise.all([api.getOnboarding(), api.listPersons(), api.listFlats()])
@@ -28,6 +29,8 @@ function Week() {
     }, [api]),
   )
   const week = useLoad(useCallback(() => api.getWeek(weekStart), [api, weekStart]))
+  const presence = usePresence(week.reload)
+  useReloadOnReturn(week.reload)
   const redirect = !!base.data && needsSetup(base.data.onboarding, base.data.persons, base.data.flats)
 
   useEffect(() => {
@@ -42,20 +45,19 @@ function Week() {
       </PageHead>
       <LoadView load={base}>
         {({ persons, flats }) => {
-          if (persons.length === 0)
-            return <SetUpFirst text={texts.noPersons} href="personen" label={texts.addPersons} />
-          if (flats.length === 0) return <SetUpFirst text={texts.noFlats} href="wohnungen" label={texts.manageFlats} />
+          if (!isSetUp(persons, flats)) return <SetUpFirst persons={persons} />
           return (
             <LoadView load={week}>
               {(overview) => (
                 <>
                   <Trips trips={overview.trips} flats={flats} />
+                  <SaveProblem save={presence.save} />
                   <WeekTable
                     persons={persons}
                     flats={flats}
                     days={weekDays(weekStart)}
                     cells={overview.cells}
-                    onPick={setPicked}
+                    onChoose={presence.choose}
                   />
                 </>
               )}
@@ -63,27 +65,7 @@ function Week() {
           )
         }}
       </LoadView>
-      {picked && base.data && (
-        <PresenceDialog cell={picked} flats={base.data.flats} onClose={() => setPicked(null)} onSaved={week.reload} />
-      )}
     </>
-  )
-}
-
-function SetUpFirst({ text, href, label }: { text: string; href: string; label: string }) {
-  const texts = useTexts(WEEK_TEXTS)
-  return (
-    <Card>
-      <p>{text}</p>
-      <div className="foodie-planer-row">
-        <a className="ui-btn ui-btn--primary" href={href}>
-          {label}
-        </a>
-        <a className="ui-btn ui-btn--secondary" href="einrichtung">
-          {texts.startSetup}
-        </a>
-      </div>
-    </Card>
   )
 }
 

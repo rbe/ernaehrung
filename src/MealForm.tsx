@@ -3,77 +3,68 @@ import { MultiSeg, Scale, Seg } from './controls'
 import { diaryWord } from './diaryWords'
 import { useLanguage, useTexts } from './language'
 import { TEXTS } from './MealForm.texts'
-import { BACK, DATE, MARKER_GROUPS, OPTS, SYM, type Eintrag } from './model'
+import { changedFields, contentOf, contentToStore, isBread, problemOf, type MealContent } from './mealContent'
+import { MARKER_GROUPS, OPTS, SYM, type Eintrag } from './model'
 import { rebased } from './rebase'
+import { DoneButtons, SaveState } from './SaveState'
+import { useAutosave } from './useAutosave'
 
 type Props = {
+  /** The stored entry, or a blank one without an id. Another entry needs a new form. */
   initial: Eintrag
-  editing: boolean
   focusSymptoms: boolean
-  disabled: boolean
-  onSave: (entry: Eintrag) => Promise<boolean>
-  onCancel: () => void
+  /** Stores the changed fields, or a new entry when id is ''. Resolves to the id. */
+  onSave: (id: string, changes: Partial<MealContent>) => Promise<string>
+  onDone: () => void
 }
 
-export function MealForm({ initial, editing, focusSymptoms, disabled, onSave, onCancel }: Props) {
+export function MealForm({ initial, focusSymptoms, onSave, onDone }: Props) {
   const texts = useTexts(TEXTS)
   const language = useLanguage()
-  const [form, setForm] = useState<Eintrag>(initial)
-  const [error, setError] = useState<'' | keyof typeof texts.errors>('')
-  const [busy, setBusy] = useState(false)
+  const [form, setForm] = useState<MealContent>(() => contentOf(initial))
   const symRef = useRef<HTMLDivElement>(null)
+  // What the file holds as far as this form knows, and the id as soon as there is one.
+  const stored = useRef({ id: initial.id, content: contentToStore(contentOf(initial)) })
 
-  // A stored entry that changed while it is open does not overwrite what is being typed.
-  const base = useRef(initial)
+  // What another window or the assistant changed meanwhile does not overwrite what is being typed.
   useEffect(() => {
-    const before = base.current
-    base.current = initial
-    if (initial.id && before.id === initial.id) {
-      setForm((f) => rebased(f, before, initial))
-      return
-    }
-    setForm(initial)
-    setError('')
+    if (!initial.id) return
+    const before = stored.current.content
+    const content = contentToStore(contentOf(initial))
+    stored.current = { id: initial.id, content }
+    setForm((f) => rebased(f, before, content))
   }, [initial])
 
   useEffect(() => {
     if (focusSymptoms) symRef.current?.scrollIntoView({ block: 'start' })
     else window.scrollTo(0, 0)
-  }, [initial, focusSymptoms])
+  }, [focusSymptoms])
 
-  const set = <K extends keyof Eintrag>(key: K, value: Eintrag[K]) => setForm((f) => ({ ...f, [key]: value }))
-  const hasBack = form.marker.some((m) => BACK.has(m))
+  const problem = problemOf(form)
+  const save = useAutosave(problem ? null : contentToStore(form), async (content) => {
+    const before = stored.current
+    const changes = before.id ? changedFields(before.content, content) : content
+    if (Object.keys(changes).length === 0) return
+    // At once, so that the answer of the file counts as older than what the person changes now.
+    stored.current = { ...before, content }
+    try {
+      const id = await onSave(before.id, changes)
+      stored.current = { ...stored.current, id }
+    } catch (error) {
+      stored.current = before
+      throw error
+    }
+  })
 
-  async function save() {
-    setError('')
-    if (!DATE.test(form.datum)) {
-      setError('date')
-      return
-    }
-    if (!form.essen.trim() && !form.marker.length) {
-      setError('empty')
-      return
-    }
-    setBusy(true)
-    const ok = await onSave({
-      ...form,
-      essen: form.essen.trim(),
-      getraenke: form.getraenke.trim(),
-      dauer: form.dauer.trim(),
-      notiz: form.notiz.trim(),
-      backHerkunft: hasBack ? form.backHerkunft : '',
-      backTeig: hasBack ? form.backTeig : '',
-    })
-    setBusy(false)
-    if (!ok) setError('save')
-  }
+  const set = <K extends keyof MealContent>(key: K, value: MealContent[K]) => setForm((f) => ({ ...f, [key]: value }))
+  const hasBack = isBread(form)
 
   return (
-    <div className="stack">
+    <div className="stack" onBlur={() => void save.flush()}>
       <div className="ui-card">
         <div className="block-head">
-          <h2>{editing ? texts.editEntry : texts.newMeal}</h2>
-          {editing && <span className="hint">{texts.editingHint}</span>}
+          <h2>{initial.id ? texts.editEntry : texts.newMeal}</h2>
+          <span className="hint">{texts.savesItself}</span>
         </div>
         <div className="row2">
           <label className="field">
@@ -238,22 +229,8 @@ export function MealForm({ initial, editing, focusSymptoms, disabled, onSave, on
       </div>
 
       <div className="actions">
-        <button
-          type="button"
-          className="ui-btn ui-btn--primary"
-          disabled={busy || disabled}
-          onClick={() => void save()}
-        >
-          {editing ? texts.saveChanges : texts.saveMeal}
-        </button>
-        {editing && (
-          <button type="button" className="ui-btn ui-btn--secondary" onClick={onCancel}>
-            {texts.cancel}
-          </button>
-        )}
-        <span className="err" role="alert">
-          {error && texts.errors[error]}
-        </span>
+        <DoneButtons save={save} onDone={onDone} />
+        <SaveState save={save} invalid={problem && texts.problems[problem]} />
       </div>
     </div>
   )

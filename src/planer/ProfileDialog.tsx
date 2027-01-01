@@ -8,7 +8,6 @@ import { wholeNumber } from './numbers'
 import { usePlanner } from './page'
 import { Field, FormDialog } from './parts'
 import { PROFILE_TEXTS } from './profiles.texts'
-import { useSave } from './useSave'
 
 /** 'Rotes Fleisch, Lachs,' as ['Rotes Fleisch', 'Lachs']. */
 function splitList(text: string): string[] {
@@ -31,13 +30,12 @@ type Props = {
 
 export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
   const api = usePlanner()
-  const save = useSave()
   const texts = useTexts(PROFILE_TEXTS)
   const common = useTexts(COMMON)
   const [name, setName] = useState(profile?.name ?? '')
   const [description, setDescription] = useState(profile?.description ?? '')
-  // The list fields keep what the person typed and are split only on blur and on save. Splitting on each
-  // key and showing the joined result dropped every comma and space the moment it was typed.
+  // The list fields keep what the person typed and show the split list only on blur. Showing it on each key
+  // dropped every comma and space the moment it was typed.
   const [excluded, setExcluded] = useState((profile?.excludedIngredients ?? []).join(', '))
   const [cuisines, setCuisines] = useState((profile?.cuisinePreferences ?? []).join(', '))
   const [complexity, setComplexity] = useState(profile?.complexityRange ?? 2)
@@ -52,33 +50,26 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
     setAssignedTo((ids) => (ids.includes(personId) ? ids.filter((id) => id !== personId) : [...ids, personId]))
   }
 
-  async function submit() {
-    // From the raw text: Enter submits without a blur.
-    const fields = {
-      name: name.trim(),
-      description,
-      excludedIngredients: splitList(excluded),
-      // An empty list allows each group.
-      allowedCategories: groups.length === 0 ? [] : ALL_CATEGORIES.filter((group) => !groups.includes(group)),
-      cuisinePreferences: splitList(cuisines),
-      complexityRange: complexity,
-      maxPrepTimeMins,
-      assignedTo,
-    }
-    const saved = await save.run(async () => {
-      await (profile ? api.updateProfile(profile.id, fields) : api.createProfile(fields))
-      await onSaved()
-    })
-    if (saved) onClose()
+  const fields = {
+    name: name.trim(),
+    description,
+    excludedIngredients: splitList(excluded),
+    // An empty list allows each group.
+    allowedCategories: groups.length === 0 ? [] : ALL_CATEGORIES.filter((group) => !groups.includes(group)),
+    cuisinePreferences: splitList(cuisines),
+    complexityRange: complexity,
+    maxPrepTimeMins: maxPrepTimeMins ?? null,
+    assignedTo,
   }
 
   return (
     <FormDialog
       title={profile ? texts.editProfile : texts.newProfile}
-      save={save}
-      submitDisabled={!name.trim() || maxPrepInvalid || groupsInvalid}
+      value={fields.name && !maxPrepInvalid && !groupsInvalid ? fields : null}
+      write={(changed) => (profile ? api.updateProfile(profile.id, changed) : api.createProfile(changed))}
+      onSaved={onSaved}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      createLabel={profile ? undefined : common.create}
     >
       <Field label={texts.name}>
         <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required />

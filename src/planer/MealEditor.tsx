@@ -1,79 +1,67 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ownWordsOf } from '../../shared/ingredients.mjs'
+import { useEffect, useRef, useState } from 'react'
 import type { DayDetail, Meal } from '../../shared/types'
-import { useTexts } from '../language'
-import { COMMON } from './common.texts'
-import { DAY_TEXTS } from './day.texts'
+import { SaveState } from '../SaveState'
+import { useAutosave } from '../useAutosave'
 import { MEAL_TYPES } from './labels'
-import { emptyMeal, mealsToStore } from './mealDraft'
+import { emptyMeal, mealsToStore, mergedMeals, sameMeals, type MarkSources } from './mealDraft'
 import { MealSlot } from './MealSlot'
 import { usePlanner } from './page'
-import { ActionBtn, SaveProblem } from './parts'
-import { useSave } from './useSave'
 
-function useLeaveWarning(unsaved: boolean) {
-  useEffect(() => {
-    if (!unsaved) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [unsaved])
+type Props = {
+  day: DayDetail
+  marks: MarkSources
+  flatName: (id: string) => string
+  onSaved: () => Promise<void>
 }
 
-export function MealEditor({ day, onSaved }: { day: DayDetail; onSaved: () => Promise<void> }) {
+/** The meals of one day and one flat. A new day or flat needs a new editor. */
+export function MealEditor({ day, marks, flatName, onSaved }: Props) {
   const api = usePlanner()
-  const save = useSave()
-  const texts = useTexts(DAY_TEXTS)
-  const common = useTexts(COMMON)
-  // null: nothing is edited, and the page shows what the server holds.
-  const [draft, setDraft] = useState<Meal[] | null>(null)
-  const [saved, setSaved] = useState(false)
-  // The meals of the last write. They hold until a reload succeeds, which gives a new day.
-  const [written, setWritten] = useState<{ day: DayDetail; meals: Meal[] } | null>(null)
-  const meals = draft ?? (written?.day === day ? written.meals : day.meals)
-  const ownWords = useMemo(() => ownWordsOf(day.ownWords ?? []), [day.ownWords])
-  useLeaveWarning(draft !== null)
+  const { date, flatId } = day
+  const [meals, setMeals] = useState(day.meals)
+  // What the server held when this page last read or wrote the meals.
+  const [stored, setStored] = useState(day.meals)
+  const base = useRef(day.meals)
 
-  function edit(next: Meal[]) {
-    setDraft(next)
-    setSaved(false)
+  function takeStored(mine: Meal[], theirs: Meal[]) {
+    base.current = theirs
+    setStored(theirs)
+    setMeals((now) => mergedMeals(mine, now, theirs))
   }
 
-  async function store() {
-    const sent = draft
-    const ok = await save.run(async () => {
-      const plan = await api.setMealPlan(day.date, day.flatId, { meals: mealsToStore(meals) })
-      setWritten({ day, meals: plan.meals })
-      await onSaved()
-    })
-    if (!ok) return
-    // What the person typed while the write ran stays unsaved.
-    setDraft((now) => (now === sent ? null : now))
-    setSaved(true)
+  // Another page or window can have planned a meal since.
+  useEffect(() => {
+    if (!sameMeals(base.current, day.meals)) takeStored(base.current, day.meals)
+  }, [day.meals])
+
+  async function write(mine: Meal[]) {
+    if (sameMeals(mine, base.current)) return
+    const theirs = (await api.getDay(date, flatId)).meals
+    const plan = await api.setMealPlan(date, flatId, { meals: mergedMeals(base.current, mine, theirs) })
+    takeStored(mine, plan.meals)
+    await onSaved()
   }
+
+  const save = useAutosave(mealsToStore(meals, stored), write, {
+    leave: (mine) => api.setMealPlan(date, flatId, { meals: mine }),
+  })
 
   return (
-    <>
+    <div className="foodie-planer-stack" onBlur={() => void save.flush()}>
       {MEAL_TYPES.map((type) => (
         <MealSlot
           key={type}
           type={type}
           meals={meals.filter((meal) => meal.type === type)}
-          profile={day.mergedProfile}
-          fridge={day.fridgeIngredients}
-          ownWords={ownWords}
-          onAdd={() => edit([...meals, emptyMeal(type, day.presentPersonIds[0])])}
-          onChange={(changed) => edit(meals.map((meal) => (meal.id === changed.id ? changed : meal)))}
-          onRemove={(removed) => edit(meals.filter((meal) => meal.id !== removed.id))}
+          stored={stored}
+          marks={marks}
+          flatName={flatName}
+          onAdd={() => setMeals([...meals, emptyMeal(type, day.presentPersonIds[0])])}
+          onChange={(changed) => setMeals(meals.map((meal) => (meal.id === changed.id ? changed : meal)))}
+          onRemove={(removed) => setMeals(meals.filter((meal) => meal.id !== removed.id))}
         />
       ))}
-      <SaveProblem save={save} />
-      <div className="foodie-planer-row">
-        <ActionBtn busy={save.pending} idle={draft === null} onClick={() => void store()}>
-          {save.pending ? common.saving : common.save}
-        </ActionBtn>
-        {saved && draft === null && <span role="status">{texts.saved}</span>}
-      </div>
-    </>
+      <SaveState save={save} />
+    </div>
   )
 }

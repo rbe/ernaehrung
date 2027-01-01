@@ -27,6 +27,9 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
+// A browser refuses a larger body with keepalive. One character can need three bytes.
+const MAX_KEEPALIVE_CHARS = 20_000
+
 /** One call of the server. A failure rejects with an ApiProblem. */
 export async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, cache: 'no-store' }
@@ -34,6 +37,8 @@ export async function call<T>(method: string, url: string, body?: unknown): Prom
     init.headers = { 'content-type': 'application/json' }
     init.body = JSON.stringify(body)
   }
+  // A write goes on when the person leaves the page.
+  if (method !== 'GET') init.keepalive = String(init.body ?? '').length <= MAX_KEEPALIVE_CHARS
   const response = await send(url, init)
   if (!response.ok) throw await problemOf(response)
   if (response.status === 204) return undefined as T

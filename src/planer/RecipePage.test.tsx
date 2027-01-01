@@ -32,7 +32,8 @@ function server(stored: Recipe) {
   })
 }
 
-const lastPut = (calls: Call[]) => calls.find((call) => call.method === 'PUT' && call.url.endsWith('/r1'))?.body
+const lastPut = (calls: Call[]) =>
+  calls.filter((call) => call.method === 'PUT' && call.url.endsWith('/r1')).at(-1)?.body
 
 describe('recipe editor', () => {
   it('keeps the focus while typing in an ingredient name, and adds and removes rows', async () => {
@@ -48,7 +49,7 @@ describe('recipe editor', () => {
     await user.click(screen.getByRole('button', { name: 'Zutat 2 entfernen' }))
     await user.click(screen.getByRole('button', { name: 'Zutat hinzufügen' }))
     await user.type(screen.getAllByLabelText('Zutat')[1], 'Salz')
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
 
     await screen.findByRole('button', { name: 'Bearbeiten' })
     expect(lastPut(calls)).toMatchObject({
@@ -72,7 +73,7 @@ describe('recipe editor', () => {
     await screen.findByRole('button', { name: 'Anna: Gefällt mir (ausgewählt)' })
 
     expect(screen.getByDisplayValue('300')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
     await screen.findByRole('button', { name: 'Bearbeiten' })
     expect(lastPut(calls)).toMatchObject({ ingredients: [{ quantity: '300' }, { name: 'Paprika' }] })
   })

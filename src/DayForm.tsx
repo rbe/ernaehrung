@@ -2,58 +2,32 @@ import { useEffect, useRef, useState } from 'react'
 import { Seg } from './controls'
 import { TEXTS } from './DayForm.texts'
 import { useTexts } from './language'
+import { changedFields, without } from './mealContent'
 import { DATE, OPTS, blankDay, type Tag } from './model'
 import { rebased } from './rebase'
+import { SaveState } from './SaveState'
+import { useAutosave } from './useAutosave'
 
 type Props = {
   date: string
-  tage: Record<string, Tag>
-  disabled: boolean
+  stored: Tag | undefined
   onDateChange: (date: string) => void
-  onSave: (day: Tag) => Promise<boolean>
+  onSave: (date: string, changes: Partial<DayContent>) => Promise<void>
 }
 
-export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
+type DayContent = Omit<Tag, 'datum' | 'geaendert'>
+
+const contentOf = (day: Tag): DayContent => without(day, 'datum', 'geaendert')
+
+const contentToStore = (form: DayContent): DayContent => ({
+  ...form,
+  bewegung: form.bewegung.trim(),
+  medikamente: form.medikamente.trim(),
+  notiz: form.notiz.trim(),
+})
+
+export function DayForm({ onDateChange, ...day }: Props) {
   const texts = useTexts(TEXTS)
-  const [form, setForm] = useState<Tag>(() => tage[date] ?? blankDay(date))
-  const [error, setError] = useState<'' | keyof typeof texts.errors>('')
-  const [busy, setBusy] = useState(false)
-
-  // Load the stored day whenever the date changes. New stored values for the same
-  // date do not overwrite what is being typed.
-  const stored = tage[date]
-  const base = useRef({ date, day: form })
-  useEffect(() => {
-    const before = base.current
-    const day = stored ?? blankDay(date)
-    base.current = { date, day }
-    if (before.date === date) {
-      setForm((f) => rebased(f, before.day, day))
-      return
-    }
-    setForm(day)
-    setError('')
-  }, [date, stored])
-
-  const set = <K extends keyof Tag>(key: K, value: Tag[K]) => setForm((f) => ({ ...f, [key]: value }))
-
-  async function save() {
-    setError('')
-    if (!DATE.test(form.datum)) {
-      setError('date')
-      return
-    }
-    setBusy(true)
-    const ok = await onSave({
-      ...form,
-      bewegung: form.bewegung.trim(),
-      medikamente: form.medikamente.trim(),
-      notiz: form.notiz.trim(),
-    })
-    setBusy(false)
-    if (!ok) setError('save')
-  }
-
   return (
     <div className="stack">
       <div className="ui-card">
@@ -63,8 +37,49 @@ export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
         </div>
         <label className="field narrow">
           <span className="lbl">{texts.date}</span>
-          <input type="date" id="d-datum" value={date} onChange={(e) => onDateChange(e.target.value)} />
+          <input type="date" id="d-datum" value={day.date} onChange={(e) => onDateChange(e.target.value)} />
         </label>
+      </div>
+      <DayFields key={day.date} {...day} />
+    </div>
+  )
+}
+
+/** The fields of one day. The date stands outside, so that it keeps the focus when the day changes. */
+function DayFields({ date, stored, onSave }: Omit<Props, 'onDateChange'>) {
+  const texts = useTexts(TEXTS)
+  const [form, setForm] = useState<DayContent>(() => contentOf(stored ?? blankDay(date)))
+  // What the file holds as far as this form knows.
+  const base = useRef(contentToStore(form))
+
+  // What another window or the assistant changed meanwhile does not overwrite what is being typed.
+  useEffect(() => {
+    const before = base.current
+    const content = contentToStore(contentOf(stored ?? blankDay(date)))
+    base.current = content
+    setForm((f) => rebased(f, before, content))
+  }, [date, stored])
+
+  const isDay = DATE.test(date)
+  const save = useAutosave(isDay ? contentToStore(form) : null, async (content) => {
+    const before = base.current
+    const changes = changedFields(before, content)
+    if (Object.keys(changes).length === 0) return
+    // At once, so that the answer of the file counts as older than what the person changes now.
+    base.current = content
+    try {
+      await onSave(date, changes)
+    } catch (error) {
+      base.current = before
+      throw error
+    }
+  })
+
+  const set = <K extends keyof DayContent>(key: K, value: DayContent[K]) => setForm((f) => ({ ...f, [key]: value }))
+
+  return (
+    <div className="stack" onBlur={() => void save.flush()}>
+      <div className="ui-card">
         <div className="field">
           <span className="lbl">{texts.stoolType}</span>
           <Seg label={texts.stool} options={OPTS.stuhl} value={form.stuhl} onChange={(v) => set('stuhl', v)} />
@@ -127,17 +142,7 @@ export function DayForm({ date, tage, disabled, onDateChange, onSave }: Props) {
         </label>
       </div>
       <div className="actions">
-        <button
-          type="button"
-          className="ui-btn ui-btn--primary"
-          disabled={busy || disabled}
-          onClick={() => void save()}
-        >
-          {texts.save}
-        </button>
-        <span className="err" role="alert">
-          {error && texts.errors[error]}
-        </span>
+        <SaveState save={save} invalid={texts.noDate} />
       </div>
     </div>
   )

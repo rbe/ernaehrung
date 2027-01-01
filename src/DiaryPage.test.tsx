@@ -1,30 +1,48 @@
 // @vitest-environment happy-dom
-// id: ADR-2026-12-29-fvt
-import { cleanup, render, screen } from '@testing-library/react'
+// id: ADR-2026-12-29-fvt, ADR-2027-01-01-x5z
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DiaryPage } from './DiaryPage'
-import { blankDay, blankMeal, today, type Tagebuch } from './model'
+import { blankDay, blankMeal, today, type Eintrag, type Tag, type Tagebuch } from './model'
 
-let revision: number
 let diary: Tagebuch
+let writes: { method: string; url: string; body: Record<string, unknown> | undefined }[]
+let fails: boolean
 
-/** The diary file, as another program and the page see it. */
-function change(next: Partial<Tagebuch>) {
-  diary = { ...diary, ...next }
-  revision += 1
+/** The routes for one record: a write changes only the fields that it names. */
+function answer(method: string, url: string, body: Record<string, unknown> = {}): Response {
+  const [kind, key = ''] = url.split('/').slice(3)
+  if (method === 'GET') return Response.json({ path: 'x', revision: '1', data: diary })
+  if (fails) return Response.json({ error: 'kaputt' }, { status: 500 })
+  if (kind === 'tage') {
+    const day = { ...(diary.tage[key] ?? blankDay(key)), ...body } as Tag
+    diary = { ...diary, tage: { ...diary.tage, [key]: day } }
+    return Response.json({ datum: key })
+  }
+  if (method === 'POST') {
+    const meal = { ...blankMeal(), ...body, id: `m${diary.eintraege.length + 1}` } as Eintrag
+    diary = { ...diary, eintraege: [...diary.eintraege, meal] }
+    return Response.json({ id: meal.id, datum: meal.datum }, { status: 201 })
+  }
+  if (method === 'DELETE') {
+    diary = { ...diary, eintraege: diary.eintraege.filter((meal) => meal.id !== key) }
+    return new Response(null, { status: 204 })
+  }
+  const eintraege = diary.eintraege.map((meal) => (meal.id === key ? ({ ...meal, ...body } as Eintrag) : meal))
+  diary = { ...diary, eintraege }
+  return Response.json({ id: key, datum: today() })
 }
 
 beforeEach(() => {
-  revision = 1
   diary = { eintraege: [], tage: {} }
+  writes = []
+  fails = false
   vi.stubGlobal('scrollTo', vi.fn())
-  vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
-    if (init?.method !== 'PUT') return Response.json({ path: 'x', revision: String(revision), data: diary })
-    const body = JSON.parse(String(init.body)) as { data: Tagebuch; revision: string }
-    if (body.revision !== String(revision)) return Response.json({ error: 'conflict' }, { status: 409 })
-    change(body.data)
-    return Response.json({ revision: String(revision) })
+  vi.stubGlobal('fetch', async (url: string, { method = 'GET', body }: RequestInit = {}) => {
+    const sent = body ? (JSON.parse(String(body)) as Record<string, unknown>) : undefined
+    if (method !== 'GET') writes.push({ method, url, body: sent })
+    return answer(method, url, sent)
   })
 })
 afterEach(() => {
@@ -33,33 +51,103 @@ afterEach(() => {
   window.location.hash = ''
 })
 
-it('keeps the day that the assistant changed when the open form saves after a reload', async () => {
-  const user = userEvent.setup()
-  const { container } = render(<DiaryPage apiBase="" />)
-  await user.click(await screen.findByText('Tag (Stuhlgang, Schlaf, Stress)'))
-  await user.type(container.querySelector('#d-notiz')!, 'getippt')
-  change({ tage: { [today()]: { ...blankDay(today()), stuhl: '4' } } })
+const field = (container: HTMLElement, selector: string) =>
+  waitFor(() => {
+    const found = container.querySelector(selector)
+    if (!found) throw new Error(`${selector} is not on the page`)
+    return found
+  })
+const stored = () => screen.findByText('Gespeichert.')
 
-  await user.click(screen.getByRole('button', { name: /speichern/i }))
-  await user.click(await screen.findByRole('button', { name: 'Neu laden' }))
-  await user.click(screen.getByRole('button', { name: /speichern/i }))
+describe('the form of a day', () => {
+  it('keeps the day that the assistant changed while the form is open', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<DiaryPage apiBase="" />)
+    await user.click(await screen.findByText('Tag (Stuhlgang, Schlaf, Stress)'))
+    diary = { ...diary, tage: { [today()]: { ...blankDay(today()), stuhl: '4' } } }
+    await user.type(container.querySelector('#d-notiz')!, 'getippt')
 
-  await vi.waitFor(() => expect(diary.tage[today()]).toMatchObject({ stuhl: '4', notiz: 'getippt' }))
+    await stored()
+    expect(writes).toEqual([{ method: 'PUT', url: `/api/tagebuch/tage/${today()}`, body: { notiz: 'getippt' } }])
+    expect(diary.tage[today()]).toMatchObject({ stuhl: '4', notiz: 'getippt' })
+    expect(screen.getByRole('button', { name: '4' }).getAttribute('aria-pressed')).toBe('true')
+  })
 })
 
-it('keeps the meal that the assistant changed while the form of the meal is open', async () => {
+describe('the form of a meal', () => {
+  it('stores a new meal one time, and then only what changes', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<DiaryPage apiBase="" />)
+    await user.type(await field(container, '#f-notiz'), 'Notiz')
+    expect(screen.getByText(/Gespeichert wird, sobald/)).toBeTruthy()
+    await user.type(container.querySelector('#f-essen')!, 'Suppe ')
+    await stored()
+    expect(container.querySelector<HTMLTextAreaElement>('#f-essen')!.value).toBe('Suppe ')
+    await user.type(container.querySelector('#f-essen')!, 'mit Brot')
+    await user.tab()
+
+    await waitFor(() => expect(writes).toHaveLength(2))
+    expect(writes[0]).toMatchObject({ method: 'POST', body: { essen: 'Suppe', notiz: 'Notiz' } })
+    expect(writes[1]).toEqual({ method: 'PUT', url: '/api/tagebuch/mahlzeiten/m1', body: { essen: 'Suppe mit Brot' } })
+    expect(diary.eintraege).toHaveLength(1)
+  })
+
+  it('is blank again after the person went to the history', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<DiaryPage apiBase="" />)
+    await user.type(await field(container, '#f-essen'), 'Suppe')
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
+    expect(await screen.findByText('Suppe')).toBeTruthy()
+    await user.click(screen.getByRole('tab', { name: 'Eintragen' }))
+    expect(container.querySelector<HTMLTextAreaElement>('#f-essen')!.value).toBe('')
+    expect(diary.eintraege).toHaveLength(1)
+  })
+
+  it('keeps the meal that the assistant changed meanwhile', async () => {
+    const user = userEvent.setup()
+    const meal = { ...blankMeal(), id: 'a', datum: today(), essen: 'Suppe' }
+    diary = { ...diary, eintraege: [meal] }
+    window.location.hash = '#verlauf'
+    const { container } = render(<DiaryPage apiBase="" />)
+    await user.click(await screen.findByRole('button', { name: 'Bearbeiten' }))
+    diary = { ...diary, eintraege: [{ ...meal, essen: 'Linsensuppe' }] }
+    await user.type(container.querySelector('#f-notiz')!, 'getippt')
+
+    await stored()
+    expect(diary.eintraege[0]).toMatchObject({ essen: 'Linsensuppe', notiz: 'getippt' })
+    await waitFor(() => expect(container.querySelector<HTMLTextAreaElement>('#f-essen')!.value).toBe('Linsensuppe'))
+  })
+
+  it('keeps the text when a write fails, and tries again', async () => {
+    fails = true
+    const user = userEvent.setup()
+    const { container } = render(<DiaryPage apiBase="" />)
+    await user.type(await field(container, '#f-essen'), 'Suppe')
+    await user.tab()
+    expect((await screen.findByRole('alert')).textContent).toBe('kaputt')
+    fails = false
+    await user.click(screen.getByRole('button', { name: 'Noch einmal speichern' }))
+    await stored()
+    expect(diary.eintraege).toMatchObject([{ essen: 'Suppe' }])
+  })
+})
+
+it('removes one meal from the history', async () => {
   const user = userEvent.setup()
-  const meal = { ...blankMeal(), id: 'a', datum: today(), essen: 'Suppe' }
-  change({ eintraege: [meal] })
+  const meal = { ...blankMeal(), datum: today() }
+  diary = {
+    ...diary,
+    eintraege: [
+      { ...meal, id: 'a', essen: 'Suppe' },
+      { ...meal, id: 'b', essen: 'Brot' },
+    ],
+  }
   window.location.hash = '#verlauf'
-  const { container } = render(<DiaryPage apiBase="" />)
-  await user.click(await screen.findByRole('button', { name: /bearbeiten/i }))
-  await user.type(container.querySelector('#f-notiz')!, 'getippt')
-  change({ eintraege: [{ ...meal, essen: 'Linsensuppe' }] })
-
-  await user.click(screen.getByRole('button', { name: /speichern/i }))
-  await user.click(await screen.findByRole('button', { name: 'Neu laden' }))
-  await user.click(screen.getByRole('button', { name: /speichern/i }))
-
-  await vi.waitFor(() => expect(diary.eintraege[0]).toMatchObject({ essen: 'Linsensuppe', notiz: 'getippt' }))
+  render(<DiaryPage apiBase="" />)
+  const remove = (await screen.findAllByRole('button', { name: 'Löschen' }))[0]
+  await user.click(remove)
+  await user.click(remove)
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(writes[0].method).toBe('DELETE')
+  expect(diary.eintraege).toHaveLength(1)
 })

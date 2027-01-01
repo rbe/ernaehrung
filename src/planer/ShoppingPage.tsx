@@ -8,6 +8,7 @@ import { LoadView } from './parts'
 import { SHOPPING_TEXTS } from './shopping.texts'
 import { useLoad } from './useLoad'
 import { formatDate, isoWeekStart, todayKey } from './weekDates'
+import { useReloadOnReturn } from './useReloadOnReturn'
 import { WeekNav } from './WeekNav'
 
 function Shopping() {
@@ -25,6 +26,7 @@ function Shopping() {
       return { list, flats, persons }
     }, [api, weekStart]),
   )
+  useReloadOnReturn(load.reload)
 
   return (
     <>

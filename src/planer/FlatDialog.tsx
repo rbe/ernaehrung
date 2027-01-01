@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { Flat } from '../../shared/types'
 import { useTexts } from '../language'
+import { COMMON } from './common.texts'
 import { FLAT_TEXTS } from './flats.texts'
 import { LABELS } from './labels'
 import { usePlanner } from './page'
 import { Field, FormDialog } from './parts'
-import { useSave } from './useSave'
 
 export type FlatDraft = Pick<Flat, 'name' | 'type' | 'isPrimary'> & { id?: string; address?: string; notes?: string }
 
@@ -14,34 +14,28 @@ type Props = { flat: FlatDraft; onClose: () => void; onSaved: () => Promise<void
 /** Creates a flat, or changes the flat with the id of the draft. */
 export function FlatDialog({ flat, onClose, onSaved }: Props) {
   const api = usePlanner()
-  const save = useSave()
   const texts = useTexts(FLAT_TEXTS)
+  const common = useTexts(COMMON)
   const labels = useTexts(LABELS)
   const [draft, setDraft] = useState(flat)
   const change = (patch: Partial<FlatDraft>) => setDraft((before) => ({ ...before, ...patch }))
 
-  async function submit() {
-    const fields = {
-      name: draft.name.trim(),
-      type: draft.type,
-      isPrimary: draft.isPrimary,
-      address: draft.address ?? '',
-      notes: draft.notes ?? '',
-    }
-    const saved = await save.run(async () => {
-      await (flat.id ? api.updateFlat(flat.id, fields) : api.createFlat(fields))
-      await onSaved()
-    })
-    if (saved) onClose()
+  const fields = {
+    name: draft.name.trim(),
+    type: draft.type,
+    isPrimary: draft.isPrimary,
+    address: draft.address ?? '',
+    notes: draft.notes ?? '',
   }
 
   return (
     <FormDialog
       title={flat.id ? texts.editFlat : texts.newFlat}
-      save={save}
-      submitDisabled={!draft.name.trim()}
+      value={fields.name ? fields : null}
+      write={(changed) => (flat.id ? api.updateFlat(flat.id, changed) : api.createFlat(changed))}
+      onSaved={onSaved}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      createLabel={flat.id ? undefined : common.create}
     >
       <Field label={texts.name}>
         <input value={draft.name} onChange={(event) => change({ name: event.target.value })} maxLength={200} required />

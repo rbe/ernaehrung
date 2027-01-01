@@ -1,5 +1,5 @@
 import { Btn, Card, EmptyState, ErrorState, PageHead } from '@rbe/orgme-ui'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { Person } from '../../shared/types'
 import { ColourChoice, Swatch } from './ColourChoice'
 import { useTexts } from '../language'
@@ -114,33 +114,31 @@ type PersonDialogProps = {
 
 function PersonDialog(props: PersonDialogProps) {
   const api = usePlanner()
-  const save = useSave()
   const texts = useTexts(PERSON_TEXTS)
   const [name, setName] = useState(props.person.name)
   const [colour, setColour] = useState(props.person.color)
   const linked = props.person.orgmePerson ?? ''
   const [orgmePerson, setOrgmePerson] = useState(linked)
 
-  async function submit() {
-    const saved = await save.run(async () => {
-      await api.updatePerson(props.person.id, {
-        name: name.trim(),
-        color: colour,
-        // Only a changed link goes along, so that a second window keeps its own.
-        ...(orgmePerson !== linked && { orgmePerson: orgmePerson || null }),
-      })
-      await props.onSaved()
+  // Only a changed link goes along, so that a second window keeps its own.
+  const sentLink = useRef(linked)
+
+  async function write(fields: { name: string; color: string; link: string }) {
+    const { link, ...person } = fields
+    await api.updatePerson(props.person.id, {
+      ...person,
+      ...(link !== sentLink.current && { orgmePerson: link || null }),
     })
-    if (saved) props.onClose()
+    sentLink.current = link
   }
 
   return (
     <FormDialog
       title={texts.editPerson}
-      save={save}
-      submitDisabled={!name.trim()}
+      value={name.trim() ? { name: name.trim(), color: colour, link: orgmePerson } : null}
+      write={write}
+      onSaved={props.onSaved}
       onClose={props.onClose}
-      onSubmit={() => void submit()}
     >
       <Field label={texts.name}>
         <input value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required />

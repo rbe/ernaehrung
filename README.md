@@ -42,9 +42,12 @@ Bis Version 1.10.0 hieß das Programm `ernaehrung`. Die Variablen `ERNAEHRUNG_*`
 
 ## Essensplaner
 
-Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, Wohnungen und Profile. Die Seiten:
+Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, Wohnungen und Profile.
 
-- **Wochenplan**: wer an welchem Tag in welcher Wohnung ist. Ein Klick auf einen Tag öffnet einen Dialog für die Anwesenheit. Ist sie gesetzt, führt „Tag öffnen“ dort zu den Mahlzeiten.
+Alle Seiten speichern eine Änderung sofort, auch das Tagebuch. Neben dem Formular steht „Gespeichert.“ oder der Fehler mit einem Knopf für einen neuen Versuch. Nur eine neue Person, eine neue Wohnung, ein neues Profil und ein neues Rezept legst du mit „Anlegen“ an. Die Seiten:
+
+- **Tag planen**: Frühstück, Mittagessen, Abendessen und Snacks für einen Tag in einer Wohnung. Die Seite öffnet den heutigen Tag. Oben wechselst du den Tag und die Wohnung und hakst an, wer da ist. Neben einer Zutat steht, ob der Kühlschrank genug davon hat. Hat er zu wenig, steht dort die fehlende Menge von der Einkaufsliste.
+- **Wochenplan**: wer an welchem Tag in welcher Wohnung ist. Du wählst die Wohnung direkt in der Tabelle. In der Zeile „Mahlzeiten“ öffnet „Planen“ den Tag.
 - **Einkaufsliste**: was für die geplanten Mahlzeiten der Woche fehlt, und wer es kauft. Eine Mahlzeit zählt nur, wenn an dem Tag jemand in der Wohnung ist.
 - **Kühlschrank**: was in jeder Wohnung schon da ist, mit Menge und Haltbarkeit. Die Einkaufsliste zieht diese Mengen ab: Sind 2 Eier da und 6 nötig, stehen 4 auf der Liste. Ohne Menge, oder wenn die Einheiten nicht zusammenpassen, gilt die Zutat als genug. Was die Tage ab heute brauchen, zählt auch für die Liste einer späteren Woche. Was eine andere Wohnung nach ihren eigenen Mahlzeiten übrig hat, steht zum Mitbringen auf der Liste. Ein- und Mehrzahl und gleiche Lebensmittel wie „Möhre“ und „Karotte“ gelten als derselbe Name. Das Datum ändert die Liste nicht.
 - **Rezepte**: Rezepte anlegen, bewerten und in den Plan eintragen.
@@ -124,7 +127,7 @@ Unter „Daten“ in der App:
 - **Exportieren** als CSV (Semikolon, UTF-8, öffnet sich in Excel oder Numbers) oder als JSON mit allen Feldern.
 - **Importieren** aus dem CSV-Export des Claude-Artefakts oder aus einer JSON-Sicherung dieser App. Mahlzeiten, die schon im Tagebuch stehen, werden übersprungen. Leere Tagesfelder werden ergänzt, nichts wird gelöscht.
 
-Die Datei `data/tagebuch.json` lässt sich auch direkt sichern oder von Hand lesen. Beim Speichern prüft der Server, ob sich die Datei seit dem Laden geändert hat, zum Beispiel durch ein zweites Browserfenster. Dann wird nichts überschrieben, und die App bittet ums Neuladen.
+Die Datei `data/tagebuch.json` lässt sich auch direkt sichern oder von Hand lesen. Das Formular speichert nur die Felder, die du geändert hast. Ein zweites Browserfenster oder der Assistent überschreibt deshalb nichts anderes. Der Import schreibt die ganze Datei. Hat sie sich seit dem Laden geändert, wird nichts überschrieben, und die App bittet ums Neuladen.
 
 ## Podman
 

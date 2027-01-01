@@ -39,7 +39,7 @@ describe('profile list fields', () => {
     const cuisines = screen.getByLabelText<HTMLInputElement>('Küchen (kommagetrennt)')
     await user.type(cuisines, 'Süd Indisch , Thai')
     expect(cuisines.value).toBe('Süd Indisch , Thai')
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.click(screen.getByRole('button', { name: 'Anlegen' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
@@ -59,7 +59,7 @@ describe('profile list fields', () => {
     await user.click(edit)
     const excluded = screen.getByLabelText<HTMLInputElement>('Ausgeschlossene Zutaten (kommagetrennt)')
     await user.type(excluded, ', Fisch und Meeresfrüchte')
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(document.activeElement).toBe(edit)
@@ -80,7 +80,7 @@ describe('food groups of a profile', () => {
     const user = userEvent.setup()
     render(<ProfilesPage apiBase="" />)
     await user.click(await screen.findByRole('button', { name: 'Vegetarisch bearbeiten' }))
-    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Speichern' })
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Fertig' })
     return { calls, user, save }
   }
   const group = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name })
@@ -101,12 +101,13 @@ describe('food groups of a profile', () => {
   })
 
   it('refuses a profile that excludes each group, and says why', async () => {
-    const { user, save } = await open({ ...PROFILE, allowedCategories: ['oils'] })
+    const { calls, user, save } = await open({ ...PROFILE, allowedCategories: ['oils'] })
     await user.click(group('Öle'))
     expect(screen.getByRole('alert').textContent).toBe('Mindestens eine Gruppe muss erlaubt bleiben.')
-    expect(save.disabled || save.getAttribute('aria-disabled') === 'true').toBe(true)
-    await user.click(group('Öle'))
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('status').textContent).toBe('Noch nicht gespeichert: Ein Feld fehlt oder passt nicht.')
+    await user.click(save)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.some((call) => call.method === 'PUT')).toBe(false)
   })
 })
 
@@ -131,7 +132,7 @@ describe('profiles page in English', () => {
     expect(calls).toHaveLength(before)
     expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Familie')
     await user.type(screen.getByLabelText('Excluded ingredients (separated by commas)'), 'Lachs')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Create' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({

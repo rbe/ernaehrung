@@ -1,7 +1,8 @@
 import type { SubsystemPageProps } from '@rbe/orgme-contract'
 import { EmptyState, ErrorState, PageHead } from '@rbe/orgme-ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ConflictError, loadDiary, saveDiary } from './api'
+import type { EintragInput, EintragPatch } from '../shared/types'
+import { changeDay, changeMeal, ConflictError, createMeal, deleteMeal, loadDiary, saveDiary } from './api'
 import { Analysis } from './Analysis'
 import { DataPanel } from './DataPanel'
 import { DayForm } from './DayForm'
@@ -11,7 +12,8 @@ import { History } from './History'
 import { useTexts } from './language'
 import { MealForm } from './MealForm'
 import { Seg } from './controls'
-import { blankMeal, newId, today, type Eintrag, type Tag, type Tagebuch } from './model'
+import type { MealContent } from './mealContent'
+import { blankMeal, today, type Eintrag, type Tagebuch } from './model'
 import type { MergeResult } from './transfer'
 
 const TABS = ['eintragen', 'verlauf', 'auswertung', 'anleitung', 'daten'] as const
@@ -25,6 +27,9 @@ function tabFromHash(): TabId {
   return TABS.find((id) => id === hash) ?? 'eintragen'
 }
 
+/** The meal in the form. Another key is another form. */
+type OpenMeal = { key: number; entry: Eintrag; focusSymptoms: boolean }
+
 /** The props of rule 9 of the contract that the diary uses. */
 export type DiaryPageProps = Pick<SubsystemPageProps, 'apiBase' | 'language'>
 
@@ -37,39 +42,50 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
   const [banner, setBanner] = useState<Problem>('')
   const [tab, setTabState] = useState<TabId>(tabFromHash)
   const [mode, setMode] = useState<Mode>('meal')
-  const [draft, setDraft] = useState<Eintrag>(() => blankMeal())
-  const [editing, setEditing] = useState(false)
-  const [focusSymptoms, setFocusSymptoms] = useState(false)
+  const [open, setOpen] = useState<OpenMeal>(() => ({ key: 0, entry: blankMeal(), focusSymptoms: false }))
   const [dayDate, setDayDate] = useState(today())
   const [toast, setToast] = useState<Toast>('')
   const revision = useRef('')
   const current = useRef<Tagebuch | null>(null)
   const chain = useRef<Promise<unknown>>(Promise.resolve())
 
-  const reload = useCallback(async () => {
-    try {
-      const file = await loadDiary(apiBase)
-      revision.current = file.revision
-      current.current = file.data
-      setDiary(file.data)
-      setDraft((open) => (open.id && file.data.eintraege.find((e) => e.id === open.id)) || open)
-      setFilePath(file.path)
-      setLoadError(false)
-      setBanner('')
-    } catch {
-      setLoadError(true)
-    }
-  }, [apiBase])
+  /** Loads the diary. `saved` names the entry that the form with this key just stored. */
+  const reload = useCallback(
+    async (saved?: { key: number; id: string }) => {
+      try {
+        const file = await loadDiary(apiBase)
+        revision.current = file.revision
+        current.current = file.data
+        setDiary(file.data)
+        setOpen((now) => {
+          const id = saved?.key === now.key ? saved.id : now.entry.id
+          return { ...now, entry: file.data.eintraege.find((e) => e.id === id) ?? now.entry }
+        })
+        setFilePath(file.path)
+        setLoadError(false)
+        setBanner('')
+      } catch {
+        setLoadError(true)
+      }
+    },
+    [apiBase],
+  )
 
   useEffect(() => {
     void reload()
   }, [reload])
 
+  const showTab = useCallback((next: TabId) => {
+    // A stored meal does not stay in the form, or the next meal would overwrite it.
+    if (next !== 'eintragen') setOpen(({ key }) => ({ key: key + 1, entry: blankMeal(), focusSymptoms: false }))
+    setTabState(next)
+  }, [])
+
   useEffect(() => {
-    const onHash = () => setTabState(tabFromHash())
+    const onHash = () => showTab(tabFromHash())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [])
+  }, [showTab])
 
   useEffect(() => {
     if (!toast) return
@@ -78,7 +94,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
   }, [toast])
 
   function setTab(next: TabId) {
-    setTabState(next)
+    showTab(next)
     if (window.location.hash.slice(1) !== next) history.replaceState(null, '', `#${next}`)
     window.scrollTo(0, 0)
   }
@@ -104,34 +120,29 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
     return run
   }
 
-  async function saveMeal(entry: Eintrag): Promise<boolean> {
-    const now = new Date().toISOString()
-    const saved: Eintrag = { ...entry, id: entry.id || newId(), erstellt: entry.erstellt || now, geaendert: now }
-    const ok = await persist((d) => {
-      const exists = d.eintraege.some((e) => e.id === saved.id)
-      return {
-        ...d,
-        eintraege: exists ? d.eintraege.map((e) => (e.id === saved.id ? saved : e)) : [...d.eintraege, saved],
-      }
-    })
-    if (ok) {
-      setToast('saved')
-      resetMeal()
-      setTab('verlauf')
+  async function saveMeal(id: string, changes: Partial<MealContent>): Promise<string> {
+    // The server checks each value. The form offers only values of the contract.
+    const meal = id
+      ? await changeMeal(apiBase, id, changes as EintragPatch)
+      : await createMeal(apiBase, changes as EintragInput)
+    await reload({ key: open.key, id: meal.id })
+    return meal.id
+  }
+
+  async function saveDay(date: string, changes: object): Promise<void> {
+    await changeDay(apiBase, date, changes)
+    await reload()
+  }
+
+  async function removeMeal(entry: Eintrag) {
+    try {
+      await deleteMeal(apiBase, entry.id)
+    } catch {
+      setBanner('write')
+      return
     }
-    return ok
-  }
-
-  async function saveDay(day: Tag): Promise<boolean> {
-    const saved: Tag = { ...day, geaendert: new Date().toISOString() }
-    const ok = await persist((d) => ({ ...d, tage: { ...d.tage, [saved.datum]: saved } }))
-    if (ok) setToast('daySaved')
-    return ok
-  }
-
-  async function deleteMeal(entry: Eintrag) {
-    const ok = await persist((d) => ({ ...d, eintraege: d.eintraege.filter((e) => e.id !== entry.id) }))
-    if (ok) setToast('deleted')
+    await reload()
+    setToast('deleted')
   }
 
   function importMerged(result: MergeResult): Promise<boolean> {
@@ -143,16 +154,8 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
     })
   }
 
-  function resetMeal() {
-    setDraft(blankMeal())
-    setEditing(false)
-    setFocusSymptoms(false)
-  }
-
-  function editMeal(entry: Eintrag, symptoms: boolean) {
-    setDraft(entry)
-    setEditing(true)
-    setFocusSymptoms(symptoms)
+  function editMeal(entry: Eintrag, focusSymptoms: boolean) {
+    setOpen(({ key }) => ({ key: key + 1, entry, focusSymptoms }))
     setMode('meal')
     setTabState('eintragen')
     history.replaceState(null, '', '#eintragen')
@@ -211,31 +214,21 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
               />
               {mode === 'meal' ? (
                 <MealForm
-                  initial={draft}
-                  editing={editing}
-                  focusSymptoms={focusSymptoms}
-                  disabled={loadError}
+                  key={open.key}
+                  initial={open.entry}
+                  focusSymptoms={open.focusSymptoms}
                   onSave={saveMeal}
-                  onCancel={() => {
-                    resetMeal()
-                    setTab('verlauf')
-                  }}
+                  onDone={() => setTab('verlauf')}
                 />
               ) : (
-                <DayForm
-                  date={dayDate}
-                  tage={diary.tage}
-                  disabled={loadError}
-                  onDateChange={setDayDate}
-                  onSave={saveDay}
-                />
+                <DayForm date={dayDate} stored={diary.tage[dayDate]} onDateChange={setDayDate} onSave={saveDay} />
               )}
             </>
           )}
           {tab === 'verlauf' && (
             <>
               <h2>{texts.history}</h2>
-              <History diary={diary} onEdit={editMeal} onEditDay={editDay} onDelete={(e) => void deleteMeal(e)} />
+              <History diary={diary} onEdit={editMeal} onEditDay={editDay} onDelete={(e) => void removeMeal(e)} />
             </>
           )}
           {tab === 'auswertung' && (
