@@ -16,7 +16,8 @@ The owner links a person of the food planner to a person of OrgMe on the page of
 - Question: should persons link to OrgMe? Answer of the owner, 2027-01-01: yes, in all apps, and each app still runs alone.
 - Question: link equal names automatically, suggest them, or only by hand? Answer of the owner, 2027-01-01: suggest, and the owner confirms.
 - rule change: [ADR-2026-12-25-qth](../adr/ADR-2026-12-25-qth.md), [ADR-0010](../adr/ADR-0010.md), [ADR-0002](../adr/ADR-0002.md): "Persons in all apps (you asked for erechnung and emailtodisk) should link to OrgMe", 2027-01-01.
-- size: normal, because the change adds one optional field to `persons.json` and one read route, and the contract already fixes their form.
+- size: large, because the change has 22 files. The plan said normal at first: it adds one optional field to `persons.json` and one read route.
+- plan review: an independent reviewer compared the finished change with each point of this plan, because the change became large only then. It found one point without a test, the removal in the dialog, and the test is there now.
 - boundary: `server/planer/records.mjs` owns the field `orgmePerson`, the schemas check it, and a page gets the persons of OrgMe only through the prop `persons` of the shell. The pattern is the existing change of one record with `PUT`.
 - security: the id is an input with 1 to 200 characters, and `GET /persons` needs the token of OrgMe.
 - privacy: the planner stores only the id. `GET /persons` answers the names of the linked persons to OrgMe on the same machine.
