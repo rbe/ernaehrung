@@ -1,7 +1,7 @@
 // What an ingredient name means: which foods it holds, whether a profile excludes it, and whether two names are
 // the same food (docs/adr/ADR-2026-12-25-qth.md, rule 14). Nothing here reads a file or asks an AI.
 
-import { ALL_CATEGORIES, FALSE_ENDS, KINDS, PLANT_BASES, SYNONYMS, WHOLE_WORDS } from './foods.mjs'
+import { ALL_CATEGORIES, FALSE_ENDS, FALSE_STARTS, KINDS, PLANT_BASES, SYNONYMS, WHOLE_WORDS } from './foods.mjs'
 
 export { ALL_CATEGORIES }
 
@@ -97,6 +97,7 @@ const KIND_OF_NAME = new Map(KINDS.flatMap((kind) => kind.names.map((name) => [p
 const ENDINGS = new Set(['', 'e', 'n', 'en', 'er', 'ern', 's', 'es', 'ol', 'chen'])
 
 // Mangoeis and Himbeereis, and not Basmatireis.
+const BERRY_ICE = /beereis$/
 const ICE_CREAM = /(\p{L}{2}[^rw]|beer)eis$/u
 const wholeWords = new Set(WHOLE_WORDS.map(fold))
 
@@ -106,8 +107,8 @@ const wholeWords = new Set(WHOLE_WORDS.map(fold))
  */
 function positionIn(token, word) {
   if (word === 'eis' && ICE_CREAM.test(token)) return token.length - word.length
-  if (word.length < MIN_PART + 1 || wholeWords.has(word))
-    return token.startsWith(word) && ENDINGS.has(token.slice(word.length)) ? 0 : -1
+  if (word === 'reis' && BERRY_ICE.test(token)) return -1
+  if (word.length < MIN_PART + 1) return token.startsWith(word) && ENDINGS.has(token.slice(word.length)) ? 0 : -1
   for (let at = token.indexOf(word); at >= 0; at = token.indexOf(word, at + 1)) {
     const rest = token.slice(at + word.length)
     if ((at === 0 || at >= MIN_PART) && (ENDINGS.has(rest) || rest.length >= MIN_PART)) return at
@@ -119,6 +120,7 @@ function positionIn(token, word) {
 const foodsInToken = remembered((token) => {
   const found = []
   for (const candidate of WORDS) {
+    if (wholeWords.has(candidate.word) && stem(token) !== stem(candidate.word)) continue
     const start = positionIn(token, candidate.word)
     const end = start + candidate.word.length
     if (start >= 0 && !found.some((other) => start < other.end && end > other.start))
@@ -212,6 +214,7 @@ const SYNONYMS_OF = new Map(
 )
 
 const falseEnds = new Set(FALSE_ENDS.map(fold))
+const falseStarts = new Set(FALSE_STARTS.map(fold))
 
 /** Where an excluded word stands in a token, or -1. A word of 3 letters can also start or end it: Grüntee. */
 function excludedPosition(token, word) {
@@ -228,6 +231,7 @@ function holdsWord(token, word) {
   return !foodsInToken(token).some(
     (food) =>
       (falseEnds.has(food.word) && food.start < at && food.end > at) ||
+      (falseStarts.has(food.word) && food.start === at) ||
       (food.start === at && isPlantBased(token, '', food)),
   )
 }

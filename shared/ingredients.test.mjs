@@ -69,6 +69,8 @@ describe('food groups of a name', () => {
     ['Schnecken', ['seafood']],
     ['Käseschnecken', ['dairy']],
     ['Gemüseplätzli', ['vegetables']],
+    ['Holunderbeereis', ['dairy']],
+    ['Füllung (Sellerie, Speck)', ['processedMeat', 'redMeat', 'vegetables']],
     ['Linsenbolognaise', ['legumes']],
     ['Himbeeressig', ['condiments']],
     ['Branntweinessig', ['condiments']],
@@ -345,4 +347,13 @@ describe('an own word', () => {
     expect(isKnown('Zorbel ohne Milch')).toBe(false)
     expect(isKnown('Zorbel', own('fish'))).toBe(true)
   })
+})
+
+it('finds cherries and snails in a longer word, and not in a tomato or a pastry', () => {
+  const finds = (term, name) => excludes({ excludedIngredients: [term], allowedCategories: ALL_CATEGORIES }, name)
+  expect(['Kirschkuchen', 'Kirschsaft', 'Sauerkirschen'].filter((name) => !finds('Kirschen', name))).toEqual([])
+  expect(finds('Kirschen', 'Kirschtomaten')).toBe(false)
+  expect(['Wellhornschnecken', 'Schneckenragout'].filter((name) => !finds('Meeresfrüchte', name))).toEqual([])
+  expect(finds('Schnecken', 'Weinbergschnecken')).toBe(true)
+  expect(finds('Schnecken', 'Zimtschnecken')).toBe(false)
 })

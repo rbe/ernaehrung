@@ -180,9 +180,17 @@ export const KINDS = [
     category: 'seafood',
     names: ['Weichtiere', 'Muscheln'],
     words: words(
-      `muschel auster tintenfisch calamari calamares kalmar oktopus octopus pulpo vongole sepia krake weinbergschnecke calamare polpo
-      seppia schnecke`,
+      `muschel auster tintenfisch calamari calamares kalmar oktopus octopus pulpo vongole sepia krake calamare polpo
+      seppia`,
     ),
+  },
+
+  {
+    id: 'snails',
+    within: ['molluscs'],
+    category: 'seafood',
+    names: ['Schnecken'],
+    words: words('schnecke weinbergschnecke meeresschnecke wellhornschnecke schneckenragout'),
   },
 
   // Milk and eggs
@@ -351,7 +359,7 @@ export const KINDS = [
       kürbis butternut butternuss butternusskürbis butterkürbis avocado olive kaper mehligkochend bambussprosse
       sprosse alge zuckermais zuckerschote zuckererbse zuckerrübe zuckerhut weinblatt eisbergsalat okra topinambur
       schwarzwurzel tamarillo gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak tomatenfilet
-      kartoffelgulasch gemüsefrikadelle gemüseburger beete rande rüebli kefe lattich krautstiel maniok cassava yuca
+      kartoffelgulasch gemüsefrikadelle gemüseburger sellerieplätzli beete rande rüebli kefe lattich krautstiel maniok cassava yuca
       yamswurzel kabis zucchetti cornichon ratatouille pelati nüsslisalat eierfrucht kirschtomate kirschpaprika
       pommes rösti cicorino`,
     ),
@@ -525,8 +533,11 @@ export const FALSE_ENDS = words(
       tomatenfilet zitronenfilet gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak`,
 )
 
+/** Known words that start with the name of another food and do not hold it: Kirschtomaten hold no Kirschen. */
+export const FALSE_STARTS = words('kirschtomate kirschpaprika')
+
 /** Words that count only when they stand alone: Nussschnecke is no snail, and Kirschkuchen holds no brandy. */
-export const WHOLE_WORDS = words('schnecke kirsch')
+export const WHOLE_WORDS = words('schnecke schnecken kirsch')
 
 /**
  * A plant word before the last part of a word: Hafermilch, Sojahack, Reismehl. That last part then does not count.
@@ -542,9 +553,7 @@ export const PLANT_BASES = [
   },
   { bases: words('erdnuss mandel cashew haselnuss kakao sesam pistazie pistazien shea'), foods: words('butter') },
   {
-    bases: words(
-      'soja tofu seitan lupine lupinen tempeh erbse erbsen bohnen linsen kichererbsen gemüse grünkern sellerie randen',
-    ),
+    bases: words('soja tofu seitan lupine lupinen tempeh erbse erbsen bohnen linsen kichererbsen gemüse grünkern'),
     foods: words(
       `fleisch hack hackfleisch gehacktes steak schnitzel gulasch geschnetzeltes filet braten frikadelle burger
       wurst wiener speck salami schinken bolognese bolognaise plätzli cervelat`,
