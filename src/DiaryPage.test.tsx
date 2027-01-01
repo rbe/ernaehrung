@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// id: ADR-2026-12-29-fvt, ADR-2027-01-01-x5z
+// id: ADR-2026-12-29-fvt ADR-2027-01-01-x5z
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
