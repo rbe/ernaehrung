@@ -1,6 +1,6 @@
 import { sameIngredient } from '../../shared/ingredients.mjs'
 import { amountOf, writeAmount } from './amounts.mjs'
-import { addDays } from './dates.mjs'
+import { addDays, isoWeekOf } from './dates.mjs'
 import { inWeek, presentAt } from './views.mjs'
 
 // The shopping list: what the planned meals need, less what is at home (rules 7 and 15).
@@ -36,8 +36,9 @@ function stockOf(flat) {
   })
 }
 
-function needOf(ingredient, flat, date) {
-  const amount = amountOf(ingredient)
+// A past day takes no amount from what is there now: what is there counts as enough for it.
+function needOf(ingredient, flat, date, today) {
+  const amount = date >= today ? amountOf(ingredient) : null
   const counted = amount?.most > 0 ? amount : null
   const size = counted?.most ?? UNDIVIDED
   return { ingredient, flat, date, amount: counted, size, missing: size, carried: [] }
@@ -71,18 +72,18 @@ function takeElsewhere(need, flats, stocks) {
   }
 }
 
-// What is at home is there now. So the meals from today on take it first, by day, and the past days last.
-function byUse(today) {
-  const isPast = (need) => Number(need.date < today)
-  return (a, b) => isPast(a) - isPast(b) || a.date.localeCompare(b.date)
+// Each flat keeps what its own meals of the week need. Only the rest is carried to another flat.
+function shareOutInWeek(needs, flats, stocks) {
+  for (const need of needs) takeAtHome(need, stocks)
+  for (const need of needs) takeElsewhere(need, flats, stocks)
 }
 
-function shareOutStock(needs, flats, today) {
+// Week by week, so that the list of a later week counts what the list of this week already gave away.
+function shareOutStock(needs, flats) {
   const stocks = new Map(flats.map((flat) => [flat.id, stockOf(flat)]))
-  const inOrder = needs.toSorted(byUse(today))
-  // Each flat keeps what its own meals need. Only the rest is carried to another flat.
-  for (const need of inOrder) takeAtHome(need, stocks)
-  for (const need of inOrder) takeElsewhere(need, flats, stocks)
+  const byDay = needs.toSorted((a, b) => a.date.localeCompare(b.date))
+  const weeks = Map.groupBy(byDay, (need) => isoWeekOf(need.date).weekStart)
+  for (const ofWeek of weeks.values()) shareOutInWeek(ofWeek, flats, stocks)
 }
 
 function amountText({ ingredient, amount, size }, part) {
@@ -111,13 +112,15 @@ function listItems(need, presence) {
   return [...carried, listItem(need, missing, { acquisitionType: 'buyFresh' }, buyer(presence, flat.id, date))]
 }
 
-function needsOf(plans, flats, presence) {
+function needsOf({ plans, flats, presence, today }) {
   return plans
     .filter((plan) => presentAt(presence, plan.date, plan.flatId).length > 0)
     .flatMap((plan) => {
       const flat = flats.find((f) => f.id === plan.flatId)
       if (!flat) return []
-      return plan.meals.flatMap((meal) => meal.ingredients).map((ingredient) => needOf(ingredient, flat, plan.date))
+      return plan.meals
+        .flatMap((meal) => meal.ingredients)
+        .map((ingredient) => needOf(ingredient, flat, plan.date, today))
     })
 }
 
@@ -128,7 +131,7 @@ function needsOf(plans, flats, presence) {
 export function shoppingList({ week, today, flats, presence, plans }) {
   const isListed = ({ date }) => inWeek(week, date)
   const counts = (plan) => isListed(plan) || (plan.date >= today && plan.date < week.weekStart)
-  const needs = needsOf(plans.filter(counts), flats, presence)
-  shareOutStock(needs, flats, today)
+  const needs = needsOf({ plans: plans.filter(counts), flats, presence, today })
+  shareOutStock(needs, flats)
   return { ...week, items: needs.filter(isListed).flatMap((need) => listItems(need, presence)) }
 }

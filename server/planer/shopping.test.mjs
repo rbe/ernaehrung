@@ -58,10 +58,29 @@ describe('rule 15: the list subtracts what is at home', () => {
     expect(shown(listOf([flat('home', item('Ei', '6'))], plans))).toEqual([['27', 'Eier', '3', '', 'buy']])
   })
 
-  it('gives what is there now to the days from today on before the past days', () => {
-    const plans = [plan('2026-12-21', 'home', need('Eier', '4')), plan('2026-12-25', 'home', need('Eier', '6'))]
-    const today = '2026-12-24'
-    expect(shown(listOf([flat('home', item('Ei', '6'))], plans, { today }))).toEqual([['21', 'Eier', '4', '', 'buy']])
+  it('takes nothing for a past day, and counts what is there as enough for it', () => {
+    const plans = [
+      plan('2026-12-21', 'home', need('Eier', '4'), need('Lauch', '1')),
+      plan('2026-12-25', 'home', need('Eier', '7')),
+    ]
+    const flats = [flat('home', item('Ei', '6'))]
+    expect(shown(listOf(flats, plans, { today: '2026-12-24' }))).toEqual([
+      ['21', 'Lauch', '1', '', 'buy'],
+      ['25', 'Eier', '1', '', 'buy'],
+    ])
+  })
+
+  it('still carries what a flat has now, whatever it needed on a past day', () => {
+    const plans = [plan('2026-12-21', 'away', need('Eier', '6')), plan('2026-12-25', 'home', need('Eier', '6'))]
+    const flats = [flat('home'), flat('away', item('Ei', '6'))]
+    expect(shown(listOf(flats, plans, { today: '2026-12-24' }))).toEqual([['25', 'Eier', '6', '', 'away']])
+  })
+
+  it('promises the same food not in two weeks', () => {
+    const plans = [plan('2026-12-25', 'home', need('Eier', '6')), plan('2026-12-30', 'away', need('Eier', '6'))]
+    const flats = [flat('home'), flat('away', item('Ei', '6'))]
+    expect(shown(listOf(flats, plans))).toEqual([['25', 'Eier', '6', '', 'away']])
+    expect(shown(listOf(flats, plans, { date: '2026-12-30' }))).toEqual([['30', 'Eier', '6', '', 'buy']])
   })
 
   it('lets the days from today up to a later week use it first, and does not list them', () => {

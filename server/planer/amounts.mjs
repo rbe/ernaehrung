@@ -4,9 +4,10 @@ const spellings = (kind, factor, ...names) => names.map((name) => [name, { kind,
 
 // Two amounts of the same kind can be subtracted. `factor` converts to the base unit of the kind.
 const UNITS = new Map([
-  ...spellings('piece', 1, '', 'stück', 'stücke', 'stueck', 'stk', 'st', 'piece', 'pieces', 'pc', 'pcs'),
+  ...spellings('piece', 1, '', 'stück', 'stücke', 'stueck', 'stk', 'st', 'x', 'piece', 'pieces', 'pc', 'pcs'),
   ...spellings('mass', 0.001, 'mg', 'milligramm'),
   ...spellings('mass', 1, 'g', 'gr', 'gramm', 'gram', 'grams'),
+  ...spellings('mass', 500, 'pfund', 'pound', 'pounds'),
   ...spellings('mass', 1000, 'kg', 'kilo', 'kilogramm', 'kilogram', 'kilograms'),
   ...spellings('volume', 1, 'ml', 'milliliter', 'millilitre', 'millilitres'),
   ...spellings('volume', 5, 'tl', 'teelöffel', 'tsp', 'teaspoon', 'teaspoons'),
@@ -21,6 +22,14 @@ const UNITS = new Map([
   ...spellings('pack', 1, 'packung', 'packungen', 'pck', 'pkg', 'pack', 'packs'),
   ...spellings('slice', 1, 'scheibe', 'scheiben', 'slice', 'slices'),
   ...spellings('clove', 1, 'zehe', 'zehen', 'clove', 'cloves'),
+  ...spellings('cup', 1, 'tasse', 'tassen', 'cup', 'cups'),
+  ...spellings('head', 1, 'kopf', 'köpfe', 'head', 'heads'),
+  ...spellings('bulb', 1, 'knolle', 'knollen', 'bulb', 'bulbs'),
+  ...spellings('bag', 1, 'tüte', 'tüten', 'beutel', 'bag', 'bags'),
+  ...spellings('cube', 1, 'würfel', 'cube', 'cubes'),
+  ...spellings('bar', 1, 'tafel', 'tafeln', 'bar', 'bars'),
+  ...spellings('stalk', 1, 'stange', 'stangen', 'stalk', 'stalks'),
+  ...spellings('sachet', 1, 'päckchen', 'sachet', 'sachets'),
 ])
 
 const FRACTIONS = { '¼': '1/4', '½': '1/2', '¾': '3/4', '⅓': '1/3', '⅔': '2/3', '⅛': '1/8' }
@@ -37,12 +46,17 @@ const tidy = (text) =>
     .replace(/\s+/g, ' ')
     .trim()
 
-function decimalOf(text) {
-  return Number((GERMAN_THOUSANDS.test(text) ? text.replaceAll('.', '') : text).replace(',', '.'))
+// Nobody plans 1500 kg: with a large unit, `1.500` is one and a half.
+const LARGE_UNIT = 1000
+
+function decimalOf(text, factor) {
+  return Number(
+    (factor < LARGE_UNIT && GERMAN_THOUSANDS.test(text) ? text.replaceAll('.', '') : text).replace(',', '.'),
+  )
 }
 
-function numberOf(text) {
-  if (!text.includes('/')) return decimalOf(text)
+function numberOf(text, factor) {
+  if (!text.includes('/')) return decimalOf(text, factor)
   const [fraction, whole = '0'] = text.split(' ').reverse()
   const [above, below] = fraction.split('/')
   return Number(whole) + Number(above) / Number(below)
@@ -69,7 +83,7 @@ export function amountOf({ quantity = '', unit = '' }) {
   const unitName = match && unitText(match[3], unit)
   if (!match || unitName === null) return null
   const { kind, factor } = unitOf(unitName)
-  const numbers = [match[1], match[2] ?? match[1]].map(numberOf)
+  const numbers = [match[1], match[2] ?? match[1]].map((text) => numberOf(text, factor))
   if (!numbers.every(Number.isFinite)) return null
   return {
     kind,
