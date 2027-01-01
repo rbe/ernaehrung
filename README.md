@@ -64,7 +64,7 @@ Der Planer schreibt seine Dateien in den Ordner `planer` neben der Tagebuchdatei
 
 ## Assistent von OrgMe
 
-Läuft das Programm in OrgMe, kann der Assistent dort das Tagebuch, die Auswertung und den Essensplaner lesen. Er kann auch Mahlzeiten und Tage eintragen, ändern und löschen, Rezepte pflegen und Mahlzeiten planen. Das geht erst, wenn du in OrgMe unter Einstellungen → KI-Assistent den Schalter „Werkzeuge von ernaehrung“ einschaltest. Neben dem Schalter steht, an welche KI die Daten gehen.
+Läuft das Programm in OrgMe, kann der Assistent dort das Tagebuch, die Auswertung und den Essensplaner lesen. Er kann auch Mahlzeiten und Tage eintragen, ändern und löschen, Rezepte pflegen, Mahlzeiten planen und den Kühlschrank führen. Das geht erst, wenn du in OrgMe unter Einstellungen → KI-Assistent den Schalter „Werkzeuge von ernaehrung“ einschaltest. Neben dem Schalter steht, an welche KI die Daten gehen.
 
 Ist die Seite des Tagebuchs offen, während der Assistent etwas ändert, zeigt sie die Änderung erst nach dem Neuladen.
 

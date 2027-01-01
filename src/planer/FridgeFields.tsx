@@ -27,6 +27,8 @@ export function FridgeFields({ draft, onChange }: Props) {
       <Field label={texts.expiresAt}>
         <input
           type="date"
+          min="1900-01-01"
+          max="2999-12-31"
           value={draft.expiresAt}
           onChange={(event) => onChange({ ...draft, expiresAt: event.target.value })}
         />

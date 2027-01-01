@@ -41,6 +41,8 @@ describe('the tools for the assistant', () => {
       'plan_meal',
       'replace_day_meals',
       'change_flat',
+      'set_fridge_item',
+      'delete_fridge_item',
     ])
   })
 

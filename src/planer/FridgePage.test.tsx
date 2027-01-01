@@ -26,7 +26,7 @@ const FILLED: Flat = {
     { ingredient: 'Reis' },
     { ingredient: 'Milch', quantity: '1', unit: 'l', expiresAt: '2027-01-05' },
     { ingredient: 'Butter', expiresAt: '2026-12-31' },
-    { ingredient: 'Äpfel', expiresAt: 'bald' },
+    { ingredient: 'Äpfel', expiresAt: '2027-02-30' },
   ],
 }
 const AWAY: Flat = { ...HOME, id: 'f2', name: 'Ferienwohnung', type: 'travel', isPrimary: false }
@@ -41,7 +41,7 @@ describe('fridge page', () => {
     const rows = screen.getAllByRole('listitem').map((row) => row.querySelector('strong')?.textContent)
     expect(rows).toEqual(['Butter', 'Milch', 'Äpfel', 'Reis'])
     expect(screen.getByText('haltbar bis 05.01.2027')).toBeTruthy()
-    expect(screen.getByText('haltbar bis bald')).toBeTruthy()
+    expect(screen.getByText('haltbar bis 2027-02-30')).toBeTruthy()
     expect(screen.getAllByText('Abgelaufen')).toHaveLength(1)
   })
 
@@ -111,6 +111,47 @@ describe('fridge page', () => {
 
     expect((await screen.findByRole('alert')).textContent).toBe('Diese Zutat ist nicht mehr im Kühlschrank.')
     expect(screen.queryByText('Milch')).toBeNull()
+  })
+
+  it('removes an ingredient and moves the focus off the buttons, so that a second Enter removes nothing', async () => {
+    const calls = fakeServer({
+      'GET /api/planer/flats': () => [
+        calls.some((call) => call.method === 'DELETE')
+          ? { ...FILLED, fridgeContents: FILLED.fridgeContents.filter((item) => item.ingredient !== 'Butter') }
+          : FILLED,
+      ],
+      'DELETE /api/planer/flats/f1/fridge/Butter': null,
+    })
+    const user = userEvent.setup()
+    render(<FridgePage apiBase="" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Butter entfernen' }))
+    const group = screen.getByRole('group', { name: 'Wohnung A' })
+    await waitFor(() => expect(document.activeElement).toBe(group))
+    await user.keyboard('{Enter}')
+
+    expect(screen.queryByText('Butter')).toBeNull()
+    expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1)
+  })
+
+  it('gives the focus back to the same ingredient when a new date changes the order', async () => {
+    const calls = fakeServer({
+      'GET /api/planer/flats': () => [
+        calls.some((call) => call.method === 'PUT')
+          ? { ...FILLED, fridgeContents: [{ ingredient: 'Butter' }, ...FILLED.fridgeContents.slice(0, 2)] }
+          : FILLED,
+      ],
+      'PUT /api/planer/flats/f1/fridge/Butter': { ingredient: 'Butter' },
+    })
+    const user = userEvent.setup()
+    render(<FridgePage apiBase="" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Butter bearbeiten' }))
+    await user.clear(within(screen.getByRole('dialog')).getByLabelText('Haltbar bis (optional)'))
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Butter bearbeiten' }))
   })
 
   it('keeps what the person typed when the write fails', async () => {

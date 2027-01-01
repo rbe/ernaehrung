@@ -16,7 +16,7 @@ function checkedItem(ingredient, input) {
   const errors = schemaErrors('FridgeItem', item)
   if (errors) throw new PlannerError(400, problemText(errors[0]))
   if (input.expiresAt !== undefined && !isCalendarDay(input.expiresAt))
-    throw new PlannerError(400, 'expiresAt ist kein Tag, den es im Kalender gibt')
+    throw new PlannerError(400, 'expiresAt muss ein Tag zwischen 1900 und 2999 sein, den es im Kalender gibt')
   return item
 }
 
@@ -34,7 +34,8 @@ export function setFridgeItem(files, flatId, ingredient, input) {
   const flat = findRecord(flats, 'flats', flatId)
   const same = isOf(ingredient)
   const others = flat.fridgeContents.filter((stored) => !same(stored))
-  if (others.length >= MAX_ITEMS) throw new PlannerError(400, `Ein Kühlschrank fasst höchstens ${MAX_ITEMS} Zutaten.`)
+  if (others.length >= MAX_ITEMS)
+    throw new PlannerError(400, `Ein Kühlschrank fasst höchstens ${MAX_ITEMS} Zutaten. Entferne zuerst eine.`)
   const addedAt = flat.fridgeContents.find(same)?.addedAt
   const stored = { ...item, ...(addedAt !== undefined && { addedAt }) }
   writeFridge(files, flats, flat, [...others, stored])
@@ -42,6 +43,7 @@ export function setFridgeItem(files, flatId, ingredient, input) {
 }
 
 export function deleteFridgeItem(files, flatId, ingredient) {
+  checkedItem(ingredient, {})
   const flats = files.readList('flats')
   const flat = findRecord(flats, 'flats', flatId)
   const same = isOf(ingredient)

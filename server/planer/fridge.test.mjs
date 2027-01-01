@@ -61,11 +61,22 @@ describe('rule 5: checks of a fridge', () => {
     [' ', {}, 'ingredient darf nicht leer sein'],
     ['x'.repeat(201), {}, 'ingredient darf höchstens 200 Zeichen haben'],
     ['Milch', { expiresAt: 'bald' }, 'expiresAt muss ein Datum im Format JJJJ-MM-TT sein'],
-    ['Milch', { expiresAt: '2027-02-30' }, 'expiresAt ist kein Tag, den es im Kalender gibt'],
+    [
+      'Milch',
+      { expiresAt: '2027-02-30' },
+      'expiresAt muss ein Tag zwischen 1900 und 2999 sein, den es im Kalender gibt',
+    ],
     ['Milch', { addedAt: '2027-01-01' }, 'addedAt ist ein unbekanntes Feld'],
   ])('refuses a misfit', async (ingredient, body, error) => {
     expect(await fridge('PUT', ingredient, body)).toMatchObject({ status: 400, body: { error } })
     expect(stored()).toEqual([])
+  })
+
+  it('refuses a name that is too long to be stored, also for a delete', async () => {
+    expect(await fridge('DELETE', 'x'.repeat(201))).toMatchObject({
+      status: 400,
+      body: { error: 'ingredient darf höchstens 200 Zeichen haben' },
+    })
   })
 
   it('holds 500 ingredients, and still changes one of them when it is full', async () => {
@@ -73,7 +84,7 @@ describe('rule 5: checks of a fridge', () => {
     await app.call('PUT', `/api/planer/flats/${home.id}`, { fridgeContents })
     expect(await fridge('PUT', 'Milch', {})).toMatchObject({
       status: 400,
-      body: { error: 'Ein Kühlschrank fasst höchstens 500 Zutaten.' },
+      body: { error: 'Ein Kühlschrank fasst höchstens 500 Zutaten. Entferne zuerst eine.' },
     })
     expect((await fridge('PUT', 'Zutat 7', { quantity: '3' })).status).toBe(200)
     expect(stored()).toHaveLength(500)

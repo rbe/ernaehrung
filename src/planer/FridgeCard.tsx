@@ -1,12 +1,12 @@
 import { Badge, Btn, Card } from '@rbe/orgme-ui'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Flat, FridgeItem } from '../../shared/types'
 import { useLanguage, useTexts } from '../language'
 import { COMMON } from './common.texts'
 import { FRIDGE_TEXTS } from './fridge.texts'
 import { FridgeAddForm } from './FridgeAddForm'
 import { FridgeItemDialog } from './FridgeItemDialog'
-import { byExpiry, isDayKey, isExpired } from './fridgeItems'
+import { byExpiry, isDayKey, isExpired, withKeys } from './fridgeItems'
 import { usePlanner } from './page'
 import { ActionBtn, SaveProblem } from './parts'
 import { useSave } from './useSave'
@@ -21,21 +21,25 @@ export function FridgeCard({ flat, onChanged }: Props) {
   const texts = useTexts(FRIDGE_TEXTS)
   const common = useTexts(COMMON)
   const remove = useSave()
+  const content = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState<FridgeItem | null>(null)
 
   // The reload also runs after a failure, because another window can have removed the ingredient.
-  const removeItem = (item: FridgeItem) =>
-    remove.run(() => api.deleteFridgeItem(flat.id, item.ingredient).finally(onChanged))
+  // The pressed button is gone then, and the focus must not land on the button that removes the next one.
+  async function removeItem(item: FridgeItem) {
+    await remove.run(() => api.deleteFridgeItem(flat.id, item.ingredient).finally(onChanged))
+    content.current?.focus()
+  }
 
   return (
     <Card title={flat.name}>
-      <div className="ernaehrung-planer-stack">
+      <div ref={content} role="group" aria-label={flat.name} tabIndex={-1} className="ernaehrung-planer-stack">
         {flat.fridgeContents.length === 0 ? (
           <p className="ui-sub">{texts.empty}</p>
         ) : (
           <ul className="ernaehrung-planer-list">
-            {byExpiry(flat.fridgeContents, language).map((item, index) => (
-              <li key={index} className="ernaehrung-planer-split">
+            {withKeys(byExpiry(flat.fridgeContents, language)).map(({ key, item }) => (
+              <li key={key} className="ernaehrung-planer-split">
                 <ItemText item={item} />
                 <span className="ernaehrung-planer-row">
                   <Btn

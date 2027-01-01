@@ -6,8 +6,12 @@ export type FridgeDraft = { quantity: string; unit: string; expiresAt: string }
 
 export const EMPTY_DRAFT: FridgeDraft = { quantity: '', unit: '', expiresAt: '' }
 
-/** The assistant and the API can store another text than a day. */
-export const isDayKey = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text)
+/** True for a real calendar day. The API can store another text. */
+export function isDayKey(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false
+  const time = Date.parse(`${text}T00:00:00Z`)
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text)
+}
 
 export function draftOf({ quantity = '', unit = '', expiresAt = '' }: FridgeItem): FridgeDraft {
   return { quantity, unit, expiresAt: isDayKey(expiresAt) ? expiresAt : '' }
@@ -41,4 +45,15 @@ export function byExpiry(items: FridgeItem[], language: Language): FridgeItem[] 
   return [...items].sort(
     (a, b) => dayOf(a).localeCompare(dayOf(b)) || a.ingredient.localeCompare(b.ingredient, language),
   )
+}
+
+/** Each item with a key that stays when the order changes. A stored list can hold a name twice. */
+export function withKeys(items: FridgeItem[]): { key: string; item: FridgeItem }[] {
+  const seen = new Map<string, number>()
+  return items.map((item) => {
+    const name = normalized(item.ingredient)
+    const count = (seen.get(name) ?? 0) + 1
+    seen.set(name, count)
+    return { key: `${count} ${name}`, item }
+  })
 }

@@ -137,8 +137,21 @@ const TOOLS = [
     'change_flat',
     'write',
     `PUT ${PLANNER}/flats/{id}`,
-    'Changes the given fields of a flat, such as fridgeContents. Every other field stays. A list replaces the stored list, ' +
-      'so read the flat first, and do not change a list that you got cut.',
+    'Changes the given fields of a flat. Every other field stays. A list replaces the stored list, ' +
+      'so read the flat first, and do not change a list that you got cut. ' +
+      'For the fridge use set_fridge_item and delete_fridge_item.',
+  ],
+  [
+    'set_fridge_item',
+    'write',
+    `PUT ${PLANNER}/flats/{id}/fridge/{ingredient}`,
+    'Puts one ingredient into the fridge of a flat, or replaces its amount and its best-before date. The other ingredients stay.',
+  ],
+  [
+    'delete_fridge_item',
+    'delete',
+    `DELETE ${PLANNER}/flats/{id}/fridge/{ingredient}`,
+    'Takes one ingredient out of the fridge of a flat. The other ingredients stay.',
   ],
 ]
 
