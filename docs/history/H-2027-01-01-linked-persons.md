@@ -35,4 +35,20 @@ A person has the optional field `orgmePerson`, `server/planer/linked-persons.mjs
 
 ## Review
 
-Not invoked yet.
+- gates: all six ran with `TOOLS=host` and passed. Skipped tests: 0. The image build needs Podman and did not run here. CI runs it.
+- security: no secret, the same listener, the id is a text of 1 to 200 characters, and `GET /persons` needs the token.
+- privacy: the planner stores only the id, and `GET /persons` answers the names of the linked persons to OrgMe on the same machine.
+- ux-ui-design: each state has a text in both languages, two persons of OrgMe with one name have a number, and the button keeps the focus.
+- api-design: the handler, the contract file, and the types changed together.
+- observability: no new log line.
+- performance: one read of `persons.json` with at most 50 persons.
+- method rule, name rule, pattern: each function does one thing, and the link uses the existing `PUT` of one person.
+- Findings, all fixed: a weaker input in a test of the proposals; `GET /persons` was missing in [ADR-0002](../adr/ADR-0002.md) and in the glossary; the setup linked one of two persons with the same name when the other was linked; two persons with the same name looked the same; the length of an id was counted in another unit than in the schema; the focus was lost after a click; the README described a page of OrgMe that this change does not build.
+- plan: proven: the page suggests an equal name and links only after a click, `PersonsPage.test.tsx`.
+- plan: proven: the dialog links any person of OrgMe and removes the link, `PersonsPage.test.tsx`.
+- plan: proven: a failed load, a deleted person, and a page without OrgMe, `PersonsPage.test.tsx`.
+- plan: proven: a name from the guided setup brings its link, `SetupPage.test.tsx`.
+- plan: proven: the field is optional, null removes it, 400 for a wrong id, 404 for an unknown person, `linked-persons.test.mjs`.
+- plan: proven: `GET /persons` answers the linked persons and needs the token, `linked-persons.test.mjs` and `subsystem.test.mjs`.
+- Left alone: nothing.
+- regression: none, this change fixes no fault.
