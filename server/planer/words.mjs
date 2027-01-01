@@ -4,7 +4,7 @@ import { PlannerError } from './errors.mjs'
 import { problemText } from './problems.mjs'
 
 // The own words: names that the word list does not know, or not fully, with the food groups that the owner gave them
-// (rule 13). Names that mean the same food are one own word, so that two forms never hold different groups.
+// (rule 14). Names that mean the same food are one own word, so that two forms never hold different groups.
 
 const MAX_WORDS = 1000
 

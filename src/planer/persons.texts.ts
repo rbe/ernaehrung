@@ -19,6 +19,17 @@ const de = {
   take: (name: string) => `${name} übernehmen`,
   noneFound: 'Keine Person mit diesem Namen.',
   more: (count: number) => `${count} weitere. Suche nach dem Namen.`,
+  shellFailed: 'Die Personen aus OrgMe wurden nicht geladen.',
+  linkedTo: 'In OrgMe verknüpft:',
+  linkedDeleted: 'Die verknüpfte Person ist in OrgMe gelöscht.',
+  sameName: 'Gleicher Name in OrgMe:',
+  link: (name: string, shellName: string) => `${name} mit ${shellName} in OrgMe verknüpfen`,
+  linkShort: 'Verknüpfen',
+  unlink: (name: string) => `Verknüpfung von ${name} mit OrgMe entfernen`,
+  unlinkShort: 'Verknüpfung entfernen',
+  orgmePerson: 'Person in OrgMe',
+  nobody: 'Keine',
+  deletedOption: 'In OrgMe gelöscht',
 }
 
 type PersonTexts = typeof de
@@ -42,6 +53,17 @@ const en: PersonTexts = {
   take: (name) => `Add ${name}`,
   noneFound: 'No person with this name.',
   more: (count) => `${count} more. Search by name.`,
+  shellFailed: 'The people of OrgMe did not load.',
+  linkedTo: 'Linked in OrgMe:',
+  linkedDeleted: 'The linked person is deleted in OrgMe.',
+  sameName: 'Same name in OrgMe:',
+  link: (name, shellName) => `Link ${name} to ${shellName} in OrgMe`,
+  linkShort: 'Link',
+  unlink: (name) => `Remove the link of ${name} to OrgMe`,
+  unlinkShort: 'Remove the link',
+  orgmePerson: 'Person in OrgMe',
+  nobody: 'Nobody',
+  deletedOption: 'Deleted in OrgMe',
 }
 
 export const PERSON_TEXTS: Record<Language, PersonTexts> = { de, en }

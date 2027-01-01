@@ -7,8 +7,8 @@ import type { Onboarding } from '../../shared/types'
 import { LanguageProvider } from '../language'
 import { fakeServer, held, type Call } from './fakeServer.test.helper'
 import { SetupPage } from './SetupPage'
-import { proposedNames } from './ShellPersons'
-import { ANNA, HOME, PROFILE } from './testData.test.helper'
+import { proposals } from './ShellPersons'
+import { ANNA, HOME, PROFILE, shellPerson } from './testData.test.helper'
 
 afterEach(() => {
   cleanup()
@@ -74,14 +74,14 @@ describe('guided setup', () => {
       'POST /api/planer/persons': { id: 'p3', name: 'Cleo', color: '#0f766e' },
     })
     const user = userEvent.setup()
-    render(<SetupPage apiBase="" persons={async () => [{ name: 'anna ' }, { name: 'Cleo' }]} />)
+    render(<SetupPage apiBase="" persons={async () => ['anna ', 'Cleo'].map(shellPerson)} />)
 
     const cleo = await screen.findByRole('button', { name: 'Cleo übernehmen' })
     expect(screen.queryByRole('button', { name: /^anna/i })).toBeNull()
     expect(calls.some((call) => call.method === 'POST')).toBe(false)
     await user.click(cleo)
 
-    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ name: 'Cleo' })
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ name: 'Cleo', orgmePerson: 'id-Cleo' })
   })
 
   it('has no proposals without a shell, and works when the shell does not answer', async () => {
@@ -97,8 +97,19 @@ describe('guided setup', () => {
   })
 
   it('proposes each name once, sorted, without the persons of the planner', () => {
-    const known = ['Zoe', 'Ärne', 'zoe', ' ', 'ANNA'].map((name) => ({ name }))
-    expect(proposedNames(known, [ANNA])).toEqual(['Ärne', 'Zoe'])
+    const known = ['Zoe', 'Ärne', 'zoe', ' ', 'ANNA'].map(shellPerson)
+    expect(proposals(known, [ANNA]).map(({ name }) => name)).toEqual(['Ärne', 'zoe'])
+  })
+
+  // id: ADR-2026-12-25-qth
+  it('links no person when two persons of the shell have the name, and hides a linked person', () => {
+    const known = [shellPerson('Zoe'), { ...shellPerson('zoe'), id: 'id-2' }, shellPerson('Annabell')]
+    expect(proposals(known, [{ ...ANNA, orgmePerson: 'id-Annabell' }])).toEqual([{ name: 'zoe' }])
+    // Also when one of the two is linked already.
+    expect(proposals(known, [{ ...ANNA, orgmePerson: 'id-2' }])).toEqual([
+      { name: 'Annabell', id: 'id-Annabell' },
+      { name: 'Zoe' },
+    ])
   })
 
   it('stores the next step when the person goes on', async () => {

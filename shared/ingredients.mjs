@@ -1,5 +1,5 @@
 // What an ingredient name means: which foods it holds, whether a profile excludes it, and whether two names are
-// the same food (docs/adr/ADR-2026-12-25-qth.md, rule 13). Nothing here reads a file or asks an AI.
+// the same food (docs/adr/ADR-2026-12-25-qth.md, rule 14). Nothing here reads a file or asks an AI.
 
 import { ALL_CATEGORIES, FALSE_ENDS, KINDS, PLANT_BASES, SYNONYMS, WHOLE_WORDS } from './foods.mjs'
 

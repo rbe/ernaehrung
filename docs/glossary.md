@@ -12,7 +12,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | CI | Continuous integration: the GitHub Actions workflow that calls the Make targets. | `.github/workflows/ci.yml` |
 | client | The TypeScript package `@rbe/ernaehrung-client`, which `publish-client.yml` publishes on a tag `client-v*`. | `client/bundle.mjs` |
 | client folder | The folder that `ORGME_AI_CLIENT_DIR` names, with the token and the certificate that the AI service writes for this program. | `server/planer/ai-service.mjs` |
-| contract | The file `shared/openapi.json`, which describes `/api/tagebuch` and the routes under it, the routes under `/api/planer/`, `/tools`, and `/jobs/{id}`. | `shared/openapi.json` |
+| contract | The file `shared/openapi.json`, which describes `/api/tagebuch` and the routes under it, the routes under `/api/planer/`, `/tools`, `/persons`, and `/jobs/{id}`. | `shared/openapi.json` |
 | day review | The once-a-day entry (German `Tag`) for stool, sleep, stress, exercise, and medication. | `src/DayForm.tsx` |
 | diary | The whole record of meal entries and day reviews, which the program stores in one JSON file (German `Tagebuch`). | `shared/diary.mjs` |
 | diary file | The file `data/tagebuch.json` that holds the diary; `--file` or `ERNAEHRUNG_FILE` changes the path. | `server/tagebuch-api.mjs` |

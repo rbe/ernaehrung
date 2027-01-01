@@ -61,7 +61,7 @@ Check lines:
 
 ## Develop
 
-The word list is in `shared/foods.mjs`, and `shared/ingredients.mjs` reads it. `compatibilityOf` and `shoppingList` of `server/planer/views.mjs` and the marks of the day page call it. The profile page shows the excluded food groups, and the profile dialog changes them. The two prompts for the AI name the excluded food groups. The version is 1.8.0.
+The word list is in `shared/foods.mjs`, and `shared/ingredients.mjs` reads it. `compatibilityOf` and `shoppingList` of `server/planer/views.mjs` and the marks of the day page call it. The profile page shows the excluded food groups, and the profile dialog changes them. The two prompts for the AI name the excluded food groups. The version is 1.9.0.
 
 `server/planer/words.mjs` keeps the own words, and `src/planer/OwnWords.tsx` is their card on the page `Ernährungsprofile`. `FoodGroupChoice.tsx` holds the checkboxes for the profile dialog and the dialog of an own word.
 

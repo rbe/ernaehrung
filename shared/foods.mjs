@@ -1,4 +1,4 @@
-// The German food words that the planner knows (docs/adr/ADR-2026-12-25-qth.md, rule 13).
+// The German food words that the planner knows (docs/adr/ADR-2026-12-25-qth.md, rule 14).
 //
 // A kind is a group of foods. `names` are the words with which a profile excludes the whole kind, and a name of one
 // word is a word of the kind too. `words` are foods of the kind. `within` names the wider kinds. `category` is the food

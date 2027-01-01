@@ -1,8 +1,12 @@
 import { ALL_CATEGORIES } from '../../shared/ingredients.mjs'
+import type { ShellPerson } from '@rbe/orgme-contract'
 import type { AiState, DayDetail, Flat, FoodProfile, Person, Recipe } from '../../shared/types'
 
 export const ANNA: Person = { id: 'p1', name: 'Anna', color: '#4f46e5' }
 export const BEN: Person = { id: 'p2', name: 'Ben', color: '#0f766e' }
+
+/** An invented person of OrgMe. */
+export const shellPerson = (name: string): ShellPerson => ({ id: `id-${name}`, name, href: `/entity/id-${name}` })
 
 export const HOME: Flat = {
   id: 'f1',
