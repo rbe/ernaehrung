@@ -115,7 +115,7 @@ describe('a week without shopping', () => {
 
     expect(
       await screen.findByText(
-        'Keine Einkäufe in dieser Woche. Es zählen nur Zutaten von geplanten Mahlzeiten an Tagen, an denen jemand in der Wohnung ist. Was dort im Kühlschrank steht, fehlt hier.',
+        'Keine Einkäufe in dieser Woche. Es zählen nur Zutaten von geplanten Mahlzeiten an Tagen, an denen jemand in der Wohnung ist.',
       ),
     ).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Zum Wochenplan' }).getAttribute('href')).toBe('woche')

@@ -2,9 +2,9 @@ import type { Language } from '../language'
 
 const de = {
   title: 'Kühlschrank',
-  sub: 'Was in jeder Wohnung schon da ist. Diese Zutaten stehen nicht auf der Einkaufsliste dieser Wohnung.',
+  sub: 'Was in jeder Wohnung schon da ist. Die Einkaufsliste zieht es ab.',
   howItCounts:
-    'Ein- und Mehrzahl gelten als gleich: „Ei“ zählt auch für „Eier“. Die Menge und das Datum ändern die Einkaufsliste nicht: Was hier steht, gilt als vorhanden.',
+    'Ein- und Mehrzahl gelten als gleich: „Ei“ zählt auch für „Eier“. Sind 2 Eier da und 6 nötig, stehen 4 auf der Einkaufsliste. Ohne Menge, oder wenn die Einheiten nicht zusammenpassen, gilt die Zutat als genug. Das Datum ändert die Einkaufsliste nicht.',
   noFlat: 'Noch keine Wohnung angelegt.',
   toFlats: 'Zu den Wohnungen',
   empty: 'Hier ist noch nichts eingetragen.',
@@ -24,9 +24,9 @@ type FridgeTexts = typeof de
 
 const en: FridgeTexts = {
   title: 'Fridge',
-  sub: 'What each flat already has. These ingredients are not on the shopping list of that flat.',
+  sub: 'What each flat already has. The shopping list subtracts it.',
   howItCounts:
-    'A German name counts in the singular and the plural: “Ei” also counts for “Eier”. The amount and the date do not change the shopping list: what is entered here counts as at home.',
+    'A German name counts in the singular and the plural: “Ei” also counts for “Eier”. With 2 eggs at home and 6 needed, the shopping list shows 4. Without an amount, or when the units do not fit together, the ingredient counts as enough. The date does not change the shopping list.',
   noFlat: 'No flat yet.',
   toFlats: 'Go to the flats',
   empty: 'Nothing is entered here yet.',

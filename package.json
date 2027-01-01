@@ -1,6 +1,6 @@
 {
   "name": "ernaehrung",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Lokales Verträglichkeitstagebuch: Mahlzeiten, Beschwerden und Muster",
   "type": "module",
   "bin": {
@@ -19,6 +19,7 @@
     "server/subsystem.mjs",
     "server/tls-cert.mjs",
     "server/planer/ai-service.mjs",
+    "server/planer/amounts.mjs",
     "server/planer/dates.mjs",
     "server/planer/errors.mjs",
     "server/planer/files.mjs",
@@ -32,6 +33,7 @@
     "server/planer/problems.mjs",
     "server/planer/recipe-ai.mjs",
     "server/planer/records.mjs",
+    "server/planer/shopping.mjs",
     "server/planer/starter-profiles.mjs",
     "server/planer/views.mjs",
     "server/planer/words.mjs",

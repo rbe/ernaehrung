@@ -98,7 +98,7 @@ const TOOLS = [
     'shopping_list',
     'read',
     `GET ${PLANNER}/shopping`,
-    'Computes the shopping list of the week of a day from the planned meals. It leaves out a day when nobody is at the flat.',
+    'Computes the shopping list of the week of a day from the planned meals. It leaves out a day when nobody is at the flat, and it subtracts what the fridges hold.',
   ],
   ['add_recipe', 'write', `POST ${PLANNER}/recipes`, 'Adds a recipe to the library. Answers it with its id.'],
   [

@@ -1,4 +1,5 @@
 // Calendar days as `YYYY-MM-DD` text. All arithmetic is in UTC, so no time zone moves a day.
+// Only localToday reads the calendar of the machine.
 
 // The years 1900 to 2999: outside them, the week of a day can leave the four-digit years.
 export function isCalendarDay(value) {
@@ -22,4 +23,9 @@ export function isoWeekOf(date) {
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
   const weekStart = addDays(date, -((weekday + 6) % 7))
   return { weekStart, weekEnd: addDays(weekStart, 6) }
+}
+
+export function localToday(now = new Date()) {
+  const twoDigits = (value) => String(value).padStart(2, '0')
+  return `${now.getFullYear()}-${twoDigits(now.getMonth() + 1)}-${twoDigits(now.getDate())}`
 }

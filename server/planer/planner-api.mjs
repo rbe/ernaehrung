@@ -1,6 +1,6 @@
 import { createJsonRoutes } from '../json-routes.mjs'
 import { AiServiceError, AI_FAILURE_TEXT, createAiService } from './ai-service.mjs'
-import { addDays, isCalendarDay, isoWeekOf, monthOf } from './dates.mjs'
+import { addDays, isCalendarDay, isoWeekOf, localToday, monthOf } from './dates.mjs'
 import { PlannerError } from './errors.mjs'
 import { createPlannerFiles, MisfitError } from './files.mjs'
 import { deleteFridgeItem, setFridgeItem } from './fridge.mjs'
@@ -28,9 +28,10 @@ import {
   suggestPrompt,
   wordsPrompt,
 } from './recipe-ai.mjs'
+import { shoppingList } from './shopping.mjs'
 import { seedStarterProfiles } from './starter-profiles.mjs'
 import { deleteWord, setWord, unknownNames, wordOverview } from './words.mjs'
-import { dayDetail, mergeProfiles, shoppingList, weekOverview } from './views.mjs'
+import { dayDetail, mergeProfiles, weekOverview } from './views.mjs'
 
 // The HTTP routes of the food planner (docs/adr/ADR-2026-12-25-qth.md).
 
@@ -133,15 +134,24 @@ async function askAboutWords(files, { body, ai, jobs }) {
   )
 }
 
+// The stored months from today to the end of the week, and the months of the week.
+function monthsUntil(files, kind, today, days) {
+  const last = monthOf(days.at(-1))
+  const ahead = files.listMonths(kind).filter((month) => month >= monthOf(today) && month <= last)
+  return [...new Set([...days.map(monthOf), ...ahead])].flatMap((month) => files.readMonth(kind, month))
+}
+
 function getShopping(files, { query }) {
   const week = isoWeekOf(requiredDay(query.get('date'), 'date'))
+  const today = localToday()
   return ok(
     shoppingList({
       week,
+      today,
       flats: files.readList('flats'),
       // The buyer of Monday is who is there on the Sunday before.
-      presence: monthsOfDays(files, 'presence', [addDays(week.weekStart, -1), week.weekStart, week.weekEnd]),
-      plans: monthsOfWeek(files, 'mealplan', week),
+      presence: monthsUntil(files, 'presence', today, [addDays(week.weekStart, -1), week.weekStart, week.weekEnd]),
+      plans: monthsUntil(files, 'mealplan', today, [week.weekStart, week.weekEnd]),
     }),
   )
 }
