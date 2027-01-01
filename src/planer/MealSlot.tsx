@@ -38,10 +38,10 @@ export function MealSlot({ type, meals, profile, fridge, ownWords, onAdd, onChan
     <Card title={label}>
       {meals.length === 0 && <p className="ui-empty">{texts.nothingPlanned}</p>}
       {meals.map((meal) => (
-        <div key={meal.id} className="ernaehrung-planer-stack ernaehrung-planer-meal">
-          <div className="ernaehrung-planer-row">
+        <div key={meal.id} className="foodie-planer-stack foodie-planer-meal">
+          <div className="foodie-planer-row">
             <input
-              className="ernaehrung-planer-grow"
+              className="foodie-planer-grow"
               aria-label={texts.dishName}
               placeholder={texts.dish}
               maxLength={200}

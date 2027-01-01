@@ -34,7 +34,7 @@ const LOCAL_AI = { ready: true, provider: 'ollama', model: 'llama3', host: 'loca
 
 /** The AI service of rbe/orgme-ai as this program sees it. `answer` gives the status and the body of each request. */
 export async function startAiService(answer = () => [500, {}]) {
-  const folder = mkdtempSync(path.join(tmpdir(), 'ernaehrung-ki-'))
+  const folder = mkdtempSync(path.join(tmpdir(), 'foodie-ki-'))
   const token = 'a1'.repeat(32)
   writeFileSync(path.join(folder, 'token'), `${token}\n`)
   writeFileSync(path.join(folder, 'cert.pem'), tls.cert)
@@ -64,7 +64,7 @@ export async function startAiService(answer = () => [500, {}]) {
 }
 
 export async function startPlanner(env = {}) {
-  const root = mkdtempSync(path.join(tmpdir(), 'ernaehrung-planer-'))
+  const root = mkdtempSync(path.join(tmpdir(), 'foodie-planer-'))
   const dir = path.join(root, 'planer')
   const planner = createPlanner(dir, createAiService(env))
   const server = await startServer({

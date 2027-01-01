@@ -75,7 +75,7 @@ function SetUpFirst({ text, href, label }: { text: string; href: string; label: 
   return (
     <Card>
       <p>{text}</p>
-      <div className="ernaehrung-planer-row">
+      <div className="foodie-planer-row">
         <a className="ui-btn ui-btn--primary" href={href}>
           {label}
         </a>
@@ -92,7 +92,7 @@ function Trips({ trips, flats }: { trips: Trip[]; flats: Flat[] }) {
   const texts = useTexts(WEEK_TEXTS)
   if (trips.length === 0) return null
   return (
-    <ul className="ernaehrung-planer-list" aria-label={texts.trips}>
+    <ul className="foodie-planer-list" aria-label={texts.trips}>
       {trips.map((trip) => (
         <li key={trip.id} className="ui-note">
           {trip.name ?? texts.trip} — {flats.find((flat) => flat.id === trip.flatId)?.name ?? texts.travelFlat},{' '}

@@ -1,64 +1,64 @@
 /*
  * Styles of the planner pages (docs/adr/ADR-0010.md rule 6). Every rule applies only inside
- * .ernaehrung-planer, so that the pages change no element of OrgMe. The shell gives the style sheet of
+ * .foodie-planer, so that the pages change no element of OrgMe. The shell gives the style sheet of
  * @rbe/orgme-ui; here stands only what that package has no class for.
  */
 
-.ernaehrung-planer {
+.foodie-planer {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
 }
-.ernaehrung-planer a.ui-btn {
+.foodie-planer a.ui-btn {
   text-decoration: none;
 }
 /* The controls in a page head stand apart from its sub line. */
-.ernaehrung-planer > header > .ui-sub + * {
+.foodie-planer > header > .ui-sub + * {
   margin-top: 12px;
 }
 /* :where() keeps the weight below the classes of the package, such as the title of a dialog. */
-:where(.ernaehrung-planer) h2,
-:where(.ernaehrung-planer) h3 {
+:where(.foodie-planer) h2,
+:where(.foodie-planer) h3 {
   margin-block: 0 8px;
 }
-:where(.ernaehrung-planer) h2 {
+:where(.foodie-planer) h2 {
   font-size: 16px;
 }
-.ernaehrung-planer input:not([type='checkbox'], [type='radio']),
-.ernaehrung-planer select,
-.ernaehrung-planer textarea {
+.foodie-planer input:not([type='checkbox'], [type='radio']),
+.foodie-planer select,
+.foodie-planer textarea {
   min-width: 0;
   max-width: 100%;
 }
 /* The counterpart of :disabled of @rbe/orgme-ui, for a control that keeps the focus while it cannot act. */
-.ernaehrung-planer :is(.ui-btn, .ui-chip, select, input[type='radio'])[aria-disabled='true'] {
+.foodie-planer :is(.ui-btn, .ui-chip, select, input[type='radio'])[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;
 }
-.ernaehrung-planer-stack {
+.foodie-planer-stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
 }
-.ernaehrung-planer-row {
+.foodie-planer-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.ernaehrung-planer-split {
+.foodie-planer-split {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
 }
-.ernaehrung-planer-grow {
+.foodie-planer-grow {
   flex: 1;
 }
-.ernaehrung-planer-list {
+.foodie-planer-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -66,33 +66,33 @@
   flex-direction: column;
   gap: 8px;
 }
-.ernaehrung-planer-list.ui-grid {
+.foodie-planer-list.ui-grid {
   display: grid;
 }
-.ernaehrung-planer-field {
+.foodie-planer-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
 }
-.ernaehrung-planer-filters {
+.foodie-planer-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
 }
-.ernaehrung-planer-choices {
+.foodie-planer-choices {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
 }
-.ernaehrung-planer-choices label {
+.foodie-planer-choices label {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
-.ernaehrung-planer-swatch {
+.foodie-planer-swatch {
   display: inline-block;
   width: 12px;
   height: 12px;
@@ -100,35 +100,35 @@
   border: 1px solid var(--line);
   border-radius: 50%;
 }
-.ernaehrung-planer-ingredient {
+.foodie-planer-ingredient {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.ernaehrung-planer-name {
+.foodie-planer-name {
   flex: 3 1 0;
 }
-.ernaehrung-planer-quantity,
-.ernaehrung-planer-unit {
+.foodie-planer-quantity,
+.foodie-planer-unit {
   flex: 1 1 0;
   width: 0;
 }
-.ernaehrung-planer-meal {
+.foodie-planer-meal {
   border-bottom: 1px solid var(--line);
   padding-bottom: 12px;
 }
-.ernaehrung-planer-problem {
+.foodie-planer-problem {
   color: var(--bad);
   font-weight: 600;
   margin: 0;
 }
-.ernaehrung-planer-week th,
-.ernaehrung-planer-week td {
+.foodie-planer-week th,
+.foodie-planer-week td {
   text-align: left;
   white-space: nowrap;
 }
-.ernaehrung-planer-cell {
+.foodie-planer-cell {
   width: 100%;
   min-width: 48px;
   min-height: 40px;
@@ -138,19 +138,19 @@
   border-radius: var(--r-sm);
   cursor: pointer;
 }
-.ernaehrung-planer-steps {
+.foodie-planer-steps {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 32px;
   margin: 0;
 }
-.ernaehrung-planer-steps [aria-current='step'] {
+.foodie-planer-steps [aria-current='step'] {
   color: var(--accent);
   font-weight: 700;
 }
 
 @media (max-width: 700px) {
-  .ernaehrung-planer-name {
+  .foodie-planer-name {
     flex-basis: 100%;
   }
 }

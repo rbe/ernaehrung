@@ -9,7 +9,7 @@ type Props = { draft: FridgeDraft; onChange: (draft: FridgeDraft) => void }
 export function FridgeFields({ draft, onChange }: Props) {
   const texts = useTexts(FRIDGE_TEXTS)
   return (
-    <div className="ernaehrung-planer-filters">
+    <div className="foodie-planer-filters">
       <Field label={texts.quantity}>
         <input
           value={draft.quantity}

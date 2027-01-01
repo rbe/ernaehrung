@@ -34,7 +34,7 @@ export function NoAi({ state, onRetry }: { state: Missing; onRetry: () => Promis
     <>
       <EmptyState>{texts.reason[state]}</EmptyState>
       <Remedy state={state} />
-      <div className="ernaehrung-planer-row">
+      <div className="foodie-planer-row">
         <ActionBtn variant="secondary" busy={checking} onClick={() => void check()}>
           {texts.checkAgain}
         </ActionBtn>

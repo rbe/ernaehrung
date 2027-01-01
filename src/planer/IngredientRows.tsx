@@ -23,15 +23,15 @@ export function IngredientRows<T extends MealIngredient>({ ingredients, onChange
   const texts = useTexts(INGREDIENT_TEXTS)
   const common = useTexts(COMMON)
   return (
-    <div className="ernaehrung-planer-stack">
+    <div className="foodie-planer-stack">
       {ingredients.map((ingredient, index) => (
         // By position: the inputs are controlled, so a removed row leaves no old text behind. A key with
         // the name would remount the row on each key stroke and throw the focus out of the input.
-        <div key={index} className="ernaehrung-planer-ingredient">
+        <div key={index} className="foodie-planer-ingredient">
           {COLUMNS.map(([field, maxLength]) => (
             <input
               key={field}
-              className={`ernaehrung-planer-${field}`}
+              className={`foodie-planer-${field}`}
               aria-label={texts[field]}
               placeholder={texts[field]}
               maxLength={maxLength}

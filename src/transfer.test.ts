@@ -72,6 +72,11 @@ describe('csv', () => {
 })
 
 describe('json', () => {
+  // id: ADR-0010
+  it('keeps the marker of the files that were saved under the old name', () => {
+    expect(JSON.parse(toJson(diary)).format).toBe('ernaehrung-tagebuch')
+  })
+
   it('round-trips the whole diary and accepts the API shape', () => {
     expect(fromJson(toJson(diary)).diary).toEqual(diary)
     expect(fromJson(JSON.stringify({ data: diary })).diary.eintraege).toHaveLength(1)

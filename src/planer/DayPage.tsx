@@ -51,7 +51,7 @@ function ChosenDay({ date, flatId }: { date: string; flatId: string }) {
                   <p>{texts.snacksOnly}</p>
                 </Card>
               ) : (
-                <p className="ernaehrung-planer-row">
+                <p className="foodie-planer-row">
                   <a href={`rezepte?${dayParams({ date, flatId })}`}>{texts.enterRecipe}</a>
                   <a href={`vorschlaege?${dayParams({ date, flatId })}`}>{texts.findRecipe}</a>
                 </p>

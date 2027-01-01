@@ -165,7 +165,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
   }
 
   return (
-    <div className="ernaehrung-ui">
+    <div className="foodie-ui">
       <PageHead title={texts.title} sub={texts.sub} />
 
       <nav className="ui-tabs" role="tablist" aria-label={texts.areas}>
@@ -185,7 +185,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
 
       {loadError && (
         <ErrorState onRetry={() => void reload()} retryLabel={texts.retry}>
-          {texts.loadFailed} <code>make dev</code>, <code>make run</code> {texts.or} <code>ernaehrung</code>
+          {texts.loadFailed} <code>make dev</code>, <code>make run</code> {texts.or} <code>foodie</code>
           {texts.loadFailedEnd}
         </ErrorState>
       )}

@@ -28,7 +28,7 @@ function get(port, pathname) {
   })
 }
 
-describe('ernaehrung server', () => {
+describe('foodie server', () => {
   it('normalizes UI paths and rejects traversal', () => {
     expect(safeRelative('/')).toBe('index.html')
     expect(safeRelative('/assets/app.js')).toBe('assets/app.js')
@@ -39,7 +39,7 @@ describe('ernaehrung server', () => {
   })
 
   it('serves the built UI and the diary API from one port', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-server-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'foodie-server-'))
     const dist = path.join(dir, 'dist')
     try {
       mkdirSync(path.join(dist, 'assets'), { recursive: true })

@@ -19,7 +19,7 @@ const de = {
   } as Record<Missing, string>,
   setUpBefore:
     'Mit OrgMe: unter Einstellungen → KI-Einstellungen. Ohne OrgMe: im Repository rbe/orgme-ai „make run“ starten und',
-  setUpAfter: 'öffnen. Dort eine lokale KI einrichten, oder eine Cloud-KI und ihren Schalter für ernaehrung.',
+  setUpAfter: 'öffnen. Dort eine lokale KI einrichten, oder eine Cloud-KI und ihren Schalter für foodie.',
   start:
     '„make run“ startet ihn zusammen mit diesem Programm. Dafür muss sein Image da sein: im Repository rbe/orgme-ai mit „make setup“ und „make build“ bauen.',
   checkAgain: 'Erneut prüfen',
@@ -38,7 +38,7 @@ const en: AiTexts = {
     failed: 'The AI service reports an error. The server log says why.',
   },
   setUpBefore: 'With OrgMe: go to Settings → AI settings. Without OrgMe: run “make run” in rbe/orgme-ai and open',
-  setUpAfter: 'There, set up a local AI, or a cloud AI and its switch for ernaehrung.',
+  setUpAfter: 'There, set up a local AI, or a cloud AI and its switch for foodie.',
   start:
     '“make run” starts it together with this program. Its image must exist: build it in rbe/orgme-ai with “make setup” and “make build”.',
   checkAgain: 'Check again',

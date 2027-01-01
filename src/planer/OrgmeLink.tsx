@@ -49,7 +49,7 @@ type Row = { id: string | null; target?: LabelledPerson; text: string; label: st
 // The key is the place of the row, so that the button, and the focus on it, stays when a link is made or removed.
 function LinkRows(props: { rows: Row[]; action: string; busy: boolean; onLink: Props['onLink'] }) {
   return props.rows.map(({ id, target, text, label }, place) => (
-    <div key={place} className="ernaehrung-planer-row">
+    <div key={place} className="foodie-planer-row">
       <span>
         {text} {target && <a href={target.href}>{target.label}</a>}
       </span>

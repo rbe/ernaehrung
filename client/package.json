@@ -1,6 +1,6 @@
 {
-  "name": "@rbe/ernaehrung-client",
-  "version": "1.0.0",
+  "name": "@rbe/foodie-client",
+  "version": "2.0.0",
   "description": "HTTP-Client für das Ernährungs-Tagebuch",
   "type": "module",
   "exports": {
@@ -15,7 +15,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rbe/ernaehrung.git",
+    "url": "git+https://github.com/rbe/foodie.git",
     "directory": "client"
   },
   "publishConfig": {

@@ -8,7 +8,7 @@ import { App } from './App'
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('fetch', async () => Response.json({ path: 'x', revision: '1', data: { eintraege: [], tage: {} } }))
-  localStorage.setItem('ernaehrung.language', 'de')
+  localStorage.setItem('foodie.language', 'de')
 })
 afterEach(() => {
   cleanup()
@@ -27,5 +27,5 @@ it('switches the language of the own application and stores it', async () => {
   expect(screen.getByRole('heading', { name: 'Food tolerance diary' })).toBeTruthy()
   expect(document.title).toBe('Food tolerance diary')
   expect(document.documentElement.lang).toBe('en')
-  expect(localStorage.getItem('ernaehrung.language')).toBe('en')
+  expect(localStorage.getItem('foodie.language')).toBe('en')
 })

@@ -7,11 +7,11 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { helpText, parseErnaehrungArgs, runErnaehrung } from './cli.mjs'
+import { helpText, parseFoodieArgs, runFoodie } from './cli.mjs'
 
-describe('ernaehrung cli', () => {
+describe('foodie cli', () => {
   it('defaults to the local diary file', () => {
-    expect(parseErnaehrungArgs([], {})).toEqual({
+    expect(parseFoodieArgs([], {})).toEqual({
       host: '127.0.0.1',
       port: 4174,
       file: path.resolve('data/tagebuch.json'),
@@ -19,20 +19,20 @@ describe('ernaehrung cli', () => {
       key: path.resolve('data/tls/key.pem'),
       help: false,
     })
-    expect(parseErnaehrungArgs(['-h'], {}).help).toBe(true)
+    expect(parseFoodieArgs(['-h'], {}).help).toBe(true)
     expect(helpText()).toContain('--file')
     expect(helpText()).toContain('--cert')
     expect(helpText()).toContain('self-signed')
   })
 
   it('lets flags override the environment', () => {
-    const options = parseErnaehrungArgs(
+    const options = parseFoodieArgs(
       ['--host=0.0.0.0', '--port', '8080', '--file', 'notes.json', '--cert', 'c.pem', '--key=k.pem'],
       {
         PORT: '1',
-        ERNAEHRUNG_FILE: 'ignored.json',
-        ERNAEHRUNG_TLS_CERT: 'ignored-cert.pem',
-        ERNAEHRUNG_TLS_KEY: 'ignored-key.pem',
+        FOODIE_FILE: 'ignored.json',
+        FOODIE_TLS_CERT: 'ignored-cert.pem',
+        FOODIE_TLS_KEY: 'ignored-key.pem',
       },
     )
     expect(options.host).toBe('0.0.0.0')
@@ -42,12 +42,12 @@ describe('ernaehrung cli', () => {
     expect(options.key).toBe(path.resolve('k.pem'))
   })
 
-  it('reads PORT and ERNAEHRUNG_FILE', () => {
-    const options = parseErnaehrungArgs([], {
+  it('reads PORT and FOODIE_FILE', () => {
+    const options = parseFoodieArgs([], {
       PORT: '9000',
-      ERNAEHRUNG_FILE: 'diary.json',
-      ERNAEHRUNG_TLS_CERT: 'tls/cert.pem',
-      ERNAEHRUNG_TLS_KEY: 'tls/key.pem',
+      FOODIE_FILE: 'diary.json',
+      FOODIE_TLS_CERT: 'tls/cert.pem',
+      FOODIE_TLS_KEY: 'tls/key.pem',
     })
     expect(options.port).toBe(9000)
     expect(options.file).toBe(path.resolve('diary.json'))
@@ -56,14 +56,14 @@ describe('ernaehrung cli', () => {
   })
 
   it('rejects unknown arguments and bad ports', () => {
-    expect(() => parseErnaehrungArgs(['--port', 'nope'], {})).toThrow(/Ungültiger Port/)
-    expect(() => parseErnaehrungArgs(['--file'], {})).toThrow(/Wert fehlt/)
-    expect(() => parseErnaehrungArgs(['--cert'], {})).toThrow(/Wert fehlt/)
-    expect(() => parseErnaehrungArgs(['--extra'], {})).toThrow(/Unbekanntes Argument/)
+    expect(() => parseFoodieArgs(['--port', 'nope'], {})).toThrow(/Ungültiger Port/)
+    expect(() => parseFoodieArgs(['--file'], {})).toThrow(/Wert fehlt/)
+    expect(() => parseFoodieArgs(['--cert'], {})).toThrow(/Wert fehlt/)
+    expect(() => parseFoodieArgs(['--extra'], {})).toThrow(/Unbekanntes Argument/)
   })
 
   it('prints help without a production build', () => {
-    const result = spawnSync(process.execPath, ['bin/ernaehrung.mjs', '--help'], { encoding: 'utf8' })
+    const result = spawnSync(process.execPath, ['bin/foodie.mjs', '--help'], { encoding: 'utf8' })
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('--file')
   })
@@ -78,19 +78,19 @@ function freePort() {
   })
 }
 
-describe('ernaehrung cli and the planner', () => {
+describe('foodie cli and the planner', () => {
   it('names the planner folder in the help', () => {
     expect(helpText()).toContain('planer')
   })
 
   it('writes the starter profiles at start and prints the planner folder', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-cli-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'foodie-cli-'))
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     let server
     try {
       const argv = ['--port', String(await freePort()), '--file', path.join(dir, 'tagebuch.json')]
       argv.push('--cert', path.join(dir, 'cert.pem'), '--key', path.join(dir, 'key.pem'))
-      server = await runErnaehrung({ argv, env: {}, readAsset: () => Buffer.from('x') })
+      server = await runFoodie({ argv, env: {}, readAsset: () => Buffer.from('x') })
       expect(log.mock.calls.flat()).toContain(`Planer-Ordner ${path.join(dir, 'planer')}`)
       const profiles = JSON.parse(readFileSync(path.join(dir, 'planer', 'profiles.json'), 'utf8'))
       expect(profiles).toHaveLength(4)
@@ -102,7 +102,7 @@ describe('ernaehrung cli and the planner', () => {
   })
 
   it('starts without starter profiles and names the planner folder when they cannot be written', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-cli-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'foodie-cli-'))
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
     let server
@@ -110,7 +110,7 @@ describe('ernaehrung cli and the planner', () => {
       writeFileSync(path.join(dir, 'planer'), 'a file, so no folder can be made')
       const argv = ['--port', String(await freePort()), '--file', path.join(dir, 'tagebuch.json')]
       argv.push('--cert', path.join(dir, 'cert.pem'), '--key', path.join(dir, 'key.pem'))
-      server = await runErnaehrung({ argv, env: {}, readAsset: () => Buffer.from('x') })
+      server = await runFoodie({ argv, env: {}, readAsset: () => Buffer.from('x') })
       expect(errors.mock.calls.flat().join('\n')).toMatch(
         new RegExp(
           `Planer-Ordner ${path.join(dir, 'planer')} geschrieben \\(E\\w+\\)\\. Der Planer startet ohne sie\\.`,

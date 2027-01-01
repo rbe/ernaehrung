@@ -5,7 +5,7 @@ import https from 'node:https'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { applySubsystemFolder, parseErnaehrungArgs } from './cli.mjs'
+import { applySubsystemFolder, parseFoodieArgs } from './cli.mjs'
 import { plannerFolder } from './planer/files.mjs'
 import { createStore } from './tagebuch-api.mjs'
 import { startServer } from './server.mjs'
@@ -32,7 +32,7 @@ describe('diary as a subsystem of OrgMe', () => {
   let dir
 
   beforeEach(() => {
-    dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-subsystem-'))
+    dir = mkdtempSync(path.join(tmpdir(), 'foodie-subsystem-'))
   })
 
   afterEach(() => {
@@ -78,11 +78,11 @@ describe('diary as a subsystem of OrgMe', () => {
     const env = {
       ORGME_SUBSYSTEM_DIR: dir,
       PORT: '9999',
-      ERNAEHRUNG_FILE: '/elsewhere.md',
-      ERNAEHRUNG_TLS_CERT: '/elsewhere/cert.pem',
-      ERNAEHRUNG_TLS_KEY: '/elsewhere/key.pem',
+      FOODIE_FILE: '/elsewhere.md',
+      FOODIE_TLS_CERT: '/elsewhere/cert.pem',
+      FOODIE_TLS_KEY: '/elsewhere/key.pem',
     }
-    const options = applySubsystemFolder(parseErnaehrungArgs(['--host', '0.0.0.0', '--port', '1234'], env), env)
+    const options = applySubsystemFolder(parseFoodieArgs(['--host', '0.0.0.0', '--port', '1234'], env), env)
     expect(options).toMatchObject({
       host: '127.0.0.1',
       port: 4174,
@@ -95,12 +95,12 @@ describe('diary as a subsystem of OrgMe', () => {
   it('keeps the planner folder inside ORGME_SUBSYSTEM_DIR', () => {
     // id: ADR-2026-12-25-qth
     const env = { ORGME_SUBSYSTEM_DIR: dir }
-    const options = applySubsystemFolder(parseErnaehrungArgs([], env), env)
+    const options = applySubsystemFolder(parseFoodieArgs([], env), env)
     expect(plannerFolder(options.file)).toBe(path.join(dir, 'planer'))
   })
 
   it('keeps the flags without ORGME_SUBSYSTEM_DIR', () => {
-    const options = applySubsystemFolder(parseErnaehrungArgs(['--host', '0.0.0.0', '--port', '1234'], {}), {})
+    const options = applySubsystemFolder(parseFoodieArgs(['--host', '0.0.0.0', '--port', '1234'], {}), {})
     expect(options).toMatchObject({ host: '0.0.0.0', port: 1234 })
   })
 
@@ -117,11 +117,11 @@ describe('diary as a subsystem of OrgMe', () => {
 
   it('answers GET /health with the name, the version of package.json, contract 4, and the flags tools and persons', () => {
     const version = packageVersion()
-    expect(healthBody(version)).toEqual({ name: 'ernaehrung', version, contract: 4, tools: true, persons: true })
+    expect(healthBody(version)).toEqual({ name: 'foodie', version, contract: 4, tools: true, persons: true })
   })
 
   it('refuses every route without the token and serves them with it', async () => {
-    const folder = path.join(dir, 'ernaehrung')
+    const folder = path.join(dir, 'foodie')
     mkdirSync(folder)
     const store = createStore(path.join(folder, 'tagebuch.json'))
     const pair = ensureServerCertificate({

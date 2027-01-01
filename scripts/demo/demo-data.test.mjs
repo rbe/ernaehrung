@@ -13,11 +13,11 @@ import { DIARY_DAYS } from './diary.mjs'
 
 const TODAY = '2026-03-02'
 let demo
-const diaryFile = () => path.join(demo, 'orgme', 'ernaehrung', 'tagebuch.json')
+const diaryFile = () => path.join(demo, 'orgme', 'foodie', 'tagebuch.json')
 const stored = () => JSON.parse(fs.readFileSync(diaryFile(), 'utf8'))
 
 beforeEach(() => {
-  demo = fs.mkdtempSync(path.join(os.tmpdir(), 'ernaehrung-demo-'))
+  demo = fs.mkdtempSync(path.join(os.tmpdir(), 'foodie-demo-'))
   writeDemoData(demo, TODAY)
 })
 
@@ -55,7 +55,7 @@ describe('the demo diary', () => {
 
 describe('the CSV file to import', () => {
   it('has three meals, one row to skip, and one unknown marker', () => {
-    const csv = fs.readFileSync(path.join(demo, 'to-import', 'ernaehrung', 'aeltere-mahlzeiten.csv'), 'utf8')
+    const csv = fs.readFileSync(path.join(demo, 'to-import', 'foodie', 'aeltere-mahlzeiten.csv'), 'utf8')
     const { diary, skipped, unknownLabels } = fromCsv(csv)
     expect(diary.eintraege).toHaveLength(3)
     expect(skipped).toBe(1)

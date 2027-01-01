@@ -1,7 +1,7 @@
 import Ajv from 'ajv/dist/2020.js'
 import spec from './openapi.json' with { type: 'json' }
 
-const SCHEMA_BASE = 'https://ernaehrung.local/schemas/'
+const SCHEMA_BASE = 'https://foodie.local/schemas/'
 
 const ajv = new Ajv({ allErrors: true, strict: false, validateSchema: false })
 

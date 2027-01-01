@@ -16,17 +16,17 @@ import {
 import { ensureServerCertificate } from './tls-cert.mjs'
 
 export function helpText() {
-  return `ernaehrung — lokales Verträglichkeitstagebuch
+  return `foodie — lokales Verträglichkeitstagebuch
 
 Aufruf:
-  ernaehrung [--host 127.0.0.1] [--port 4174] [--file data/tagebuch.json]
+  foodie [--host 127.0.0.1] [--port 4174] [--file data/tagebuch.json]
 
 Optionen:
   --host      Adresse, an die der Server bindet. Standard: 127.0.0.1
   --port      Port. Standard: 4174, oder PORT
-  --file      JSON-Datei mit dem Tagebuch. Standard: data/tagebuch.json, oder ERNAEHRUNG_FILE
-  --cert      PEM-Zertifikat. Standard: data/tls/cert.pem, oder ERNAEHRUNG_TLS_CERT
-  --key       PEM-Schlüssel. Standard: data/tls/key.pem, oder ERNAEHRUNG_TLS_KEY
+  --file      JSON-Datei mit dem Tagebuch. Standard: data/tagebuch.json, oder FOODIE_FILE
+  --cert      PEM-Zertifikat. Standard: data/tls/cert.pem, oder FOODIE_TLS_CERT
+  --key       PEM-Schlüssel. Standard: data/tls/key.pem, oder FOODIE_TLS_KEY
   -h, --help  Diese Hilfe anzeigen
 
 Das Tagebuch bleibt in der gewählten Datei auf diesem Rechner.
@@ -47,7 +47,7 @@ Unter OrgMe:
     Schlüssel tls/key.pem in diesem Ordner. Fehlen beide Dateien oder ist
     das Zertifikat abgelaufen, legt der Server ein neues self-signed Paar an.
     Der Planer-Ordner ist dann planer in diesem Ordner.
-    Die Variable gilt vor --host, --port, --file, PORT, ERNAEHRUNG_FILE und
+    Die Variable gilt vor --host, --port, --file, PORT, FOODIE_FILE und
     den TLS-Optionen.
   ORGME_TOKEN_FILE
     Jede Anfrage braucht Authorization: Bearer <Token>.
@@ -60,12 +60,12 @@ function take(argv, index, flag) {
   return value
 }
 
-export function parseErnaehrungArgs(argv, env = process.env) {
+export function parseFoodieArgs(argv, env = process.env) {
   let host = '127.0.0.1'
   let port = env.PORT ? Number(env.PORT) : 4174
-  let file = env.ERNAEHRUNG_FILE || path.join('data', 'tagebuch.json')
-  let cert = env.ERNAEHRUNG_TLS_CERT || path.join('data', 'tls', 'cert.pem')
-  let key = env.ERNAEHRUNG_TLS_KEY || path.join('data', 'tls', 'key.pem')
+  let file = env.FOODIE_FILE || path.join('data', 'tagebuch.json')
+  let cert = env.FOODIE_TLS_CERT || path.join('data', 'tls', 'cert.pem')
+  let key = env.FOODIE_TLS_KEY || path.join('data', 'tls', 'key.pem')
   let help = false
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -157,10 +157,10 @@ async function listen(options, store, planner, readAsset, token) {
   })
 }
 
-export async function runErnaehrung({ argv = process.argv.slice(2), env = process.env, readAsset } = {}) {
+export async function runFoodie({ argv = process.argv.slice(2), env = process.env, readAsset } = {}) {
   let options
   try {
-    options = parseErnaehrungArgs(argv, env)
+    options = parseFoodieArgs(argv, env)
   } catch (error) {
     console.error(error.message)
     process.exit(1)

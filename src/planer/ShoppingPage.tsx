@@ -86,9 +86,9 @@ function ShoppingRows({ items, persons }: { items: ShoppingItem[]; persons: Pers
   const personName = (id?: string) =>
     id ? (persons.find((person) => person.id === id)?.name ?? common.unknown) : texts.nobody
   return (
-    <ul className="ernaehrung-planer-list">
+    <ul className="foodie-planer-list">
       {items.map((item, index) => (
-        <li key={index} className="ernaehrung-planer-split">
+        <li key={index} className="foodie-planer-split">
           <span>
             {item.quantity} {item.unit} <strong>{item.ingredient}</strong>
           </span>

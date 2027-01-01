@@ -54,7 +54,7 @@ function Setup() {
           {texts.skip}
         </ActionBtn>
       </PageHead>
-      <ol className="ernaehrung-planer-steps" aria-label={texts.stepList}>
+      <ol className="foodie-planer-steps" aria-label={texts.stepList}>
         {SETUP_STEPS.map((each, at) => (
           <li key={each} aria-current={each === step ? 'step' : undefined}>
             {texts.steps[each].label}
@@ -72,7 +72,7 @@ function Setup() {
               {step === 'profiles' && <SetupProfiles persons={persons} profiles={profiles} onSaved={load.reload} />}
               {step === 'done' && <SetupSummary persons={persons} flats={flats} profiles={profiles} />}
             </Card>
-            <div className="ernaehrung-planer-row">
+            <div className="foodie-planer-row">
               {step === 'done' ? (
                 <>
                   <ActionBtn variant="secondary" busy={progress.pending} onClick={() => goTo('persons')}>

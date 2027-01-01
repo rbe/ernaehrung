@@ -47,7 +47,7 @@ function RecipeDetail() {
           ) : (
             <>
               <PageHead title={recipe.title} sub={texts.times(recipe.prepTimeMins, recipe.servings)}>
-                <div className="ernaehrung-planer-row">
+                <div className="foodie-planer-row">
                   {!editor && (
                     <Btn variant="secondary" onClick={() => setEditor({})}>
                       {common.edit}

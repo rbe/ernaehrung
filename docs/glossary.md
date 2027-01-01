@@ -10,19 +10,20 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | assistant tool | One function of the diary or the planner that the assistant of OrgMe can call. | `server/assistant-tools.mjs` |
 | board | The files that record open work and rules: the roadmap, the ADRs, the history files, and the glossary. | `docs/` |
 | CI | Continuous integration: the GitHub Actions workflow that calls the Make targets. | `.github/workflows/ci.yml` |
-| client | The TypeScript package `@rbe/ernaehrung-client`, which `publish-client.yml` publishes on a tag `client-v*`. | `client/bundle.mjs` |
+| client | The TypeScript package `@rbe/foodie-client`, which `publish-client.yml` publishes on a tag `client-v*`. | `client/bundle.mjs` |
 | client folder | The folder that `ORGME_AI_CLIENT_DIR` names, with the token and the certificate that the AI service writes for this program. | `server/planer/ai-service.mjs` |
 | contract | The file `shared/openapi.json`, which describes `/api/tagebuch` and the routes under it, the routes under `/api/planer/`, `/tools`, `/persons`, and `/jobs/{id}`. | `shared/openapi.json` |
 | day review | The once-a-day entry (German `Tag`) for stool, sleep, stress, exercise, and medication. | `src/DayForm.tsx` |
 | diary | The whole record of meal entries and day reviews, which the program stores in one JSON file (German `Tagebuch`). | `shared/diary.mjs` |
-| diary file | The file `data/tagebuch.json` that holds the diary; `--file` or `ERNAEHRUNG_FILE` changes the path. | `server/tagebuch-api.mjs` |
+| diary file | The file `data/tagebuch.json` that holds the diary; `--file` or `FOODIE_FILE` changes the path. | `server/tagebuch-api.mjs` |
 | feature | A property of a meal, such as onion, rye bread, or eating fast, which the analysis compares (German `Merkmal`). | `shared/diary.mjs` |
 | flat | A place where persons eat, at home or on a trip (German `Wohnung`). | `server/planer/records.mjs` |
 | food group | One of the 17 categories of the contract, such as fish or dairy, that a food profile allows or excludes (German `Lebensmittelgruppe`). | `shared/foods.mjs` |
 | food profile | What a person does not eat and prefers (German `Ernährungsprofil`). | `server/planer/starter-profiles.mjs` |
+| foodie | This project, its command, and its name in the OrgMe contract: the food diary with the food planner beside it. | `server/subsystem.mjs` |
 | gate | One of the six checks `make editorconfig`, `make format`, `make lint`, `make test`, `make integration`, and `make coverage`. | `Makefile` |
 | history file | The record of one closed task: what each stage did and what each gate returned. | `docs/history/` |
-| image | The container image `ghcr.io/rbe/ernaehrung`, which is the delivery of this project. | `Containerfile` |
+| image | The container image `ghcr.io/rbe/foodie`, which is the delivery of this project. | `Containerfile` |
 | import and export | The CSV and JSON transfer of the diary in the app under the German heading `Daten`. | `src/transfer.ts` |
 | job | One question to the AI that runs on the server while the page asks for its state. | `server/planer/jobs.mjs` |
 | marker | One feature that the user ticks on a meal, listed in groups such as onion plants and bread and pastries. | `shared/diary.mjs` |
@@ -43,5 +44,5 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | subsystem folder | The folder that `ORGME_SUBSYSTEM_DIR` names; the diary file is `tagebuch.json` in it and the server then speaks plain HTTP. | `server/subsystem.mjs` |
 | symptom | A complaint that the user rates for a meal, German `Beschwerde`; the five symptoms are fullness, heartburn, bloating, wind, and pain. | `shared/diary.mjs` |
 | token file | The file that `ORGME_TOKEN_FILE` names; it holds the bearer token that every request needs, with mode `0600`. | `server/subsystem.mjs` |
-| UI package | The export `ernaehrung/ui` with `navGroup`, `navGroups`, `routes`, and `ernaehrungUi`, which OrgMe mounts. | `src/ui/index.ts` |
-| Verträglichkeitstagebuch | The German name of this product: a local food and symptom diary that compares meals with and without a feature. | `artifact/vertraeglichkeitstagebuch.html` |
+| UI package | The export `foodie/ui` with `navGroup`, `navGroups`, `routes`, and `foodieUi`, which OrgMe mounts. | `src/ui/index.ts` |
+| Verträglichkeitstagebuch | The German name of the diary page: a local food and symptom diary that compares meals with and without a feature. | `artifact/vertraeglichkeitstagebuch.html` |

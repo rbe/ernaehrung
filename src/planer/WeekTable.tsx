@@ -19,7 +19,7 @@ export function WeekTable({ persons, flats, days, cells, onPick }: Props) {
   const texts = useTexts(WEEK_TEXTS)
   return (
     <div className="ui-scroll">
-      <table className="ernaehrung-planer-week" aria-label={texts.table}>
+      <table className="foodie-planer-week" aria-label={texts.table}>
         <thead>
           <tr>
             <th scope="col">{texts.person}</th>
@@ -46,7 +46,7 @@ export function WeekTable({ persons, flats, days, cells, onPick }: Props) {
                   <td key={date}>
                     <button
                       type="button"
-                      className="ernaehrung-planer-cell"
+                      className="foodie-planer-cell"
                       aria-label={label}
                       onClick={() => onPick({ person, date, presence })}
                     >

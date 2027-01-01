@@ -13,7 +13,7 @@ export function RecipeFilters({ filter, onChange }: { filter: RecipeFilter; onCh
   const change = (patch: Partial<RecipeFilter>) => onChange({ ...filter, ...patch })
   const maxPrepInvalid = filter.maxPrep.trim() !== '' && wholeNumber(filter.maxPrep, 1440) === undefined
   return (
-    <section className="ernaehrung-planer-filters" aria-label={texts.filters}>
+    <section className="foodie-planer-filters" aria-label={texts.filters}>
       <Field label={texts.source}>
         <select value={filter.source} onChange={(event) => change({ source: event.target.value })}>
           <option value="">{texts.allSources}</option>
@@ -45,7 +45,7 @@ export function RecipeFilters({ filter, onChange }: { filter: RecipeFilter; onCh
             onChange={(event) => change({ maxPrep: event.target.value })}
           />
         </Field>
-        {maxPrepInvalid && <p className="ernaehrung-planer-problem">{common.wholeNumber(1440)}</p>}
+        {maxPrepInvalid && <p className="foodie-planer-problem">{common.wholeNumber(1440)}</p>}
       </div>
     </section>
   )

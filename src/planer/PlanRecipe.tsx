@@ -39,7 +39,7 @@ export function PlanRecipe({ recipe, flats, onPlanned }: Props) {
 
   return (
     <Card title={texts.addToPlan}>
-      <div className="ernaehrung-planer-filters">
+      <div className="foodie-planer-filters">
         <Field label={texts.date}>
           <input type="date" value={date} onChange={(event) => choose(() => setDate(event.target.value))} />
         </Field>
@@ -65,7 +65,7 @@ export function PlanRecipe({ recipe, flats, onPlanned }: Props) {
       </div>
       {date && flatId && <Agreement recipe={recipe} date={date} flatId={flatId} />}
       <SaveProblem save={save} />
-      <div className="ernaehrung-planer-row">
+      <div className="foodie-planer-row">
         <ActionBtn busy={save.pending} disabled={!date || !flatId} onClick={() => void plan()}>
           {texts.plan}
         </ActionBtn>

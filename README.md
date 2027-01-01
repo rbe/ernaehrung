@@ -12,29 +12,33 @@ Das Tagebuch ersetzt keine ärztliche Untersuchung. Die Auswertung zeigt Zusamme
 
 ### Container
 
-Die App wird als Image `ghcr.io/rbe/ernaehrung` (linux/amd64 und linux/arm64) ausgeliefert.
+Die App wird als Image `ghcr.io/rbe/foodie` (linux/amd64 und linux/arm64) ausgeliefert.
 
 ```sh
-podman pull ghcr.io/rbe/ernaehrung:latest
+podman pull ghcr.io/rbe/foodie:latest
 mkdir -p data
-podman run -d --name ernaehrung \
+podman run -d --name foodie \
   -p 127.0.0.1:8446:8443 \
-  -e ERNAEHRUNG_FILE=/app/data/tagebuch.json \
+  -e FOODIE_FILE=/app/data/tagebuch.json \
   -v "$PWD/data:/app/data:Z" \
-  ghcr.io/rbe/ernaehrung:latest
+  ghcr.io/rbe/foodie:latest
 ```
 
 Danach https://127.0.0.1:8446 öffnen. Das Server-Zertifikat ist self-signed. Der erste Start schreibt es nach `data/tls/cert.pem`, und der Browser fragt, ob er ihm vertrauen soll.
 
 ### Checkout
 
-Der Befehl heißt `ernaehrung`. Installation aus einem Checkout:
+Der Befehl heißt `foodie`. Installation aus einem Checkout:
 
 ```sh
 npm install -g .
 ```
 
 Die Pipeline veröffentlicht das Container-Image. Sie legt kein GitHub-Release an.
+
+### Wechsel von ernaehrung zu foodie
+
+Bis Version 1.10.0 hieß das Programm `ernaehrung`. Die Variablen `ERNAEHRUNG_*` wirken nicht mehr, sie heißen jetzt `FOODIE_*`. Der Starter aus `make install` speichert in `~/.local/share/foodie` statt in `~/.local/share/ernaehrung`. Verschiebe die Daten vor dem ersten Start von `foodie`: Beende das alte Programm und führe `make move-names` im Checkout von [OrgMe](https://github.com/rbe/orgme) aus. Der Befehl bricht ab, wenn es den neuen Ordner schon gibt.
 
 ## Essensplaner
 
@@ -66,13 +70,13 @@ Die KI stellst du einmal im KI-Dienst `rbe/orgme-ai` ein, nicht hier. Er läuft 
 - **Mit OrgMe** startet OrgMe den KI-Dienst. Die Einstellungen stehen in OrgMe unter Einstellungen → KI-Einstellungen.
 - **Ohne OrgMe** startet `make run` ihn mit. Dafür muss sein Image einmal gebaut sein: in einem Checkout von `rbe/orgme-ai` mit `make setup` und `make build`. Die Einstellungen öffnet dort `make run` auf https://127.0.0.1:8451.
 
-Eine lokale KI wie Ollama reicht. Eine Cloud-KI antwortet nur, wenn dort der Schalter für ernaehrung an ist. Ohne KI fehlen nur die Vorschläge. Der Befehl `ernaehrung` aus `make install` und das Image allein starten keinen KI-Dienst.
+Eine lokale KI wie Ollama reicht. Eine Cloud-KI antwortet nur, wenn dort der Schalter für foodie an ist. Ohne KI fehlen nur die Vorschläge. Der Befehl `foodie` aus `make install` und das Image allein starten keinen KI-Dienst.
 
 Der Planer schreibt seine Dateien in den Ordner `planer` neben der Tagebuchdatei, also standardmäßig nach `data/planer/`. Ist eine dieser Dateien beschädigt, nennt die App die Datei und ändert sie nicht.
 
 ## Assistent von OrgMe
 
-Läuft das Programm in OrgMe, kann der Assistent dort das Tagebuch, die Auswertung und den Essensplaner lesen. Er kann auch Mahlzeiten und Tage eintragen, ändern und löschen, Rezepte pflegen, Mahlzeiten planen und den Kühlschrank führen. Das geht erst, wenn du in OrgMe unter Einstellungen → KI-Assistent den Schalter „Werkzeuge von ernaehrung“ einschaltest. Neben dem Schalter steht, an welche KI die Daten gehen.
+Läuft das Programm in OrgMe, kann der Assistent dort das Tagebuch, die Auswertung und den Essensplaner lesen. Er kann auch Mahlzeiten und Tage eintragen, ändern und löschen, Rezepte pflegen, Mahlzeiten planen und den Kühlschrank führen. Das geht erst, wenn du in OrgMe unter Einstellungen → KI-Assistent den Schalter „Werkzeuge von foodie“ einschaltest. Neben dem Schalter steht, an welche KI die Daten gehen.
 
 Ist die Seite des Tagebuchs offen, während der Assistent etwas ändert, zeigt sie die Änderung erst nach dem Neuladen.
 
@@ -80,12 +84,12 @@ Ist die Seite des Tagebuchs offen, während der Assistent etwas ändert, zeigt s
 
 Ein anderes Programm auf diesem Rechner spricht das Tagebuch über `GET` und `PUT /api/tagebuch` an, einzelne Mahlzeiten und Tage über die Routen unter `/api/tagebuch/`, den Essensplaner über die Routen unter `/api/planer/`. Eine Anfrage an die KI ist ein Job: Die Route antwortet mit einer `id`, und `GET /jobs/{id}` liefert den Stand. Das Client-Paket kennt nur das Tagebuch. Der Vertrag steht in `shared/openapi.json`. Der Build schreibt die TypeScript-Typen nach `shared/types.ts`. Server und Client prüfen jede Anfrage und jede Antwort dagegen.
 
-Das Paket heißt `@rbe/ernaehrung-client`. Der Workflow `.github/workflows/publish-client.yml` packt es, legt ein GitHub-Release an und veröffentlicht es bei GitHub Packages. Auslöser sind ein manueller Lauf und Tags `client-v*`. Dieser Workflow ist nicht die App-Pipeline.
+Das Paket heißt `@rbe/foodie-client`. Der Workflow `.github/workflows/publish-client.yml` packt es, legt ein GitHub-Release an und veröffentlicht es bei GitHub Packages. Auslöser sind ein manueller Lauf und Tags `client-v*`. Dieser Workflow ist nicht die App-Pipeline.
 
 Nach dem ersten Release, in der `package.json` des anderen Repos:
 
 ```json
-"@rbe/ernaehrung-client": "1.0.0"
+"@rbe/foodie-client": "2.0.0"
 ```
 
 Dazu in `.npmrc`:
@@ -104,14 +108,14 @@ make dev
 
 `make setup` installiert mit `npm ci` im Node-24-Image, lässt `npm audit` als Warnung laufen und packt `node_modules`. `make test` führt die Tests in diesem Image aus. `make coverage` schreibt den Coverage-Bericht nach `build/coverage/`. `make format` prüft mit Prettier, `make lint` prüft mit ESLint. `make help` zeigt alle Targets.
 
-`make dev` startet den Quelltext in Podman. Der Rechner braucht dafür kein Node. Der Entwicklungsserver läuft auf http://127.0.0.1:5174 und nutzt die Tagebuchdatei `data/tagebuch.json`. Eine geänderte Datei erscheint ohne Build, und Strg-C beendet den Server. `npm run preview` baut die Oberfläche und liefert sie über https://127.0.0.1:4174 aus. Dieser Server nutzt ein self-signed Zertifikat, `data/tls/cert.pem` und `data/tls/key.pem`, und legt das Paar an, wenn es fehlt. Ein abgelaufenes Paar wird ersetzt. `--cert` und `--key` (oder `ERNAEHRUNG_TLS_CERT` und `ERNAEHRUNG_TLS_KEY`) wählen andere Dateien.
+`make dev` startet den Quelltext in Podman. Der Rechner braucht dafür kein Node. Der Entwicklungsserver läuft auf http://127.0.0.1:5174 und nutzt die Tagebuchdatei `data/tagebuch.json`. Eine geänderte Datei erscheint ohne Build, und Strg-C beendet den Server. `npm run preview` baut die Oberfläche und liefert sie über https://127.0.0.1:4174 aus. Dieser Server nutzt ein self-signed Zertifikat, `data/tls/cert.pem` und `data/tls/key.pem`, und legt das Paar an, wenn es fehlt. Ein abgelaufenes Paar wird ersetzt. `--cert` und `--key` (oder `FOODIE_TLS_CERT` und `FOODIE_TLS_KEY`) wählen andere Dateien.
 
 ```sh
-ernaehrung --help
-ernaehrung --port 4174 --file data/tagebuch.json
+foodie --help
+foodie --port 4174 --file data/tagebuch.json
 ```
 
-`PORT` und `ERNAEHRUNG_FILE` setzen dieselben Werte. Der Port 4174 ist so gewählt, dass die App neben dem [Dashboard](https://github.com/rbe/dashboard) auf 4173 laufen kann.
+`PORT` und `FOODIE_FILE` setzen dieselben Werte. Der Port 4174 ist so gewählt, dass die App neben [Bookmarks](https://github.com/rbe/bookmarks) auf 4173 laufen kann.
 
 ## Daten
 
@@ -171,7 +175,7 @@ Die Linien sind die `needs`-Einträge. `build`, `test` und `docs` laufen nebenei
 
 `report` ist der letzte Job. Er läuft nach `publish-container` und auch dann, wenn `publish-container` übersprungen wurde oder fehlschlägt. Er sammelt Make- und Skript-Logs, Testergebnis, Coverage und das Publish-Ergebnis in das Artefakt `report`. Darin stehen die Image-Tags, ob gepusht, übersprungen oder fehlgeschlagen wurde, und der Grund. Fehlen Coverage und Testergebnis, steht das im Report, und der übrige Lauf wird trotzdem gesammelt. Hat `test` Dateien geschrieben und `report` kann sie nicht laden, schlägt `report` fehl, nachdem es aufgeschrieben hat, was da ist.
 
-Das Image heißt `ghcr.io/rbe/ernaehrung`. Eine Veröffentlichung auf dem Default-Branch trägt `<version>-<lauf>`, zum Beispiel `1.0.0-42`, und `latest`. Eine manuelle Veröffentlichung von einem anderen Ref trägt nur `<version>-<lauf>`. `<version>` ist der nächste erreichbare Tag `vX.Y.Z` auf dem Commit, ohne führendes `v`. `<lauf>` ist die GitHub-Laufnummer. Es gibt kein `edge`-Tag, kein `sha`-Tag und kein bloßes Versions-Tag. Fehlt ein erreichbarer Tag `vX.Y.Z`, oder liegt ein Pre-Release-Tag näher, schlägt die Veröffentlichung fehl. Die Pipeline legt kein GitHub-Release an.
+Das Image heißt `ghcr.io/rbe/foodie`. Eine Veröffentlichung auf dem Default-Branch trägt `<version>-<lauf>`, zum Beispiel `1.0.0-42`, und `latest`. Eine manuelle Veröffentlichung von einem anderen Ref trägt nur `<version>-<lauf>`. `<version>` ist der nächste erreichbare Tag `vX.Y.Z` auf dem Commit, ohne führendes `v`. `<lauf>` ist die GitHub-Laufnummer. Es gibt kein `edge`-Tag, kein `sha`-Tag und kein bloßes Versions-Tag. Fehlt ein erreichbarer Tag `vX.Y.Z`, oder liegt ein Pre-Release-Tag näher, schlägt die Veröffentlichung fehl. Die Pipeline legt kein GitHub-Release an.
 
 Nach einem erfolgreichen Push auf dem Default-Branch behält `cleanup-container-versions` diesen Lauf und die nächstniedrigere Laufnummer auf derselben `MAJOR.MINOR.PATCH`-Zeile. Eine Version, die noch `latest` oder ein anderes Tag als `MAJOR.MINOR.PATCH-<run>` trägt, bleibt. Fehlt das GHCR-Paket, ist die Liste leer und es wird nichts gelöscht. Außerhalb des Default-Branches, oder wenn die Veröffentlichung übersprungen wird oder fehlschlägt, wird nichts gelöscht.
 
@@ -179,7 +183,7 @@ Node 24 steht einmal als `NODE_VERSION` im Workflow. Der GHCR-Login ist `make lo
 
 ## Auslieferung
 
-Die App wird als Container-Image `ghcr.io/rbe/ernaehrung` (linux/amd64 und linux/arm64) ausgeliefert. Ein manueller Lauf auf `master` (oder ein Push auf `master` mit `AUTO_PUBLISH=true`) veröffentlicht `<version>-<lauf>` und `latest`. Ein manueller `publish-container`-Lauf von einem anderen Ref veröffentlicht nur `<version>-<lauf>`. Ein Tag-Push veröffentlicht nicht. Es gibt kein GitHub-Release.
+Die App wird als Container-Image `ghcr.io/rbe/foodie` (linux/amd64 und linux/arm64) ausgeliefert. Ein manueller Lauf auf `master` (oder ein Push auf `master` mit `AUTO_PUBLISH=true`) veröffentlicht `<version>-<lauf>` und `latest`. Ein manueller `publish-container`-Lauf von einem anderen Ref veröffentlicht nur `<version>-<lauf>`. Ein Tag-Push veröffentlicht nicht. Es gibt kein GitHub-Release.
 
 ## Das ursprüngliche Artefakt
 

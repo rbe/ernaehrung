@@ -35,7 +35,7 @@ function Recipes() {
           const shown = filterRecipes(recipes, filter)
           if (shown.length === 0) return <EmptyState>{texts.noMatch}</EmptyState>
           return (
-            <ul className="ui-grid ernaehrung-planer-list">
+            <ul className="ui-grid foodie-planer-list">
               {shown.map((recipe) => (
                 <RecipeCard key={recipe.id} recipe={recipe} day={day} />
               ))}

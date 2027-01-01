@@ -117,9 +117,9 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
       <Field label={texts.maxPrep}>
         <input inputMode="numeric" value={maxPrep} onChange={(event) => setMaxPrep(event.target.value)} />
       </Field>
-      {maxPrepInvalid && <p className="ernaehrung-planer-problem">{common.wholeNumber(1440)}</p>}
+      {maxPrepInvalid && <p className="foodie-planer-problem">{common.wholeNumber(1440)}</p>}
       {persons.length > 0 && (
-        <fieldset className="ernaehrung-planer-choices">
+        <fieldset className="foodie-planer-choices">
           <legend>{texts.assignedTo}</legend>
           {persons.map((person) => (
             <label key={person.id}>

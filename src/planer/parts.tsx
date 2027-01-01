@@ -82,7 +82,7 @@ export function SaveProblem({ save }: { save: Save }) {
   const texts = useTexts(COMMON)
   if (save.error === undefined) return null
   return (
-    <p className="ernaehrung-planer-problem" role="alert">
+    <p className="foodie-planer-problem" role="alert">
       {problemText(save.error, texts)}
     </p>
   )
@@ -90,7 +90,7 @@ export function SaveProblem({ save }: { save: Save }) {
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="ernaehrung-planer-field">
+    <label className="foodie-planer-field">
       <span>{label}</span>
       {children}
     </label>
@@ -124,7 +124,7 @@ export function FormDialog(props: FormDialogProps) {
     >
       <h2 id={titleId}>{props.title}</h2>
       {props.subtitle && <p className="ui-sub">{props.subtitle}</p>}
-      <div className="ernaehrung-planer-stack">{props.children}</div>
+      <div className="foodie-planer-stack">{props.children}</div>
       <SaveProblem save={props.save} />
       <div className="ui-modal-actions">
         {props.extra}
