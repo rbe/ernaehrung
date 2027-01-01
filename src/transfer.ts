@@ -114,7 +114,7 @@ export function toCsv(diary: Tagebuch): string {
 }
 
 export function toJson(diary: Tagebuch): string {
-  return `${JSON.stringify({ format: 'ernaehrung-tagebuch', version: 1, ...diary }, null, 2)}\n`
+  return `${JSON.stringify({ format: 'tagebuch', version: 1, ...diary }, null, 2)}\n`
 }
 
 /** RFC 4180 style reader with a configurable delimiter. */
