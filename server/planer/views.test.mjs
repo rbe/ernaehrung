@@ -5,7 +5,7 @@ import { isoWeekOf } from './dates.mjs'
 import { createPlannerFiles } from './files.mjs'
 import { seedStarterProfiles } from './starter-profiles.mjs'
 import { startPlanner } from './test-harness.mjs'
-import { shoppingList } from './views.mjs'
+import { shoppingList } from './shopping.mjs'
 
 let app
 let kim

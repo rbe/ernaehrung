@@ -2,9 +2,9 @@ import type { Language } from '../language'
 
 const de = {
   title: 'Einkaufsliste',
-  sub: 'Aus den geplanten Mahlzeiten der Woche.',
+  sub: 'Aus den geplanten Mahlzeiten der Woche. Was im Kühlschrank steht, ist schon abgezogen.',
   empty:
-    'Keine Einkäufe in dieser Woche. Es zählen nur Zutaten von geplanten Mahlzeiten an Tagen, an denen jemand in der Wohnung ist. Was dort im Kühlschrank steht, fehlt hier.',
+    'Keine Einkäufe in dieser Woche. Es zählen nur Zutaten von geplanten Mahlzeiten an Tagen, an denen jemand in der Wohnung ist.',
   unknownFlat: 'Unbekannte Wohnung',
   unassigned: (count: number) =>
     count === 1
@@ -23,9 +23,8 @@ type ShoppingTexts = typeof de
 
 const en: ShoppingTexts = {
   title: 'Shopping list',
-  sub: 'From the meals that are planned for the week.',
-  empty:
-    'Nothing to buy this week. Only ingredients of planned meals count, on days when someone is in the flat. What is in the fridge there is left out.',
+  sub: 'From the meals that are planned for the week. What is in the fridge is already subtracted.',
+  empty: 'Nothing to buy this week. Only ingredients of planned meals count, on days when someone is in the flat.',
   unknownFlat: 'Unknown flat',
   unassigned: (count) =>
     count === 1 ? '1 item could not be given to a person.' : `${count} items could not be given to a person.`,
