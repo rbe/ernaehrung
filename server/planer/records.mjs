@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { ownWordsOf } from '../../shared/ingredients.mjs'
 import { isCalendarDay } from './dates.mjs'
 import { PlannerError } from './errors.mjs'
 import { newFoodProfile } from './starter-profiles.mjs'
@@ -97,15 +98,16 @@ function arrange(list, records, record) {
   return records.map((other) => (other.id === record.id ? other : { ...other, isPrimary: false }))
 }
 
-function recipeAnswer(recipe, profiles) {
-  return { ...recipe, ...compatibilityOf(recipe, profiles) }
+function recipeAnswer(recipe, profiles, ownWords) {
+  return { ...recipe, ...compatibilityOf(recipe, profiles, ownWords) }
 }
 
-// Reads the profiles before a write, so that a broken profiles.json stops the change.
+// Reads the profiles and the own words before a write, so that a broken file stops the change.
 function presenter(files, list) {
   if (list !== 'recipes') return (record) => record
   const profiles = files.readList('profiles')
-  return (record) => recipeAnswer(record, profiles)
+  const ownWords = ownWordsOf(files.readList('words'))
+  return (record) => recipeAnswer(record, profiles, ownWords)
 }
 
 export function listRecords(files, list) {

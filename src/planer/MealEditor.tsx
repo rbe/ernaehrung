@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { ownWordsOf } from '../../shared/ingredients.mjs'
 import type { DayDetail, Meal } from '../../shared/types'
 import { useTexts } from '../language'
 import { COMMON } from './common.texts'
@@ -30,6 +31,7 @@ export function MealEditor({ day, onSaved }: { day: DayDetail; onSaved: () => Pr
   // The meals of the last write. They hold until a reload succeeds, which gives a new day.
   const [written, setWritten] = useState<{ day: DayDetail; meals: Meal[] } | null>(null)
   const meals = draft ?? (written?.day === day ? written.meals : day.meals)
+  const ownWords = useMemo(() => ownWordsOf(day.ownWords ?? []), [day.ownWords])
   useLeaveWarning(draft !== null)
 
   function edit(next: Meal[]) {
@@ -59,6 +61,7 @@ export function MealEditor({ day, onSaved }: { day: DayDetail; onSaved: () => Pr
           meals={meals.filter((meal) => meal.type === type)}
           profile={day.mergedProfile}
           fridge={day.fridgeIngredients}
+          ownWords={ownWords}
           onAdd={() => edit([...meals, emptyMeal(type, day.presentPersonIds[0])])}
           onChange={(changed) => edit(meals.map((meal) => (meal.id === changed.id ? changed : meal)))}
           onRemove={(removed) => edit(meals.filter((meal) => meal.id !== removed.id))}

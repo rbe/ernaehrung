@@ -9,6 +9,7 @@ import { PlannerError } from './errors.mjs'
 export const LISTS = {
   persons: { name: 'persons.json', schema: 'Person' },
   profiles: { name: 'profiles.json', schema: 'FoodProfile' },
+  words: { name: 'words.json', schema: 'OwnWord' },
   flats: { name: 'flats.json', schema: 'Flat' },
   trips: { name: 'trips.json', schema: 'Trip' },
   recipes: {

@@ -1,9 +1,9 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { ALL_CATEGORIES, allowedGroups } from '../../shared/ingredients.mjs'
-import type { FoodCategory, FoodProfile, Person } from '../../shared/types'
+import type { FoodProfile, Person } from '../../shared/types'
 import { useTexts } from '../language'
 import { COMMON } from './common.texts'
-import { LABELS } from './labels'
+import { FoodGroupChoice } from './FoodGroupChoice'
 import { wholeNumber } from './numbers'
 import { usePlanner } from './page'
 import { Field, FormDialog } from './parts'
@@ -93,7 +93,12 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
           onBlur={() => setExcluded(splitList(excluded).join(', '))}
         />
       </Field>
-      <FoodGroups excluded={groups} onChange={setGroups} invalid={groupsInvalid} />
+      <FoodGroupChoice
+        legend={texts.excludedGroupsField}
+        chosen={groups}
+        onChange={setGroups}
+        problem={groupsInvalid ? texts.allGroupsExcluded : undefined}
+      />
       <p className="ui-sub">{texts.howItIsFound}</p>
       <Field label={texts.cuisinesField}>
         <input
@@ -125,31 +130,5 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
         </fieldset>
       )}
     </FormDialog>
-  )
-}
-
-type GroupsProps = { excluded: FoodCategory[]; onChange: (groups: FoodCategory[]) => void; invalid: boolean }
-
-function FoodGroups({ excluded, onChange, invalid }: GroupsProps) {
-  const texts = useTexts(PROFILE_TEXTS)
-  const labels = useTexts(LABELS).foodGroup
-  const problemId = useId()
-  const toggle = (group: FoodCategory) =>
-    onChange(excluded.includes(group) ? excluded.filter((other) => other !== group) : [...excluded, group])
-  return (
-    <fieldset className="ernaehrung-planer-choices" aria-describedby={invalid ? problemId : undefined}>
-      <legend>{texts.excludedGroupsField}</legend>
-      {ALL_CATEGORIES.map((group) => (
-        <label key={group}>
-          <input type="checkbox" checked={excluded.includes(group)} onChange={() => toggle(group)} />
-          {labels[group]}
-        </label>
-      ))}
-      {invalid && (
-        <p id={problemId} className="ernaehrung-planer-problem" role="alert">
-          {texts.allGroupsExcluded}
-        </p>
-      )}
-    </fieldset>
   )
 }

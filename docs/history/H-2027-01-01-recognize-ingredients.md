@@ -1,7 +1,7 @@
 ---
 id: H-2027-01-01-recognize-ingredients
 title: The planner recognises German ingredient names
-adrs: [ADR-2026-12-25-qth]
+adrs: [ADR-2026-12-25-qth, ADR-2026-12-28-qgc, ADR-2026-12-29-fvt]
 skills: [r-plan, r-develop, r-review, r-record, r-node, r-shell, r-security, r-privacy, r-ux-ui-design, r-api-design, r-observability, r-performance]
 roadmap: [W-2026-12-25-t4n]
 proposals: []
@@ -11,11 +11,28 @@ proposals: []
 
 ## Plan
 
-The planner knows German ingredient names from a word list that ships with the program, so that `Lachsfilet` is fish, `Flammkuchen` is not lamb, the food groups of a profile count, and `Ei` at home covers `Eier` in a meal. Out of scope: English ingredient names, a question to the AI about an unknown word, and the amounts of the shopping list.
+The planner knows German ingredient names from a word list that ships with the program, so that `Lachsfilet` is fish, `Flammkuchen` is not lamb, the food groups of a profile count, and `Ei` at home covers `Eier` in a meal. For a name that the list does not know, the person chooses the food groups on the page `Ernährungsprofile`, and an AI can suggest them on a click. Out of scope: English ingredient names, and the amounts of the shopping list.
 
-- size: large, because the change has more than 20 files. It stores nothing new and changes no contract. The plan first said normal.
-- plan review: `r-reviewer` read the plan together with the first diff, because the size became large late. It found that the rule on longer words was too wide, and the plan now names the exceptions.
+- rule change: [ADR-2026-12-25-qth](../adr/ADR-2026-12-25-qth.md): "C", 2027-01-01. The owner answered the question whether the word list is enough with the third option, "Word list, and AI for unknown words".
+- rule change: [ADR-2026-12-28-qgc](../adr/ADR-2026-12-28-qgc.md): "C", 2027-01-01. The same answer. The new question sends names, and the server takes only names of its own list.
+- rule change: [ADR-2026-12-29-fvt](../adr/ADR-2026-12-29-fvt.md): "C", 2027-01-01. The same answer. No tool changes own words, as no tool changes profiles.
+- size: large, because the change has more than 20 files, a new file on disk, and new routes. The plan first said normal and had no AI.
+- plan review: `r-reviewer` read the plan together with the first diff, because the size became large late. It found that the rule on longer words was too wide, and the plan now names the exceptions. A second `r-reviewer` read the part about own words before its code, with 8 findings. All are in the plan now.
 - boundary: `shared/foods.mjs` holds the words, and `shared/ingredients.mjs` answers what a name means. Both are pure and read no file. `server/planer/views.mjs` and the pages call `shared/ingredients.mjs`, so that the mark on the day page and the answer of the server never differ.
+
+Own words, the part of option C:
+
+- An own word is a name with one or more food groups that the person gave it. `words.json` in the folder of the planner holds them, at most 1000.
+- `GET /api/planer/words` gives the own words and the unknown names of the recipes. `PUT` and `DELETE` of `/api/planer/words/{name}` change one own word.
+- `POST /api/planer/word-questions` asks the AI for the groups of at most 40 names that the page shows. It is a job, as the other two questions, and it stores nothing. The page stores a suggestion only after a second click.
+- Without an AI the page has no button for it, and the person chooses the groups by hand.
+- The groups of an own word add to what the word list says. Names that are the same food by `sameIngredient` are one own word.
+- An excluded group or wider kind finds an own word of that group: `Milchprodukte`, `Laktose`, `Fleisch`. An excluded `Milch` or `Gluten` does not, because a group does not say it. The card says so.
+- A name is unknown when it holds no word of the list. `vegane Butter` is known, so that nobody gives it the group dairy.
+- `GET /api/planer/day` also gives the own words, in an optional field, so that the day page marks as the server does.
+- A damaged `words.json` stops a write of a recipe before the recipe is stored.
+- The reply of the AI counts only for names that were asked and for groups of the contract.
+- The person can also add a name that no recipe holds.
 
 The cause of the defect, read in `compatibilityOf` of `server/planer/views.mjs` and run with the tests: the check compares text parts and knows no food, and no code reads `allowedCategories` for a recipe.
 
@@ -36,15 +53,19 @@ Edge cases:
 Check lines:
 
 - security: no listener, no secret, no command. The names have the bounds of the contract (200 characters, 200 ingredients).
-- privacy: nothing new is stored, logged, or sent to a new place. The prompt for the AI also names the food groups that the profiles exclude, and no person.
-- ux-ui-design: the person ticks in the profile dialog which food groups the profile excludes. Native checkboxes in a labelled group, German and English texts, an error text when every group is ticked.
-- api-design: not HTTP, no route and no schema changes. `shared/ingredients.mjs` exports `ALL_CATEGORIES`, `allowedGroups`, `excludes`, `foodGroupsOf`, and `sameIngredient`. The words stay internal.
+- privacy: `words.json` holds ingredient names and no person, with mode `0600`. Nothing is logged. The question about words holds ingredient names only, goes out only on a click, and the page names the receiver. The prompts for recipes also name the excluded food groups, and no person.
+- ux-ui-design: unknown names and own words stand in one card under the profiles, each with its named buttons. The dialog for the groups has the same checkboxes as the profile. The person ticks in the profile dialog which food groups the profile excludes. Native checkboxes in a labelled group, German and English texts, an error text when every group is ticked.
+- api-design: three new paths, and one optional field in the answer of the day, so each client of today keeps working. Codes as the fridge and the recipe questions have them. `shared/ingredients.mjs` exports `ALL_CATEGORIES`, `allowedGroups`, `excludes`, `foodGroupsOf`, `ownWordsOf`, and `sameIngredient`. The words stay internal.
 - observability: no start line, no log line. The profile dialog says that the list does not know each food.
 - performance: at most 200 ingredients with 200 excluded words for each profile and recipe. The answer for each name and each word is kept in memory with a bound of 20000.
 
 ## Develop
 
 The word list is in `shared/foods.mjs`, and `shared/ingredients.mjs` reads it. `compatibilityOf` and `shoppingList` of `server/planer/views.mjs` and the marks of the day page call it. The profile page shows the excluded food groups, and the profile dialog changes them. The two prompts for the AI name the excluded food groups. The version is 1.8.0.
+
+`server/planer/words.mjs` keeps the own words, and `src/planer/OwnWords.tsx` is their card on the page `Ernährungsprofile`. `FoodGroupChoice.tsx` holds the checkboxes for the profile dialog and the dialog of an own word.
+
+The word list was compared with the 1367 German names of the Swiss food composition table, which the owner keeps in `rbe/leben`. Names without a known word fell from 203 to 73. The comparison found wrong groups, such as honey in `Honigmelone`, snails in `Zimtschnecke`, and a roast in `angebratene Zwiebeln`. The plurals were compared with the German data of UniMorph, as the report of `rbe/emailtodisk` recommends. It found `Steaks`, `Champignons`, `Kürbisse`, and `Kürbiskerne`. No data of the two sources is in the repository.
 
 - r-node: the language skill for the JavaScript and TypeScript files. No dependency was added.
 - r-shell: the `Makefile` copies the two new files into `build/dist`.
@@ -83,4 +104,4 @@ Six check agents and `r-reviewer` read the change. A second `r-reviewer` read th
 - plan: proven: the prompts name the excluded groups and no person, `server/planer/recipe-ai.test.mjs`.
 - plan: proven: the two new files ship, `scripts/pack-list.test.mjs`.
 - regression: `finds the food in the name, and counts the food groups of a profile` failed on the old code.
-- Left alone: the amounts of the shopping list, which are [W-2027-01-01-csf](../roadmap/W-2027-01-01-csf.md). A word that the list does not know.
+- Left alone: the amounts of the shopping list, which are [W-2027-01-01-csf](../roadmap/W-2027-01-01-csf.md). The 73 names of the Swiss table that stay unknown, which are mostly Swiss dishes and pastries. `Berliner`, because `Berliner Weiße` is no pastry.

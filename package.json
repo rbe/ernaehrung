@@ -33,6 +33,7 @@
     "server/planer/records.mjs",
     "server/planer/starter-profiles.mjs",
     "server/planer/views.mjs",
+    "server/planer/words.mjs",
     "shared/diary.d.mts",
     "shared/diary.mjs",
     "shared/foods.mjs",

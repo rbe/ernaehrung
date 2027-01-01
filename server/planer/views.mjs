@@ -54,7 +54,7 @@ export function presentAt(presence, date, flatId) {
   )
 }
 
-export function dayDetail({ date, flat, presence, profiles, trips, plans }) {
+export function dayDetail({ date, flat, presence, profiles, trips, plans, ownWords }) {
   const presentPersonIds = presentAt(presence, date, flat.id)
   const active = profiles.filter((p) => p.assignedTo.some((id) => presentPersonIds.includes(id)))
   const merged = mergeProfiles(active)
@@ -69,6 +69,7 @@ export function dayDetail({ date, flat, presence, profiles, trips, plans }) {
     mergedProfile: { personIds: presentPersonIds, ...merged, kitchenCapability },
     meals: plan?.meals ?? [],
     fridgeIngredients: flat.fridgeContents.map((item) => normalize(item.ingredient)),
+    ownWords,
   }
 }
 
@@ -125,10 +126,10 @@ export function shoppingList({ week, flats, presence, plans }) {
   return { ...week, items }
 }
 
-export function compatibilityOf(recipe, profiles) {
+export function compatibilityOf(recipe, profiles, ownWords) {
   const conflicts = (profile) => {
     const limits = { ...profile, allowedCategories: allowedGroups(profile) }
-    return recipe.ingredients.some((ingredient) => excludes(limits, ingredient.name))
+    return recipe.ingredients.some((ingredient) => excludes(limits, ingredient.name, ownWords))
   }
   const conflicting = new Set(profiles.filter(conflicts))
   return {

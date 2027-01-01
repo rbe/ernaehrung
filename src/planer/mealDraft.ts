@@ -1,4 +1,4 @@
-import { excludes, sameIngredient } from '../../shared/ingredients.mjs'
+import { excludes, sameIngredient, type OwnWordLookup } from '../../shared/ingredients.mjs'
 import type { Meal, MealIngredient, MealType, MergedProfile } from '../../shared/types'
 
 function newId(): string {
@@ -25,7 +25,12 @@ export function mealsToStore(meals: Meal[]): Meal[] {
 
 export type IngredientMarks = { excluded: boolean; inFridge: boolean }
 
-export function ingredientMarks(name: string, profile: MergedProfile, fridge: string[]): IngredientMarks {
+export function ingredientMarks(
+  name: string,
+  profile: MergedProfile,
+  fridge: string[],
+  ownWords?: OwnWordLookup,
+): IngredientMarks {
   if (name.trim() === '') return { excluded: false, inFridge: false }
-  return { excluded: excludes(profile, name), inFridge: fridge.some((item) => sameIngredient(item, name)) }
+  return { excluded: excludes(profile, name, ownWords), inFridge: fridge.some((item) => sameIngredient(item, name)) }
 }

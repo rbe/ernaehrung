@@ -5,6 +5,7 @@ import type { FoodProfile, Person } from '../../shared/types'
 import { useTexts } from '../language'
 import { COMMON } from './common.texts'
 import { LABELS } from './labels'
+import { OwnWords } from './OwnWords'
 import { plannerPage, usePlanner } from './page'
 import { ActionBtn, LoadView, SaveProblem } from './parts'
 import { ProfileDialog } from './ProfileDialog'
@@ -77,6 +78,7 @@ function Profiles() {
           )
         }
       </LoadView>
+      <OwnWords />
       {editing && load.data && (
         <ProfileDialog
           profile={editing.profile}

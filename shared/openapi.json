@@ -1644,6 +1644,241 @@
         }
       }
     },
+    "/api/planer/words": {
+      "get": {
+        "operationId": "listWords",
+        "summary": "List the own words and the unknown ingredient names",
+        "responses": {
+          "200": {
+            "description": "The own words and the unknown names",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A planner file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planer/words/{name}": {
+      "put": {
+        "operationId": "setWord",
+        "summary": "Give an ingredient name its food groups, or replace them",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The ingredient name. Another form of the same food, such as its plural, is the same own word.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnWordInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored word",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnWord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A planner file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWord",
+        "summary": "Delete an own word",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The ingredient name. Another form of the same food, such as its plural, is the same own word.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A planner file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planer/flats": {
       "get": {
         "operationId": "listFlats",
@@ -4181,6 +4416,112 @@
         }
       }
     },
+    "/api/planer/word-questions": {
+      "post": {
+        "operationId": "askAboutWords",
+        "summary": "Ask the AI for the food groups of unknown ingredient names. It stores nothing. A client calls it only when the owner presses a control.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WordQuestionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The question runs as a job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token file is set and the request has no valid bearer token.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["Bearer"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The AI settings changed, and the question would go to another host",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many questions run",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A planner file could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/jobs/{id}": {
       "get": {
         "operationId": "getJob",
@@ -5225,6 +5566,69 @@
         },
         "minProperties": 1
       },
+      "OwnWord": {
+        "description": "An ingredient name and the food groups that the owner gave it. They add to what the word list of the program says.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "categories"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "categories": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 17,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/FoodCategory"
+            }
+          }
+        }
+      },
+      "OwnWordInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["categories"],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 17,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/FoodCategory"
+            }
+          }
+        }
+      },
+      "OwnWords": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OwnWord"
+        }
+      },
+      "WordOverview": {
+        "description": "unknown is computed on each request and not stored.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["own", "unknown"],
+        "properties": {
+          "own": {
+            "$ref": "#/components/schemas/OwnWords"
+          },
+          "unknown": {
+            "description": "The ingredient names of the recipes that neither the word list nor an own word knows. Each food stands once.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "RecipeIngredient": {
         "type": "object",
         "additionalProperties": false,
@@ -5825,6 +6229,13 @@
               "maxLength": 200
             },
             "description": "Lower case, without spaces at the ends."
+          },
+          "ownWords": {
+            "description": "The own words, so that the page checks a name as the server does. An older server does not send it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnWord"
+            }
           }
         }
       },
@@ -6028,6 +6439,32 @@
           }
         }
       },
+      "WordQuestionsRequest": {
+        "description": "The names to ask about.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["names", "aiHost"],
+        "properties": {
+          "names": {
+            "description": "Names out of unknown of WordOverview. Another name gets 400, so that no free text reaches the AI.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 40,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "\\S"
+            }
+          },
+          "aiHost": {
+            "description": "The host of AiState that the page shows beside the control. Another host gets 409, so that no question goes to a receiver that the owner did not see.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      },
       "JobStarted": {
         "description": "The id of a job that started.",
         "type": "object",
@@ -6070,6 +6507,17 @@
           }
         }
       },
+      "WordSuggestions": {
+        "description": "The groups that the AI suggests. A name that it does not know is missing.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["words"],
+        "properties": {
+          "words": {
+            "$ref": "#/components/schemas/OwnWords"
+          }
+        }
+      },
       "JobState": {
         "description": "One question to the AI (rule 4 of ADR-0001 of rbe/orgme-contract).",
         "type": "object",
@@ -6096,6 +6544,9 @@
               },
               {
                 "$ref": "#/components/schemas/AdaptedIngredients"
+              },
+              {
+                "$ref": "#/components/schemas/WordSuggestions"
               },
               {
                 "type": "null"

@@ -248,16 +248,45 @@ const termsOf = remembered((term) =>
     })),
 )
 
-function isExcludedBy(name, term) {
+function isExcludedBy(name, term, ownKinds) {
   const { tokens, kinds } = meaningOf(name)
   const holdsOneOf = ({ root, search }) =>
     tokens.some((token) => stem(token) === root || search.some((word) => holdsWord(token, word)))
-  return termsOf(term).some(({ kind, words }) => (kind ? kinds.has(kind) : words.every(holdsOneOf)))
+  return termsOf(term).some(({ kind, words }) =>
+    kind ? kinds.has(kind) || ownKinds.has(kind) : words.every(holdsOneOf),
+  )
 }
 
+// The kind that a whole food group means. `grains` and `other` have none: a grain need not hold gluten.
+const KIND_OF_GROUP = new Map(
+  ALL_CATEGORIES.map((group) => [group, group === 'processedMeat' ? 'sausage' : group]).filter(([, id]) =>
+    byId.has(id),
+  ),
+)
+const kindsOfGroups = (groups) =>
+  new Set(
+    groups
+      .filter((group) => KIND_OF_GROUP.has(group))
+      .flatMap((group) => [...withWiderKinds(KIND_OF_GROUP.get(group))]),
+  )
+
+const NO_OWN_WORDS = new Map()
+
+/** The own words for a lookup by food. The caller makes it for each request, and nothing here remembers it. */
+export function ownWordsOf(words) {
+  return new Map(words.map(({ name, categories }) => [foodKey(name), categories]))
+}
+
+const ownGroupsOf = (name, ownWords) => ownWords.get(foodKey(name)) ?? []
+
 /** The food groups in a name, as the categories of the contract. Empty for a name that is not known. */
-export function foodGroupsOf(name) {
-  return [...meaningOf(name).groups]
+export function foodGroupsOf(name, ownWords = NO_OWN_WORDS) {
+  return [...new Set([...meaningOf(name).groups, ...ownGroupsOf(name, ownWords)])]
+}
+
+/** False for a name without a known word. `vegane Butter` is known, although it is in no food group. */
+export function isKnown(name, ownWords = NO_OWN_WORDS) {
+  return ownWords.has(foodKey(name)) || tokensOf(name).some((token) => foodsInToken(token).length > 0)
 }
 
 /** The food groups that a profile allows. A profile without a list allows each one. */
@@ -266,10 +295,11 @@ export function allowedGroups({ allowedCategories }) {
 }
 
 /** True when the name holds an excluded ingredient, or a food of a group that is not in `allowedCategories`. */
-export function excludes({ excludedIngredients, allowedCategories }, name) {
+export function excludes({ excludedIngredients, allowedCategories }, name, ownWords = NO_OWN_WORDS) {
+  const ownKinds = kindsOfGroups(ownGroupsOf(name, ownWords))
   return (
-    excludedIngredients.some((term) => isExcludedBy(name, term)) ||
-    foodGroupsOf(name).some((group) => !allowedCategories.includes(group))
+    excludedIngredients.some((term) => isExcludedBy(name, term, ownKinds)) ||
+    foodGroupsOf(name, ownWords).some((group) => !allowedCategories.includes(group))
   )
 }
 

@@ -18,6 +18,7 @@ function server() {
   return fakeServer({
     'GET /api/planer/profiles': [PROFILE],
     'GET /api/planer/persons': [ANNA],
+    'GET /api/planer/words': { own: [], unknown: [] },
     'POST /api/planer/profiles': PROFILE,
     'PUT /api/planer/profiles/prof1': PROFILE,
   })
@@ -73,6 +74,7 @@ describe('food groups of a profile', () => {
     const calls = fakeServer({
       'GET /api/planer/profiles': [profile],
       'GET /api/planer/persons': [ANNA],
+      'GET /api/planer/words': { own: [], unknown: [] },
       'PUT /api/planer/profiles/prof1': profile,
     })
     const user = userEvent.setup()

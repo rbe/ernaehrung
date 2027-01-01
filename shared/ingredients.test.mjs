@@ -1,7 +1,15 @@
 // id: ADR-2026-12-25-qth
 import { describe, expect, it } from 'vitest'
 import { KINDS, PLANT_BASES, SYNONYMS } from './foods.mjs'
-import { ALL_CATEGORIES, allowedGroups, excludes, foodGroupsOf, sameIngredient } from './ingredients.mjs'
+import {
+  ALL_CATEGORIES,
+  allowedGroups,
+  excludes,
+  foodGroupsOf,
+  isKnown,
+  ownWordsOf,
+  sameIngredient,
+} from './ingredients.mjs'
 import spec from './openapi.json' with { type: 'json' }
 
 const excludesTerm = (term, name) => excludes({ excludedIngredients: [term], allowedCategories: ALL_CATEGORIES }, name)
@@ -268,4 +276,57 @@ it('holds each word of the list once in its kind, in lower case', () => {
     expect(list).toEqual([...new Set(list)])
     expect(list.filter((word) => word !== word.toLowerCase())).toEqual([])
   }
+})
+
+describe('an own word', () => {
+  const all = { allowedCategories: ALL_CATEGORIES }
+  const own = (...categories) => ownWordsOf([{ name: 'Zorbel', categories }])
+
+  it('gives a name its food groups, also in the plural, and adds to the word list', () => {
+    expect(foodGroupsOf('Zorbel', own('grains', 'other'))).toEqual(['grains', 'other'])
+    expect(foodGroupsOf('Zorbeln', own('grains'))).toEqual(['grains'])
+    const milk = ownWordsOf([{ name: 'Milch', categories: ['sweets'] }])
+    expect(foodGroupsOf('Milch', milk)).toEqual(['dairy', 'sweets'])
+  })
+
+  it('is forgotten when the caller has it no more', () => {
+    expect(foodGroupsOf('Zorbel', own('grains'))).toEqual(['grains'])
+    expect(foodGroupsOf('Zorbel')).toEqual([])
+  })
+
+  it.each([
+    ['Fleisch', 'redMeat'],
+    ['Fleisch', 'poultry'],
+    ['Wurst', 'processedMeat'],
+    ['Milchprodukte', 'dairy'],
+    ['Laktose', 'dairy'],
+    ['Gemüse', 'vegetables'],
+  ])('excluded %s finds the group %s', (term, group) => {
+    expect(excludes({ ...all, excludedIngredients: [term] }, 'Zorbel', own(group))).toBe(true)
+  })
+
+  it.each([
+    ['Milch', 'dairy'],
+    ['Gluten', 'grains'],
+    ['Nüsse', 'other'],
+    ['Rindfleisch', 'redMeat'],
+  ])('excluded %s does not find the group %s', (term, group) => {
+    expect(excludes({ ...all, excludedIngredients: [term] }, 'Zorbel', own(group))).toBe(false)
+  })
+
+  it('counts for a group that the profile does not allow', () => {
+    const noFish = { excludedIngredients: [], allowedCategories: ALL_CATEGORIES.filter((group) => group !== 'fish') }
+    expect(excludes(noFish, 'Zorbel', own('fish'))).toBe(true)
+    expect(excludes(noFish, 'Zorbel')).toBe(false)
+  })
+
+  it('tells a known name from an unknown one', () => {
+    expect(['Lachs', 'vegane Butter', 'Weizen', 'Zorbel'].map((name) => isKnown(name))).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ])
+    expect(isKnown('Zorbel', own('fish'))).toBe(true)
+  })
 })

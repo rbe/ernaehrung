@@ -53,6 +53,8 @@ Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einricht
 
 Der Planer erkennt deutsche Zutaten an einer Wortliste im Programm, ohne KI. Wer „Fisch“ ausschließt, bekommt auch bei „Lachsfilet“ einen Konflikt. „Kokosmilch“ zählt nicht als Milch, und „laktosefreie Milch“ enthält keine Laktose. Die Liste kennt nicht jedes Lebensmittel, und englische Namen kennt sie nicht. Prüfe bei einer Allergie jede Zutat selbst.
 
+Auf der Seite „Ernährungsprofile“ stehen unter „Eigene Zutaten“ die Zutaten deiner Rezepte, die die Liste nicht kennt. Dort gibst du ihnen ihre Lebensmittelgruppen. Mit einer KI schlägt ein Knopf die Gruppen vor. Gesendet werden nur die Namen dieser Zutaten, und gespeichert wird nur, was du übernimmst.
+
 ### Rezeptvorschläge mit KI
 
 Der Planer schlägt Rezepte für einen Tag vor und passt ein Rezept an die Profile an, jeweils auf Knopfdruck. Das geht mit und ohne OrgMe. Gesendet werden die Angaben der Profile und das Rezept, aber keine Namen von Personen. Neben jedem Knopf steht, an wen die Anfrage geht.

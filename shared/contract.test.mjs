@@ -100,6 +100,8 @@ describe('openapi contract', () => {
       '/api/planer/persons/{id}',
       '/api/planer/profiles',
       '/api/planer/profiles/{id}',
+      '/api/planer/words',
+      '/api/planer/words/{name}',
       '/api/planer/flats',
       '/api/planer/flats/{id}',
       '/api/planer/flats/{id}/fridge/{ingredient}',
@@ -119,6 +121,7 @@ describe('openapi contract', () => {
       '/api/planer/ai',
       '/api/planer/recipe-suggestions',
       '/api/planer/recipe-adaptations',
+      '/api/planer/word-questions',
       '/jobs/{id}',
     ])
     expect(Object.keys(spec.paths['/api/tagebuch']).sort()).toEqual(['get', 'put'])

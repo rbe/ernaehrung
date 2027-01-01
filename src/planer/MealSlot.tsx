@@ -1,4 +1,5 @@
 import { Badge, Btn, Card } from '@rbe/orgme-ui'
+import type { OwnWordLookup } from '../../shared/ingredients.mjs'
 import type { Meal, MealType, MergedProfile } from '../../shared/types'
 import { useTexts } from '../language'
 import { COMMON } from './common.texts'
@@ -12,18 +13,19 @@ type Props = {
   meals: Meal[]
   profile: MergedProfile
   fridge: string[]
+  ownWords: OwnWordLookup
   onAdd: () => void
   onChange: (meal: Meal) => void
   onRemove: (meal: Meal) => void
 }
 
-export function MealSlot({ type, meals, profile, fridge, onAdd, onChange, onRemove }: Props) {
+export function MealSlot({ type, meals, profile, fridge, ownWords, onAdd, onChange, onRemove }: Props) {
   const texts = useTexts(DAY_TEXTS)
   const common = useTexts(COMMON)
   const label = useTexts(LABELS).mealType[type]
 
   function marks(name: string) {
-    const found = ingredientMarks(name, profile, fridge)
+    const found = ingredientMarks(name, profile, fridge, ownWords)
     return (
       <>
         {found.inFridge && <Badge tone="ok">{texts.inFridge}</Badge>}

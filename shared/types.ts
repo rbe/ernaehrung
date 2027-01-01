@@ -215,6 +215,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planer/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the own words and the unknown ingredient names */
+        get: operations["listWords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planer/words/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give an ingredient name its food groups, or replace them */
+        put: operations["setWord"];
+        post?: never;
+        /** Delete an own word */
+        delete: operations["deleteWord"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planer/flats": {
         parameters: {
             query?: never;
@@ -548,6 +583,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planer/word-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the AI for the food groups of unknown ingredient names. It stores nothing. A client calls it only when the owner presses a control. */
+        post: operations["askAboutWords"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/jobs/{id}": {
         parameters: {
             query?: never;
@@ -799,6 +851,21 @@ export interface components {
             maxPrepTimeMins?: number | null;
             isDefault?: boolean;
         };
+        /** @description An ingredient name and the food groups that the owner gave it. They add to what the word list of the program says. */
+        OwnWord: {
+            name: string;
+            categories: components["schemas"]["FoodCategory"][];
+        };
+        OwnWordInput: {
+            categories: components["schemas"]["FoodCategory"][];
+        };
+        OwnWords: components["schemas"]["OwnWord"][];
+        /** @description unknown is computed on each request and not stored. */
+        WordOverview: {
+            own: components["schemas"]["OwnWords"];
+            /** @description The ingredient names of the recipes that neither the word list nor an own word knows. Each food stands once. */
+            unknown: string[];
+        };
         RecipeIngredient: {
             name: string;
             quantity: string;
@@ -935,6 +1002,8 @@ export interface components {
             meals: components["schemas"]["Meal"][];
             /** @description Lower case, without spaces at the ends. */
             fridgeIngredients: string[];
+            /** @description The own words, so that the page checks a name as the server does. An older server does not send it. */
+            ownWords?: components["schemas"]["OwnWord"][];
         };
         /** @description One ingredient to buy or to carry. Without assignedTo nobody is there to do it. */
         ShoppingItem: {
@@ -996,6 +1065,13 @@ export interface components {
             /** @description The host of AiState that the page shows beside the control. Another host gets 409, so that no question goes to a receiver that the owner did not see. */
             aiHost: string;
         };
+        /** @description The names to ask about. */
+        WordQuestionsRequest: {
+            /** @description Names out of unknown of WordOverview. Another name gets 400, so that no free text reaches the AI. */
+            names: string[];
+            /** @description The host of AiState that the page shows beside the control. Another host gets 409, so that no question goes to a receiver that the owner did not see. */
+            aiHost: string;
+        };
         /** @description The id of a job that started. */
         JobStarted: {
             id: string;
@@ -1008,6 +1084,10 @@ export interface components {
         AdaptedIngredients: {
             ingredients: components["schemas"]["RecipeIngredient"][];
         };
+        /** @description The groups that the AI suggests. A name that it does not know is missing. */
+        WordSuggestions: {
+            words: components["schemas"]["OwnWords"];
+        };
         /** @description One question to the AI (rule 4 of ADR-0001 of rbe/orgme-contract). */
         JobState: {
             id: string;
@@ -1015,7 +1095,7 @@ export interface components {
             state: "queued" | "running" | "done" | "failed";
             progress: number | null;
             /** @description Set when state is done. */
-            result: components["schemas"]["RecipeSuggestions"] | components["schemas"]["AdaptedIngredients"] | null;
+            result: components["schemas"]["RecipeSuggestions"] | components["schemas"]["AdaptedIngredients"] | components["schemas"]["WordSuggestions"] | null;
             /** @description Set when state is failed. A text for a person. */
             error: string | null;
         };
@@ -1301,6 +1381,10 @@ export type TripPatch = components['schemas']['TripPatch'];
 export type FoodProfile = components['schemas']['FoodProfile'];
 export type FoodProfileInput = components['schemas']['FoodProfileInput'];
 export type FoodProfilePatch = components['schemas']['FoodProfilePatch'];
+export type OwnWord = components['schemas']['OwnWord'];
+export type OwnWordInput = components['schemas']['OwnWordInput'];
+export type OwnWords = components['schemas']['OwnWords'];
+export type WordOverview = components['schemas']['WordOverview'];
 export type RecipeIngredient = components['schemas']['RecipeIngredient'];
 export type RecipeUsage = components['schemas']['RecipeUsage'];
 export type Recipe = components['schemas']['Recipe'];
@@ -1329,9 +1413,11 @@ export type Recipes = components['schemas']['Recipes'];
 export type AiState = components['schemas']['AiState'];
 export type RecipeSuggestionsRequest = components['schemas']['RecipeSuggestionsRequest'];
 export type RecipeAdaptationRequest = components['schemas']['RecipeAdaptationRequest'];
+export type WordQuestionsRequest = components['schemas']['WordQuestionsRequest'];
 export type JobStarted = components['schemas']['JobStarted'];
 export type RecipeSuggestions = components['schemas']['RecipeSuggestions'];
 export type AdaptedIngredients = components['schemas']['AdaptedIngredients'];
+export type WordSuggestions = components['schemas']['WordSuggestions'];
 export type JobState = components['schemas']['JobState'];
 export type SymptomeInput = components['schemas']['SymptomeInput'];
 export type EintragInput = components['schemas']['EintragInput'];
@@ -2531,6 +2617,194 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description No such record */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A planner file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    listWords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The own words and the unknown names */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WordOverview"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A planner file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    setWord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ingredient name. Another form of the same food, such as its plural, is the same own word. */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnWordInput"];
+            };
+        };
+        responses: {
+            /** @description The stored word */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnWord"];
+                };
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The body is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A planner file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    deleteWord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ingredient name. Another form of the same food, such as its plural, is the same own word. */
+                name: string;
             };
             cookie?: never;
         };
@@ -4540,6 +4814,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The AI settings changed, and the question would go to another host */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The body is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many questions run */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A planner file could not be read or written */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    askAboutWords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WordQuestionsRequest"];
+            };
+        };
+        responses: {
+            /** @description The question runs as a job */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobStarted"];
+                };
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The token file is set and the request has no valid bearer token. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
                 };
             };
             /** @description Method not allowed */

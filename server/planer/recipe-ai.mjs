@@ -1,4 +1,4 @@
-// The two questions to the AI and what is read from its replies (docs/adr/ADR-2026-12-25-qth.md, rule 11).
+// The three questions to the AI and what is read from its replies (docs/adr/ADR-2026-12-25-qth.md, rule 11).
 
 const MEAL_TYPE_TEXT = { breakfast: 'Frühstück', lunch: 'Mittagessen', dinner: 'Abendessen', snack: 'Snack' }
 const KITCHEN_TEXT = {
@@ -77,6 +77,19 @@ export function adaptPrompt({ title, ingredients, excluded, allowedCategories })
     'Original ingredients:',
     lines.join('\n') || '-',
     'Preserve dish intent while removing excluded ingredients and food groups.',
+  ].join('\n')
+}
+
+/** Holds ingredient names and nothing else of the planner. */
+export function wordsPrompt(names) {
+  return [
+    'Say to which food groups each ingredient name belongs, as strict JSON only.',
+    'Return a JSON array where each item has: name, categories.',
+    'name is the ingredient name as given. categories is an array with one to three of these ids:',
+    ...Object.entries(GROUP_TEXT).map(([id, label]) => `- ${id}: ${label}`),
+    'Leave out each name that you do not know.',
+    'Ingredient names:',
+    ...names.map((name) => `- ${JSON.stringify(name)}`),
   ].join('\n')
 }
 
@@ -160,6 +173,18 @@ export function parseSuggestedRecipes(reply) {
   const recipes = replyArray(reply).flatMap(suggestion).slice(0, MAX_SUGGESTIONS)
   if (recipes.length === 0) throw new RecipeReplyError()
   return recipes
+}
+
+/** Only names that were asked, each once, with the groups of the contract. */
+export function parseWordSuggestions(reply, names) {
+  const items = replyArray(reply).map(fields)
+  const words = names.flatMap((name) => {
+    const given = items.find((item) => text(item.name, 200).toLowerCase() === name.trim().toLowerCase())?.categories
+    const categories = Object.keys(GROUP_TEXT).filter((group) => Array.isArray(given) && given.includes(group))
+    return categories.length > 0 ? [{ name, categories }] : []
+  })
+  if (words.length === 0) throw new RecipeReplyError()
+  return words
 }
 
 export function parseAdaptedIngredients(reply) {
