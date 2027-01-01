@@ -46,6 +46,7 @@ describe('UI package of the diary', () => {
       title: 'Foodie',
       items: [
         { id: 'foodie-tagebuch', label: 'Tagebuch', href: '' },
+        { id: 'foodie-tag', label: 'Tag planen', href: 'tag' },
         { id: 'foodie-woche', label: 'Wochenplan', href: 'woche' },
         { id: 'foodie-einkauf', label: 'Einkaufsliste', href: 'einkauf' },
         { id: 'foodie-kuehlschrank', label: 'Kühlschrank', href: 'kuehlschrank' },
@@ -65,6 +66,7 @@ describe('UI package of the diary', () => {
     expect(navGroups.en.title).toBe('Foodie')
     expect(navGroups.en.items.map((item) => item.label)).toEqual([
       'Diary',
+      'Plan a day',
       'Week plan',
       'Shopping list',
       'Fridge',

@@ -246,7 +246,7 @@ describe('guided setup in English', () => {
     render(inEnglish())
 
     await user.click(await screen.findByRole('button', { name: 'Add Flat A' }))
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Create' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ name: 'Flat A', type: 'home' })

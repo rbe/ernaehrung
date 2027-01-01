@@ -16,7 +16,7 @@ function utcTime(key: string, addDays = 0): number {
   return Date.UTC(year, month - 1, day + addDays)
 }
 
-function shiftDays(key: string, days: number): string {
+export function shiftDays(key: string, days: number): string {
   return new Date(utcTime(key, days)).toISOString().slice(0, 10)
 }
 

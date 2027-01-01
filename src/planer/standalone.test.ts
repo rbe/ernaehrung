@@ -7,8 +7,8 @@ describe('own application', () => {
   it('picks the page by the path and marks its place in the bar', () => {
     expect(standaloneRoute('/tag', 'de')).toEqual({
       Page: DayPage,
-      currentId: 'foodie-woche',
-      title: 'Wochenplan · Foodie',
+      currentId: 'foodie-tag',
+      title: 'Tag planen · Foodie',
     })
     expect(standaloneRoute('/rezept', 'de').currentId).toBe('foodie-rezepte')
     expect(standaloneRoute('/vorschlaege', 'de').currentId).toBe('foodie-rezepte')
@@ -31,7 +31,7 @@ describe('own application', () => {
 
   it('gives the title in the language', () => {
     expect(standaloneRoute('/', 'en').title).toBe('Food tolerance diary')
-    expect(standaloneRoute('/tag', 'en').title).toBe('Week plan · Foodie')
+    expect(standaloneRoute('/tag', 'en').title).toBe('Plan a day · Foodie')
     expect(standaloneRoute('/einrichtung', 'en').title).toBe('Setup · Foodie')
   })
 })

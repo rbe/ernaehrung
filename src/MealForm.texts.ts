@@ -3,7 +3,7 @@ import type { Language } from './language'
 const de = {
   newMeal: 'Neue Mahlzeit',
   editEntry: 'Eintrag bearbeiten',
-  editingHint: 'Du bearbeitest einen gespeicherten Eintrag.',
+  savesItself: 'Jede Änderung wird sofort gespeichert.',
   date: 'Datum',
   time: 'Uhrzeit',
   meal: 'Mahlzeit',
@@ -32,13 +32,9 @@ const de = {
   durationExample: 'z. B. 3 Stunden, bis zum Abend, bis nächsten Morgen',
   note: 'Notiz',
   noteExample: 'Was hat geholfen, was nicht? Besonderheiten?',
-  saveChanges: 'Änderungen speichern',
-  saveMeal: 'Mahlzeit speichern',
-  cancel: 'Abbrechen',
-  errors: {
-    date: 'Bitte ein Datum wählen.',
-    empty: 'Trag ein, was du gegessen hast, oder tippe die Zutaten an.',
-    save: 'Speichern hat nicht geklappt. Bitte noch einmal versuchen.',
+  problems: {
+    date: 'Noch nicht gespeichert: Bitte ein Datum wählen.',
+    empty: 'Gespeichert wird, sobald du einträgst, was du gegessen hast, oder Zutaten antippst.',
   },
 }
 
@@ -47,7 +43,7 @@ export const TEXTS: Record<Language, typeof de> = {
   en: {
     newMeal: 'New meal',
     editEntry: 'Edit entry',
-    editingHint: 'You are editing a saved entry.',
+    savesItself: 'Each change is saved at once.',
     date: 'Date',
     time: 'Time',
     meal: 'Meal',
@@ -76,13 +72,9 @@ export const TEXTS: Record<Language, typeof de> = {
     durationExample: 'For example 3 hours, until the evening, until the next morning',
     note: 'Note',
     noteExample: 'What helped and what did not? Anything unusual?',
-    saveChanges: 'Save changes',
-    saveMeal: 'Save meal',
-    cancel: 'Cancel',
-    errors: {
-      date: 'Please choose a date.',
-      empty: 'Enter what you ate, or tap the ingredients.',
-      save: 'Saving did not work. Please try again.',
+    problems: {
+      date: 'Not saved yet: please choose a date.',
+      empty: 'It is saved as soon as you enter what you ate, or tap ingredients.',
     },
   },
 }

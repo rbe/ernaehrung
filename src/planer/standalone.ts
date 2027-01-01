@@ -2,7 +2,7 @@ import type { Language } from '../language'
 import { navGroups, routes } from '../ui'
 
 /** The nav item that a page without its own item belongs to. */
-const PARENT: Record<string, string> = { tag: 'woche', rezept: 'rezepte', vorschlaege: 'rezepte' }
+const PARENT: Record<string, string> = { rezept: 'rezepte', vorschlaege: 'rezepte' }
 
 /** The titles of the pages that the bar does not name. */
 const TITLES: Record<Language, { diary: string; setup: string }> = {

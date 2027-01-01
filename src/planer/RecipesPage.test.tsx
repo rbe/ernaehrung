@@ -36,11 +36,11 @@ describe('recipe list', () => {
     await user.click(await screen.findByRole('button', { name: 'Neues Rezept' }))
     await user.type(screen.getByLabelText('Titel'), 'Brot')
     await user.type(screen.getByLabelText('Zutat'), 'Mehl')
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.click(screen.getByRole('button', { name: 'Anlegen' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Das Feld sourceUrl ist ungültig.')
 
     fail = false
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.click(screen.getByRole('button', { name: 'Anlegen' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls.filter((call) => call.method === 'POST')[1].body).toEqual({
       title: 'Brot',

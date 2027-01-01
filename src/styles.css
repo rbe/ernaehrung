@@ -490,3 +490,23 @@
     min-height: 40px;
   }
 }
+
+/* What a form says about saving (docs/adr/ADR-2027-01-01-x5z.md). */
+.foodie-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+/* A problem stays in sight when the form is longer than the window. */
+.foodie-save:has(.foodie-save-problem) {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0;
+  background: var(--bg);
+}
+.foodie-save-problem {
+  color: var(--bad);
+  font-weight: 600;
+}

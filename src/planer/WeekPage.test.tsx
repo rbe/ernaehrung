@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Onboarding } from '../../shared/types'
-import { failure, fakeServer, type Answer } from './fakeServer.test.helper'
+import { failure, fakeServer, held, type Answer } from './fakeServer.test.helper'
 import { ANNA, BEN, HOME } from './testData.test.helper'
 import { WeekPage } from './WeekPage'
 
@@ -81,32 +81,57 @@ describe('guided setup from the week page', () => {
 })
 
 describe('presence in the week', () => {
-  it('sets a presence and shows the reloaded week', async () => {
+  const cell = (person: string, date: string) =>
+    screen.findByRole<HTMLSelectElement>('combobox', { name: `Wohnung von ${person} am ${date}` })
+
+  it('stores a choice at once and shows the reloaded week', async () => {
     const calls = server()
     const user = userEvent.setup()
     render(<WeekPage apiBase="" />)
 
-    await user.click(await screen.findByRole('button', { name: 'Ben am 24.12.2026 ohne Eintrag' }))
-    await user.selectOptions(screen.getByLabelText('Wohnung'), 'f1')
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.selectOptions(await cell('Ben', '24.12.2026'), 'f1')
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(calls.filter((call) => call.url === '/api/planer/week?date=2026-12-21')).toHaveLength(2))
     expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ flatId: 'f1' })
-    expect(calls.filter((call) => call.url === '/api/planer/week?date=2026-12-21')).toHaveLength(2)
   })
 
-  it('opens the stored day and removes a presence', async () => {
+  it('removes a presence with the empty choice', async () => {
     const calls = server()
     const user = userEvent.setup()
     render(<WeekPage apiBase="" />)
 
-    await user.click(await screen.findByRole('button', { name: 'Anna am 25.12.2026 bei Wohnung A' }))
-    expect(screen.getByRole('link', { name: 'Tag öffnen' }).getAttribute('href')).toBe('tag?date=2026-12-25&flatId=f1')
-    await user.selectOptions(screen.getByLabelText('Wohnung'), '')
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    const anna = await cell('Anna', '25.12.2026')
+    expect(anna.value).toBe('f1')
+    await user.selectOptions(anna, '')
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(calls.some((call) => call.method === 'DELETE')).toBe(true)
+    await waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true))
+  })
+
+  it('stores two quick choices one after the other', async () => {
+    const first = held()
+    const calls = server({
+      'PUT /api/planer/presence/2026-12-24/p2': first.answer,
+      'PUT /api/planer/presence/2026-12-23/p2': {},
+    })
+    const user = userEvent.setup()
+    render(<WeekPage apiBase="" />)
+
+    await user.selectOptions(await cell('Ben', '24.12.2026'), 'f1')
+    await user.selectOptions(await cell('Ben', '23.12.2026'), 'f1')
+    expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(1)
+    first.resolve({})
+
+    await waitFor(() => expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(2))
+  })
+
+  it('opens each day with one link, at the flat where somebody is', async () => {
+    server()
+    render(<WeekPage apiBase="" />)
+
+    const occupied = await screen.findByRole('link', { name: 'Mahlzeiten am 25.12.2026 in Wohnung A planen' })
+    expect(occupied.getAttribute('href')).toBe('tag?date=2026-12-25&flatId=f1')
+    const empty = screen.getByRole('link', { name: 'Mahlzeiten am 26.12.2026 planen' })
+    expect(empty.getAttribute('href')).toBe('tag?date=2026-12-26')
   })
 
   it('shows a load error with a retry that loads again', async () => {
@@ -137,33 +162,29 @@ const weekWith = (presence: object) => ({
 })
 
 describe('a stored presence', () => {
+  const anna = () => screen.findByRole<HTMLSelectElement>('combobox', { name: 'Wohnung von Anna am 25.12.2026' })
+
   it('counts as no entry when its flat is gone', async () => {
-    const calls = server({ 'GET /api/planer/week': weekWith({ flatId: 'gone' }) })
-    const user = userEvent.setup()
+    server({ 'GET /api/planer/week': weekWith({ flatId: 'gone' }) })
     render(<WeekPage apiBase="" />)
 
-    await user.click(await screen.findByRole('button', { name: 'Anna am 25.12.2026 ohne Eintrag' }))
-    expect(screen.getByLabelText<HTMLSelectElement>('Wohnung').value).toBe('')
-    expect(screen.queryByRole('link', { name: 'Tag öffnen' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(calls.filter((call) => call.method !== 'GET').map((call) => call.method)).toEqual(['DELETE'])
+    expect((await anna()).value).toBe('')
   })
 
-  it('keeps its trip and its origin when the flat stays', async () => {
+  it('gets its trip and its origin back when the flat is chosen again', async () => {
     const presence = { flatId: 'f1', tripId: 't1', travelOriginFlatId: 'f2' }
     const calls = server({
-      'GET /api/planer/week': weekWith(presence),
+      'GET /api/planer/week': () =>
+        weekWith(calls.some((call) => call.method === 'DELETE') ? { flatId: 'gone' } : presence),
       'PUT /api/planer/presence/2026-12-25/p1': {},
     })
     const user = userEvent.setup()
     render(<WeekPage apiBase="" />)
 
-    await user.click(await screen.findByRole('button', { name: 'Anna am 25.12.2026 bei Wohnung A' }))
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.selectOptions(await anna(), '')
+    await waitFor(async () => expect((await anna()).value).toBe(''))
+    await user.selectOptions(await anna(), 'f1')
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual(presence)
+    await waitFor(() => expect(calls.find((call) => call.method === 'PUT')?.body).toEqual(presence))
   })
 })

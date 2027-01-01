@@ -115,10 +115,10 @@ describe('suggestion page', () => {
     render(<SuggestPage apiBase="" />)
 
     await user.click(await screen.findByRole('button', { name: 'Vorschläge holen' }))
-    const save = await screen.findByRole('button', { name: 'In Rezepte speichern' })
+    const save = await screen.findByRole('button', { name: 'In die Rezepte übernehmen' })
     await user.click(save)
 
-    const link = await screen.findByRole('link', { name: 'Gespeichertes Rezept öffnen' })
+    const link = await screen.findByRole('link', { name: 'Rezept öffnen' })
     expect(link.getAttribute('href')).toBe('rezept?id=neu&date=2026-12-25&flatId=f1&mealType=lunch')
     expect(document.activeElement).toBe(save)
     await user.click(save)

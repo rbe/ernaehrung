@@ -58,6 +58,7 @@ export const navGroup: SubsystemNavGroup = {
   title: 'Foodie',
   items: [
     { id: 'foodie-tagebuch', label: 'Tagebuch', href: '' },
+    { id: 'foodie-tag', label: 'Tag planen', href: 'tag' },
     { id: 'foodie-woche', label: 'Wochenplan', href: 'woche' },
     { id: 'foodie-einkauf', label: 'Einkaufsliste', href: 'einkauf' },
     { id: 'foodie-kuehlschrank', label: 'Kühlschrank', href: 'kuehlschrank' },
@@ -70,6 +71,7 @@ export const navGroup: SubsystemNavGroup = {
 
 const ENGLISH_LABELS: Record<string, string> = {
   'foodie-tagebuch': 'Diary',
+  'foodie-tag': 'Plan a day',
   'foodie-woche': 'Week plan',
   'foodie-einkauf': 'Shopping list',
   'foodie-kuehlschrank': 'Fridge',

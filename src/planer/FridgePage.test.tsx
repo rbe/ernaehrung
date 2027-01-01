@@ -93,7 +93,7 @@ describe('fridge page', () => {
     const dialog = within(screen.getByRole('dialog'))
     expect(dialog.getByLabelText<HTMLInputElement>('Haltbar bis (optional)').value).toBe('2027-01-05')
     await user.clear(dialog.getByLabelText('Menge (optional)'))
-    await user.click(dialog.getByRole('button', { name: 'Speichern' }))
+    await user.click(dialog.getByRole('button', { name: 'Fertig' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ unit: 'l', expiresAt: '2027-01-05' })
@@ -166,7 +166,7 @@ describe('fridge page', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Butter bearbeiten' }))
     await user.clear(within(screen.getByRole('dialog')).getByLabelText('Haltbar bis (optional)'))
-    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await user.click(screen.getByRole('button', { name: 'Fertig' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Butter bearbeiten' }))

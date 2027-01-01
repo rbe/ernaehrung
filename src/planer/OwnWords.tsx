@@ -35,7 +35,7 @@ function Words({ words, onChanged }: { words: WordOverview; onChanged: () => Pro
   const common = useTexts(COMMON)
   const write = useSave()
   const content = useRef<HTMLDivElement>(null)
-  const [editing, setEditing] = useState<OwnWord | null>(null)
+  const [editing, setEditing] = useState<{ word: OwnWord; isNew: boolean } | null>(null)
   const [suggestions, setSuggestions] = useState<OwnWord[]>([])
   const wasEditing = useRef(false)
   // The dialog gives the focus back to the button that opened it, and a saved name has lost that button.
@@ -73,7 +73,7 @@ function Words({ words, onChanged }: { words: WordOverview; onChanged: () => Pro
                 suggestion={suggestionFor(name)}
                 busy={write.pending}
                 onAccept={(word) => void change(() => api.setWord(word.name, word.categories))}
-                onChoose={() => setEditing(suggestionFor(name) ?? { name, categories: [] })}
+                onChoose={() => setEditing({ word: suggestionFor(name) ?? { name, categories: [] }, isNew: true })}
               />
             ))}
           </ul>
@@ -94,7 +94,7 @@ function Words({ words, onChanged }: { words: WordOverview; onChanged: () => Pro
                   variant="secondary"
                   size="sm"
                   aria-label={common.editNamed(word.name)}
-                  onClick={() => setEditing(word)}
+                  onClick={() => setEditing({ word, isNew: false })}
                 >
                   {common.edit}
                 </Btn>
@@ -112,11 +112,13 @@ function Words({ words, onChanged }: { words: WordOverview; onChanged: () => Pro
         </>
       )}
       <div className="foodie-planer-row">
-        <Btn variant="secondary" onClick={() => setEditing({ name: '', categories: [] })}>
+        <Btn variant="secondary" onClick={() => setEditing({ word: { name: '', categories: [] }, isNew: true })}>
           {texts.add}
         </Btn>
       </div>
-      {editing && <WordDialog word={editing} onClose={() => setEditing(null)} onSaved={onChanged} />}
+      {editing && (
+        <WordDialog isNew={editing.isNew} word={editing.word} onClose={() => setEditing(null)} onSaved={onChanged} />
+      )}
     </div>
   )
 }

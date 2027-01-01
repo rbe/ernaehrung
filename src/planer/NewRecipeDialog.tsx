@@ -1,40 +1,35 @@
 import { useState } from 'react'
 import type { MealIngredient } from '../../shared/types'
 import { useTexts } from '../language'
+import { COMMON } from './common.texts'
 import { IngredientRows } from './IngredientRows'
 import { EMPTY_INGREDIENT } from './mealDraft'
 import { usePlanner } from './page'
 import { Field, FormDialog } from './parts'
 import { RECIPE_TEXTS } from './recipes.texts'
-import { useSave } from './useSave'
 
 export function NewRecipeDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => Promise<void> }) {
   const api = usePlanner()
-  const save = useSave()
   const texts = useTexts(RECIPE_TEXTS)
+  const common = useTexts(COMMON)
   const [title, setTitle] = useState('')
   const [address, setAddress] = useState('')
   const [ingredients, setIngredients] = useState<MealIngredient[]>([{ ...EMPTY_INGREDIENT }])
 
-  async function submit() {
-    const saved = await save.run(async () => {
-      await api.createRecipe({
-        title: title.trim(),
-        sourceUrl: address.trim() || undefined,
-        ingredients: ingredients.filter((ingredient) => ingredient.name.trim()),
-      })
-      await onSaved()
-    })
-    if (saved) onClose()
+  const recipe = {
+    title: title.trim(),
+    sourceUrl: address.trim() || undefined,
+    ingredients: ingredients.filter((ingredient) => ingredient.name.trim()),
   }
 
   return (
     <FormDialog
       title={texts.newRecipe}
-      save={save}
-      submitDisabled={!title.trim()}
+      value={recipe.title ? recipe : null}
+      write={api.createRecipe}
+      onSaved={onSaved}
       onClose={onClose}
-      onSubmit={() => void submit()}
+      createLabel={common.create}
     >
       <Field label={texts.titleField}>
         <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} required />

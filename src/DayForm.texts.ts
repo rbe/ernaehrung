@@ -2,7 +2,7 @@ import type { Language } from './language'
 
 const de = {
   heading: 'Der Tag insgesamt',
-  hint: 'Einmal am Tag, am besten abends.',
+  hint: 'Einmal am Tag, am besten abends. Jede Änderung wird sofort gespeichert.',
   date: 'Datum',
   stoolType: 'Stuhlgang (Bristol-Typ)',
   stool: 'Stuhlgang',
@@ -20,18 +20,14 @@ const de = {
   medicineExample: 'z. B. Fenchel-Anis-Kümmel-Tee, Simeticon',
   note: 'Notiz zum Tag',
   noteExample: 'Reise, Hotel, besondere Belastung, Erkältung …',
-  save: 'Tag speichern',
-  errors: {
-    date: 'Bitte ein Datum wählen.',
-    save: 'Speichern hat nicht geklappt. Bitte noch einmal versuchen.',
-  },
+  noDate: 'Bitte ein Datum wählen.',
 }
 
 export const TEXTS: Record<Language, typeof de> = {
   de,
   en: {
     heading: 'The whole day',
-    hint: 'Once a day, best in the evening.',
+    hint: 'Once a day, best in the evening. Each change is saved at once.',
     date: 'Date',
     stoolType: 'Bowel movement (Bristol type)',
     stool: 'Bowel movement',
@@ -49,10 +45,6 @@ export const TEXTS: Record<Language, typeof de> = {
     medicineExample: 'For example fennel, anise and caraway tea, simeticone',
     note: 'Note about the day',
     noteExample: 'Travel, hotel, unusual strain, a cold …',
-    save: 'Save day',
-    errors: {
-      date: 'Please choose a date.',
-      save: 'Saving did not work. Please try again.',
-    },
+    noDate: 'Please choose a date.',
   },
 }

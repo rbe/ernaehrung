@@ -2,7 +2,7 @@ import type { Language } from '../language'
 
 const de = {
   title: 'Wochenplan',
-  sub: 'Wer ist wann in welcher Wohnung.',
+  sub: 'Wer ist wann in welcher Wohnung. „Planen“ öffnet die Mahlzeiten des Tages.',
   noPersons: 'Noch keine Personen angelegt.',
   addPersons: 'Personen anlegen',
   noFlats: 'Noch keine Wohnungen angelegt.',
@@ -17,20 +17,20 @@ const de = {
   next: 'Nächste Woche',
   table: 'Anwesenheit nach Person und Tag',
   person: 'Person',
-  cellAt: (person: string, date: string, flat: string) => `${person} am ${date} bei ${flat}`,
-  cellEmpty: (person: string, date: string) => `${person} am ${date} ohne Eintrag`,
-  travel: '(Reise)',
-  setPresence: 'Anwesenheit setzen',
-  openDay: 'Tag öffnen',
-  flat: 'Wohnung',
-  noEntry: '— Kein Eintrag —',
+  cell: (person: string, date: string) => `Wohnung von ${person} am ${date}`,
+  travelTo: (flat: string) => `${flat} (Reise)`,
+  nowhere: '–',
+  meals: 'Mahlzeiten',
+  plan: 'Planen',
+  planDay: (date: string) => `Mahlzeiten am ${date} planen`,
+  planDayAt: (date: string, flat: string) => `Mahlzeiten am ${date} in ${flat} planen`,
 }
 
 type WeekTexts = typeof de
 
 const en: WeekTexts = {
   title: 'Week plan',
-  sub: 'Who is in which flat, and when.',
+  sub: 'Who is in which flat, and when. “Plan” opens the meals of the day.',
   noPersons: 'No people yet.',
   addPersons: 'Add people',
   noFlats: 'No flats yet.',
@@ -45,13 +45,13 @@ const en: WeekTexts = {
   next: 'Next week',
   table: 'Presence by person and day',
   person: 'Person',
-  cellAt: (person, date, flat) => `${person} on ${date} at ${flat}`,
-  cellEmpty: (person, date) => `${person} on ${date} without an entry`,
-  travel: '(Trip)',
-  setPresence: 'Set presence',
-  openDay: 'Open day',
-  flat: 'Flat',
-  noEntry: '— No entry —',
+  cell: (person, date) => `Flat of ${person} on ${date}`,
+  travelTo: (flat) => `${flat} (trip)`,
+  nowhere: '–',
+  meals: 'Meals',
+  plan: 'Plan',
+  planDay: (date) => `Plan the meals on ${date}`,
+  planDayAt: (date, flat) => `Plan the meals on ${date} at ${flat}`,
 }
 
 export const WEEK_TEXTS: Record<Language, WeekTexts> = { de, en }
