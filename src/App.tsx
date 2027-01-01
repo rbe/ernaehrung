@@ -14,7 +14,7 @@ function ownGroup(language: Language) {
 
 /**
  * The own application: the bar of the design package with only the group of this subsystem (ADR-0026
- * decision 6 of rbe/finanzdesk), in the language that the owner chose here.
+ * decision 6 of rbe/orgme), in the language that the owner chose here.
  */
 export function App() {
   const [language, choose] = useOwnLanguage()

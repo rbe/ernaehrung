@@ -132,7 +132,7 @@ make ci
 
 `make ci` führt lokal `setup`, `build`, `test`, `docs` und `report` aus und veröffentlicht nichts. Die Abhängigkeiten stehen unter Pipeline. `make docs` schreibt HTML nach `build/docs`.
 
-`make demo-data` schreibt ein erfundenes Tagebuch, einen erfundenen Essensplan und eine CSV-Datei für den Import nach `build/demo`, zum Testen ohne eigene Daten. `make demo-data` von `rbe/finanzdesk` ruft das Target für die Testdaten von OrgMe auf.
+`make demo-data` schreibt ein erfundenes Tagebuch, einen erfundenen Essensplan und eine CSV-Datei für den Import nach `build/demo`, zum Testen ohne eigene Daten. `make demo-data` von `rbe/orgme` ruft das Target für die Testdaten von OrgMe auf.
 
 ## Pipeline
 
