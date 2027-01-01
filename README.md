@@ -47,9 +47,9 @@ Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, 
 - **Profile**: was eine Person nicht isst. Vier Startprofile sind angelegt.
 - **Wohnungen** und **Personen**.
 
-Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einrichtung die Personen aus OrgMe vor. Übernommen wird ein Name erst mit einem Klick.
+Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einrichtung die Personen aus OrgMe vor. Übernommen wird ein Name erst mit einem Klick, und zwar mit der Verknüpfung zu dieser Person.
 
-In OrgMe lässt sich jede Person mit einer Person aus OrgMe verknüpfen. Hat eine Person dort denselben Namen, schlägt die Seite „Personen“ sie vor, und ein Klick auf „Verknüpfen“ genügt. Eine andere Person wählst du unter „Bearbeiten“. Die Seite der Person in OrgMe zeigt dann, dass es sie im Essensplaner gibt.
+In OrgMe lässt sich jede Person mit einer Person aus OrgMe verknüpfen. Hat eine Person dort denselben Namen, schlägt die Seite „Personen“ sie vor, und ein Klick auf „Verknüpfen“ genügt. Eine andere Person wählst du unter „Bearbeiten“.
 
 ### Rezeptvorschläge mit KI
 

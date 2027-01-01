@@ -97,14 +97,19 @@ describe('guided setup', () => {
   })
 
   it('proposes each name once, sorted, without the persons of the planner', () => {
-    const known = ['Ärne', ' ', 'ANNA', 'Ben'].map(shellPerson)
-    expect(proposals(known, [ANNA]).map(({ name }) => name)).toEqual(['Ärne', 'Ben'])
+    const known = ['Zoe', 'Ärne', 'zoe', ' ', 'ANNA'].map(shellPerson)
+    expect(proposals(known, [ANNA]).map(({ name }) => name)).toEqual(['Ärne', 'zoe'])
   })
 
   // id: ADR-2026-12-25-qth
   it('links no person when two persons of the shell have the name, and hides a linked person', () => {
     const known = [shellPerson('Zoe'), { ...shellPerson('zoe'), id: 'id-2' }, shellPerson('Annabell')]
     expect(proposals(known, [{ ...ANNA, orgmePerson: 'id-Annabell' }])).toEqual([{ name: 'zoe' }])
+    // Also when one of the two is linked already.
+    expect(proposals(known, [{ ...ANNA, orgmePerson: 'id-2' }])).toEqual([
+      { name: 'Annabell', id: 'id-Annabell' },
+      { name: 'Zoe' },
+    ])
   })
 
   it('stores the next step when the person goes on', async () => {

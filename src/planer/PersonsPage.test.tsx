@@ -84,6 +84,33 @@ describe('the link of a person to OrgMe', () => {
     expect(puts(calls)).toEqual([{ orgmePerson: null }])
   })
 
+  it('removes the link in the dialog with the choice of nobody', async () => {
+    const { calls, user } = open({ ...ANNA, orgmePerson: 'id-Cleo' }, ['Cleo'])
+    await user.click(await screen.findByRole('button', { name: 'Anna bearbeiten' }))
+    await user.selectOptions(await screen.findByLabelText('Person in OrgMe'), 'Keine')
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    expect(puts(calls)).toEqual([{ name: 'Anna', color: ANNA.color, orgmePerson: null }])
+  })
+
+  it('numbers two persons of OrgMe with one name', async () => {
+    const { calls, user } = open(ANNA, ['Anna', 'anna'])
+    await user.click(await screen.findByRole('button', { name: 'Anna mit anna (2) in OrgMe verknüpfen' }))
+    expect(puts(calls)).toEqual([{ orgmePerson: 'id-anna' }])
+  })
+
+  it('keeps the focus on the button after a click on it', async () => {
+    let person: Person = ANNA
+    fakeServer({
+      'GET /api/planer/persons': () => [person],
+      [PUT]: () => (person = { ...ANNA, orgmePerson: 'id-Anna' }),
+    })
+    const user = userEvent.setup()
+    render(<PersonsPage apiBase="" persons={async () => [shellPerson('Anna')]} />)
+    await user.click(await screen.findByRole('button', { name: 'Anna mit Anna in OrgMe verknüpfen' }))
+    const unlink = await screen.findByRole('button', { name: /^Verknüpfung von Anna/ })
+    expect(document.activeElement).toBe(unlink)
+  })
+
   it('says that a linked person is deleted, and another change of the person keeps the link', async () => {
     const { calls, user } = open({ ...ANNA, orgmePerson: 'id-gone' }, ['Cleo'])
     expect(await screen.findByText('Die verknüpfte Person ist in OrgMe gelöscht.')).toBeTruthy()

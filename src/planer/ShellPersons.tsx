@@ -17,12 +17,13 @@ export type Proposal = { name: string; id?: string }
 /** The names of the shell that the planner does not have, each once and in the order of the alphabet. */
 export function proposals(known: ShellPerson[], persons: Person[]): Proposal[] {
   const taken = new Set(persons.map(({ name }) => nameKey(name)))
-  const linked = new Set(persons.map(({ orgmePerson }) => orgmePerson))
+  const linked = new Set(persons.flatMap(({ orgmePerson }) => orgmePerson ?? []))
   const found = new Map<string, Proposal>()
   for (const { id, name } of known) {
     const key = nameKey(name)
     if (!key || taken.has(key) || linked.has(id)) continue
-    found.set(key, found.has(key) ? { name: name.trim() } : { name: name.trim(), id })
+    const unique = known.filter((other) => nameKey(other.name) === key).length === 1
+    found.set(key, { name: name.trim(), ...(unique && { id }) })
   }
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'))
 }

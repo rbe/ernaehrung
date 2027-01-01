@@ -132,7 +132,8 @@ function getShopping(files, { query }) {
 
 function getLinkedPersons(files, { query }) {
   const id = query.get('id') ?? ''
-  if (!id || id.length > MAX_PERSON_ID) throw new PlannerError(400, `id muss 1 bis ${MAX_PERSON_ID} Zeichen haben`)
+  // The schema of orgmePerson counts code points too.
+  if (!id || [...id].length > MAX_PERSON_ID) throw new PlannerError(400, `id muss 1 bis ${MAX_PERSON_ID} Zeichen haben`)
   return ok({ persons: linkedPersons(files.readList('persons'), id) })
 }
 

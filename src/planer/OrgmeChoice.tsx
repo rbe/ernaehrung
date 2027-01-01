@@ -21,9 +21,9 @@ export function OrgmeChoice({ shell, linked, value, onPick }: Props) {
       <select value={value} onChange={(event) => onPick(event.target.value)}>
         <option value="">{texts.nobody}</option>
         {deleted && <option value={linked}>{texts.deletedOption}</option>}
-        {shell.persons.map(({ id, name }) => (
+        {shell.persons.map(({ id, label }) => (
           <option key={id} value={id}>
-            {name}
+            {label}
           </option>
         ))}
       </select>

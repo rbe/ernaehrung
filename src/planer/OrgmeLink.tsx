@@ -1,9 +1,8 @@
-import type { ShellPerson } from '@rbe/orgme-contract'
 import type { Person } from '../../shared/types'
 import { useTexts } from '../language'
 import { ActionBtn } from './parts'
 import { PERSON_TEXTS } from './persons.texts'
-import { nameKey, type ShellPersonsState } from './useShellPersons'
+import { nameKey, type LabelledPerson, type ShellPersonsState } from './useShellPersons'
 
 type Props = {
   person: Person
@@ -15,50 +14,48 @@ type Props = {
 
 /** The person of OrgMe of one person. An equal name is only suggested: the owner makes the link. */
 export function OrgmeLink({ person, shell, busy, onLink }: Props) {
+  const texts = useTexts(PERSON_TEXTS)
   if (shell.phase !== 'loaded') return null
-  if (person.orgmePerson) {
-    const target = shell.persons.find(({ id }) => id === person.orgmePerson)
-    return <Linked name={person.name} target={target} busy={busy} onRemove={() => onLink(null)} />
+  const { name, orgmePerson } = person
+  if (orgmePerson) {
+    const target = shell.persons.find(({ id }) => id === orgmePerson)
+    return (
+      <LinkRows
+        rows={[{ id: null, target, text: target ? texts.linkedTo : texts.linkedDeleted, label: texts.unlink(name) }]}
+        action={texts.unlinkShort}
+        busy={busy}
+        onLink={onLink}
+      />
+    )
   }
-  return shell.persons
-    .filter(({ name }) => nameKey(name) === nameKey(person.name))
-    .map((same) => (
-      <Suggestion key={same.id} name={person.name} same={same} busy={busy} onLink={() => onLink(same.id)} />
-    ))
-}
-
-function Linked(props: { name: string; target?: ShellPerson; busy: boolean; onRemove: () => void }) {
-  const texts = useTexts(PERSON_TEXTS)
-  const { target } = props
+  const same = shell.persons.filter((other) => nameKey(other.name) === nameKey(name))
   return (
-    <div className="ernaehrung-planer-row">
-      <span>{target ? <ShellLink before={texts.linkedTo} person={target} /> : texts.linkedDeleted}</span>
-      <ActionBtn variant="ghost" busy={props.busy} aria-label={texts.unlink(props.name)} onClick={props.onRemove}>
-        {texts.unlinkShort}
-      </ActionBtn>
-    </div>
+    <LinkRows
+      rows={same.map((target) => ({
+        id: target.id,
+        target,
+        text: texts.sameName,
+        label: texts.link(name, target.label),
+      }))}
+      action={texts.linkShort}
+      busy={busy}
+      onLink={onLink}
+    />
   )
 }
 
-function Suggestion(props: { name: string; same: ShellPerson; busy: boolean; onLink: () => void }) {
-  const texts = useTexts(PERSON_TEXTS)
-  const { name, same } = props
-  return (
-    <div className="ernaehrung-planer-row">
+type Row = { id: string | null; target?: LabelledPerson; text: string; label: string }
+
+// The key is the place of the row, so that the button, and the focus on it, stays when a link is made or removed.
+function LinkRows(props: { rows: Row[]; action: string; busy: boolean; onLink: Props['onLink'] }) {
+  return props.rows.map(({ id, target, text, label }, place) => (
+    <div key={place} className="ernaehrung-planer-row">
       <span>
-        <ShellLink before={texts.sameName} person={same} />
+        {text} {target && <a href={target.href}>{target.label}</a>}
       </span>
-      <ActionBtn variant="secondary" busy={props.busy} aria-label={texts.link(name, same.name)} onClick={props.onLink}>
-        {texts.linkShort}
+      <ActionBtn variant="secondary" busy={props.busy} aria-label={label} onClick={() => props.onLink(id)}>
+        {props.action}
       </ActionBtn>
     </div>
-  )
-}
-
-function ShellLink({ before, person }: { before: string; person: ShellPerson }) {
-  return (
-    <>
-      {before} <a href={person.href}>{person.name}</a>
-    </>
-  )
+  ))
 }
