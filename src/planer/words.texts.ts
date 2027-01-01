@@ -17,6 +17,10 @@ const de = {
   acceptNamed: (name: string) => `Vorschlag für ${name} übernehmen`,
   ask: 'KI nach Gruppen fragen',
   asking: 'KI wird gefragt …',
+  answered: (count: number, asked: number) =>
+    count === 0
+      ? 'Die KI kennt keine dieser Zutaten.'
+      : `Die KI schlägt für ${count} von ${asked} Zutaten Gruppen vor.`,
   whatIsSent: 'Sie enthält nur die Namen dieser Zutaten. Gespeichert wird erst, was du übernimmst.',
   withAi: 'Mit einer eingerichteten KI kannst du dir Gruppen vorschlagen lassen.',
   confirmDelete: (name: string) => `Die Gruppen von „${name}“ löschen?`,
@@ -41,6 +45,10 @@ const en: WordTexts = {
   acceptNamed: (name) => `Accept the suggestion for ${name}`,
   ask: 'Ask the AI for groups',
   asking: 'Asking the AI …',
+  answered: (count, asked) =>
+    count === 0
+      ? 'The AI knows none of these ingredients.'
+      : `The AI suggests groups for ${count} of ${asked} ingredients.`,
   whatIsSent: 'It holds only the names of these ingredients. Only what you accept is stored.',
   withAi: 'When an AI is set up, it can suggest groups.',
   confirmDelete: (name) => `Delete the groups of “${name}”?`,

@@ -65,10 +65,10 @@ The word list is in `shared/foods.mjs`, and `shared/ingredients.mjs` reads it. `
 
 `server/planer/words.mjs` keeps the own words, and `src/planer/OwnWords.tsx` is their card on the page `Ernährungsprofile`. `FoodGroupChoice.tsx` holds the checkboxes for the profile dialog and the dialog of an own word.
 
-The word list was compared with the 1367 German names of the Swiss food composition table, which the owner keeps in `rbe/leben`. Names without a known word fell from 203 to 73. The comparison found wrong groups, such as honey in `Honigmelone`, snails in `Zimtschnecke`, and a roast in `angebratene Zwiebeln`. The plurals were compared with the German data of UniMorph, as the report of `rbe/emailtodisk` recommends. It found `Steaks`, `Champignons`, `Kürbisse`, and `Kürbiskerne`. No data of the two sources is in the repository.
+The word list was compared with the 1367 German names of the Swiss food composition table, which the owner keeps in `rbe/leben`. Names without a known word fell from 203 to 74. The comparison found wrong groups, such as honey in `Honigmelone`, snails in `Zimtschnecke`, and a roast in `angebratene Zwiebeln`. The plurals were compared with the German data of UniMorph, as the report of `rbe/emailtodisk` recommends. It found `Steaks`, `Champignons`, `Kürbisse`, and `Kürbiskerne`. No data of the two sources is in the repository.
 
 - r-node: the language skill for the JavaScript and TypeScript files. No dependency was added.
-- r-shell: the `Makefile` copies the two new files into `build/dist`.
+- r-shell: the `Makefile` copies the new files into `build/dist`.
 - Decided: a partly filled `allowedCategories` now counts, so the starter profiles `Vegetarisch` and `Vegan` also refuse `Garnelen`, because both lists lack seafood. If wrong: a recipe shows a conflict that the person does not want, and one click on the group removes it.
 - Decided: `Gluten` covers oats, and `Nüsse` covers peanuts, because a person who excludes them is mostly better served with a conflict too many. If wrong: a conflict too many.
 - Decided: `Fleisch` covers poultry and gelatine. Sausage, minced meat, and gelatine count as pork while the name holds no other animal. If wrong: a conflict too many.
@@ -82,7 +82,7 @@ The word list was compared with the 1367 German names of the Swiss food composit
 
 ## Review
 
-Six check agents and `r-reviewer` read the change. A second `r-reviewer` read the fixes and ran about 450 names.
+Six check agents and `r-reviewer` read the change. A second `r-reviewer` read the fixes and ran about 450 names. A third one read the own words.
 
 - security: no secret in the diff, input checked. Finding, fixed: the lookup of irregular plurals was a plain object and answered for `constructor`. It is a `Map` now.
 - privacy: no finding. The prompt also names the excluded food groups, and no person.
@@ -91,6 +91,7 @@ Six check agents and `r-reviewer` read the change. A second `r-reviewer` read th
 - observability: no finding.
 - performance: 3 findings, fixed. The words of a token are remembered, the bound is 20000, and a profile is asked once. 500 recipes with 7500 different names and 5 profiles took 164 ms on the first request and 39 ms on the second.
 - Findings of the first `r-reviewer`, fixed: short words (`Reis` in `Basmatireis`), `H-Milch`, `Pfeffersteak`, `Wildlachs`, `Butter oder vegane Margarine`, the group of a wider kind, wheat in flour, pork in sausage, beer, missing words, and wrong pairs for the fridge.
+- A third `r-reviewer` read the own words and the longer word list, ran about 550 names, and ran the six checks. Security, privacy, and api-design: no finding. 10 findings, fixed: ice cream such as `Himbeereis`, a fried food equal to the raw one, `Butterkeks`, names that say what they lack, `Gemüseplätzli`, `Branntweinessig`, pastry snails, the focus after the dialog, an AI that knows no name, and the search for equal names. The card was opened in a browser at 1000 and 390 pixels with a stand-in AI.
 - Findings of the second `r-reviewer`, fixed: a vegan alternative in brackets, `Burgerbrötchen`, `Hackfleisch vom Rind`, `eifreie Mayonnaise`, `Hagebuttentee`, `Mandeljoghurt`, and `Sesamöl`. Left as decided above: rye bread and `ohne` before two words.
 - Method, names, and pattern: server and pages call `shared/ingredients.mjs`, as the boundary says.
 - plan: proven: `Lachsfilet` is fish and `Flammkuchen` is not lamb, `server/planer/views.test.mjs` and `shared/ingredients.test.mjs`.
@@ -102,6 +103,12 @@ Six check agents and `r-reviewer` read the change. A second `r-reviewer` read th
 - plan: proven: names that say what they lack, `shared/ingredients.test.mjs`.
 - plan: proven: a doubtful pair counts as two foods, `shared/ingredients.test.mjs`.
 - plan: proven: the prompts name the excluded groups and no person, `server/planer/recipe-ai.test.mjs`.
-- plan: proven: the two new files ship, `scripts/pack-list.test.mjs`.
+- plan: proven: the new files ship, `scripts/pack-list.test.mjs`.
+- plan: proven: own words count for recipes and the day, one word for each food, at most 1000, and a damaged file stops a write first, `server/planer/words.test.mjs`.
+- plan: proven: the question runs as a job, sends only names of the own list, and stores nothing, `server/planer/words.test.mjs`.
+- plan: proven: the reply counts only for asked names and known groups, `server/planer/recipe-ai.test.mjs`.
+- plan: proven: which excluded kinds find an own word, and what an unknown name is, `shared/ingredients.test.mjs`.
+- plan: proven: a suggestion is stored after a second click, the groups can be chosen without an AI, and a typed name can be added, `src/planer/OwnWords.test.tsx`.
+- plan: proven: the day page marks an own word, `src/planer/mealDraft.test.ts`.
 - regression: `finds the food in the name, and counts the food groups of a profile` failed on the old code.
-- Left alone: the amounts of the shopping list, which are [W-2027-01-01-csf](../roadmap/W-2027-01-01-csf.md). The 73 names of the Swiss table that stay unknown, which are mostly Swiss dishes and pastries. `Berliner`, because `Berliner Weiße` is no pastry.
+- Left alone: the amounts of the shopping list, which are [W-2027-01-01-csf](../roadmap/W-2027-01-01-csf.md). The 74 names of the Swiss table that stay unknown, which are mostly Swiss dishes and pastries. `Berliner`, because `Berliner Weiße` is no pastry.

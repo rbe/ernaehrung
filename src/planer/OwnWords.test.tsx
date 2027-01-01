@@ -61,6 +61,7 @@ describe('own words', () => {
     const ask = await screen.findByRole('button', { name: 'KI nach Gruppen fragen' })
     expect(screen.getByText(/localhost:11434/)).toBeTruthy()
     await user.click(ask)
+    expect(await screen.findByText('Die KI schlägt für 1 von 2 Zutaten Gruppen vor.')).toBeTruthy()
     const accept = await screen.findByRole('button', { name: 'Vorschlag für Brimse übernehmen' })
     expect(calls.find(({ method }) => method === 'POST')?.body).toEqual({
       names: ['Brimse', 'Zorbel'],
@@ -89,6 +90,7 @@ describe('own words', () => {
     await user.click(save)
     await screen.findByText('Die Wortliste kennt jede Zutat deiner Rezepte.')
     expect(writesOf(calls)[0].body).toEqual({ categories: ['dairy'] })
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Eigene Zutaten' })))
   })
 
   it('adds a typed name, and deletes a word after a question', async () => {
@@ -125,5 +127,6 @@ describe('own words', () => {
     await user.click(await screen.findByRole('button', { name: 'Ask the AI for groups' }))
     const body = calls.find(({ method }) => method === 'POST')?.body as { names: string[] }
     expect(body.names).toHaveLength(40)
+    expect(await screen.findByText('The AI knows none of these ingredients.')).toBeTruthy()
   })
 })

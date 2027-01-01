@@ -143,6 +143,7 @@ describe('the question about words', () => {
     expect(parseWordSuggestions(reply, ['Zorbel', 'Kamut', 'Ohne'])).toEqual([
       { name: 'Zorbel', categories: ['dairy', 'fish'] },
     ])
-    expect(() => parseWordSuggestions('[]', ['Zorbel'])).toThrow(RecipeReplyError)
+    expect(parseWordSuggestions('[]', ['Zorbel'])).toEqual([])
+    expect(() => parseWordSuggestions('Zorbel ist Fisch', ['Zorbel'])).toThrow(RecipeReplyError)
   })
 })

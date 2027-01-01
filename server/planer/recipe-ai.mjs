@@ -175,16 +175,14 @@ export function parseSuggestedRecipes(reply) {
   return recipes
 }
 
-/** Only names that were asked, each once, with the groups of the contract. */
+/** Only names that were asked, each once, with the groups of the contract. Empty when the AI knows none of them. */
 export function parseWordSuggestions(reply, names) {
   const items = replyArray(reply).map(fields)
-  const words = names.flatMap((name) => {
+  return names.flatMap((name) => {
     const given = items.find((item) => text(item.name, 200).toLowerCase() === name.trim().toLowerCase())?.categories
     const categories = Object.keys(GROUP_TEXT).filter((group) => Array.isArray(given) && given.includes(group))
     return categories.length > 0 ? [{ name, categories }] : []
   })
-  if (words.length === 0) throw new RecipeReplyError()
-  return words
 }
 
 export function parseAdaptedIngredients(reply) {

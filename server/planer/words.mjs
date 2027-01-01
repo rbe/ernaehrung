@@ -1,4 +1,4 @@
-import { isKnown, ownWordsOf, sameIngredient } from '../../shared/ingredients.mjs'
+import { isKnown, onePerFood, ownWordsOf, sameIngredient } from '../../shared/ingredients.mjs'
 import { schemaErrors } from '../../shared/validate.mjs'
 import { PlannerError } from './errors.mjs'
 import { problemText } from './problems.mjs'
@@ -11,17 +11,15 @@ const MAX_WORDS = 1000
 const byName = (a, b) => a.localeCompare(b, 'de')
 
 /** The ingredient names of the recipes that hold no known word, each food once. */
-export function unknownNames(files) {
-  const ownWords = ownWordsOf(files.readList('words'))
+export function unknownNames(files, own = files.readList('words')) {
+  const ownWords = ownWordsOf(own)
   const names = files.readList('recipes').flatMap((recipe) => recipe.ingredients.map(({ name }) => name.trim()))
-  const unknown = [...new Set(names)].filter((name) => name !== '' && !isKnown(name, ownWords))
-  const isFirstOfItsFood = (name, at) => unknown.findIndex((other) => sameIngredient(other, name)) === at
-  return unknown.filter(isFirstOfItsFood).sort(byName)
+  return onePerFood(names.filter((name) => name !== '' && !isKnown(name, ownWords))).sort(byName)
 }
 
 export function wordOverview(files) {
   const own = files.readList('words').sort((a, b) => byName(a.name, b.name))
-  return { own, unknown: unknownNames(files) }
+  return { own, unknown: unknownNames(files, own) }
 }
 
 function checkedWord(name, input) {

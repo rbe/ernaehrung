@@ -4,6 +4,8 @@ export const ALL_CATEGORIES: FoodCategory[]
 /** The own words for a lookup by food. */
 export type OwnWordLookup = ReadonlyMap<string, FoodCategory[]>
 export function ownWordsOf(words: OwnWord[]): OwnWordLookup
+/** The names without a second one of the same food. */
+export function onePerFood(names: string[]): string[]
 /** False for a name without a known word. */
 export function isKnown(name: string, ownWords?: OwnWordLookup): boolean
 /** The food groups in a name. Empty for a name that is not known. */

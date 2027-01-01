@@ -440,7 +440,7 @@ export const KINDS = [
     category: 'condiments',
     names: [],
     words: words(
-      `essig weinessig balsamico ketchup brühe bouillon hefe bierhefe sambal harissa tabasco steaksauce steaksoße
+      `essig weinessig himbeeressig brombeeressig branntweinessig cideressig balsamico ketchup brühe bouillon hefe bierhefe sambal harissa tabasco steaksauce steaksoße
       steakpfeffer steakgewürz burgersauce burgersoße gyrosgewürz backpulver natron meerrettich salatsauce
       salatsoße dressing vinaigrette wasabi agar`,
     ),
@@ -484,7 +484,7 @@ export const KINDS = [
     names: ['Alkohol', 'alkoholische Getränke'],
     words: words(
       `wein sekt prosecco champagner rum gin wodka likör sherry portwein porto cognac weinbrand whisky whiskey marsala
-      amaretto schnaps kirschwasser wermut sake aperol grappa mirin brandy calvados campari ouzo cidre madeira
+      amaretto schnaps kirschwasser wermut sake kirsch aperol grappa mirin brandy calvados campari ouzo cidre madeira
       rumtopf doppelkorn kornbrand cider jerez vermouth branntwein`,
     ),
   },
@@ -510,7 +510,7 @@ export const KINDS = [
     id: 'lookalikes',
     category: 'other',
     names: [],
-    words: words('weinstein kaffeebohne kakaobohne kohlensäure holzkohle sahnesteif freiburger'),
+    words: words('weinstein kaffeebohne kakaobohne kohlensäure holzkohle sahnesteif freiburger marathon'),
   },
 ]
 
@@ -524,6 +524,9 @@ export const FALSE_ENDS = words(
       bärlauch fruchtfleisch buchweizen tamarinde palatschinken petersilienwurzel rucola ruccola orangenfilet
       tomatenfilet zitronenfilet gemüseschnitzel sellerieschnitzel kohlrabischnitzel blumenkohlsteak`,
 )
+
+/** Words that count only when they stand alone: Nussschnecke is no snail, and Kirschkuchen holds no brandy. */
+export const WHOLE_WORDS = words('schnecke kirsch')
 
 /**
  * A plant word before the last part of a word: Hafermilch, Sojahack, Reismehl. That last part then does not count.
@@ -539,10 +542,12 @@ export const PLANT_BASES = [
   },
   { bases: words('erdnuss mandel cashew haselnuss kakao sesam pistazie pistazien shea'), foods: words('butter') },
   {
-    bases: words('soja tofu seitan lupine lupinen tempeh erbse erbsen bohnen linsen kichererbsen gemüse grünkern'),
+    bases: words(
+      'soja tofu seitan lupine lupinen tempeh erbse erbsen bohnen linsen kichererbsen gemüse grünkern sellerie randen',
+    ),
     foods: words(
       `fleisch hack hackfleisch gehacktes steak schnitzel gulasch geschnetzeltes filet braten frikadelle burger
-      wurst wiener speck salami schinken bolognese`,
+      wurst wiener speck salami schinken bolognese bolognaise plätzli cervelat`,
     ),
   },
   {
@@ -552,6 +557,7 @@ export const PLANT_BASES = [
     ),
     foods: words('mehl nudel pasta grieß waffel knödel kloß cracker'),
   },
+  { bases: words('soja lupine lupinen'), foods: words('eis') },
   // These hold gluten and no wheat.
   { bases: words('dinkel roggen gersten hafer'), foods: words('mehl nudel pasta grieß') },
 ]
@@ -579,6 +585,7 @@ export const SYNONYMS = [
   words('heidelbeere blaubeere'),
   words('rucola ruccola rauke'),
   words('garnele shrimp crevette'),
+  words('kirschwasser kirsch'),
   words('zucchini zucchetti'),
   words('wirsing wirz'),
   words('rotkohl rotkraut blaukraut'),

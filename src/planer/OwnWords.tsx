@@ -1,5 +1,5 @@
 import { Badge, Btn, Card } from '@rbe/orgme-ui'
-import { Fragment, useCallback, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AiState, FoodCategory, OwnWord, WordOverview } from '../../shared/types'
 import { useTexts } from '../language'
 import { AiButton } from './AiButton'
@@ -37,6 +37,12 @@ function Words({ words, onChanged }: { words: WordOverview; onChanged: () => Pro
   const content = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState<OwnWord | null>(null)
   const [suggestions, setSuggestions] = useState<OwnWord[]>([])
+  const wasEditing = useRef(false)
+  // The dialog gives the focus back to the button that opened it, and a saved name has lost that button.
+  useEffect(() => {
+    if (wasEditing.current && !editing && document.activeElement === document.body) content.current?.focus()
+    wasEditing.current = editing !== null
+  }, [editing])
   const shown = words.unknown.slice(0, MAX_SHOWN)
   const suggestionFor = (name: string) => suggestions.find((word) => word.name === name)
 
@@ -164,9 +170,22 @@ function AskAi({ names, onSuggested }: { names: string[]; onSuggested: (words: O
   const texts = useTexts(WORD_TEXTS)
   const { data: ai, reload } = useLoad<AiState>(useCallback(() => api.getAiState(), [api]))
   const question = useAiQuestion(reload)
+  const [answer, setAnswer] = useState('')
   if (!ai) return null
   if (ai.state !== 'ready') return <p className="ui-sub">{texts.withAi}</p>
   const request = { names, aiHost: ai.host ?? '' }
+
+  function ask() {
+    setAnswer('')
+    void question.run(
+      (signal) => api.askAboutWords(request, signal),
+      (words) => {
+        onSuggested(words)
+        setAnswer(texts.answered(words.length, names.length))
+      },
+    )
+  }
+
   return (
     <div className="ernaehrung-planer-row">
       <AiButton
@@ -175,9 +194,10 @@ function AskAi({ names, onSuggested }: { names: string[]; onSuggested: (words: O
         runningLabel={texts.asking}
         variant="secondary"
         question={question}
-        onAsk={() => void question.run((signal) => api.askAboutWords(request, signal), onSuggested)}
+        onAsk={ask}
       />
       <span className="ui-sub">{texts.whatIsSent}</span>
+      <span role="status">{answer}</span>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 // What an ingredient name means: which foods it holds, whether a profile excludes it, and whether two names are
 // the same food (docs/adr/ADR-2026-12-25-qth.md, rule 13). Nothing here reads a file or asks an AI.
 
-import { ALL_CATEGORIES, FALSE_ENDS, KINDS, PLANT_BASES, SYNONYMS } from './foods.mjs'
+import { ALL_CATEGORIES, FALSE_ENDS, KINDS, PLANT_BASES, SYNONYMS, WHOLE_WORDS } from './foods.mjs'
 
 export { ALL_CATEGORIES }
 
@@ -32,7 +32,7 @@ const tokensOf = (name) =>
   fold(name)
     .replace(/(?<=\p{L}{4})-(?=\p{L})/gu, '')
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((token) => token !== '' && !FRIED.test(token))
+    .filter(Boolean)
 
 const IRREGULAR = new Map([
   ['eier', 'ei'],
@@ -47,8 +47,6 @@ const IRREGULAR = new Map([
   ['kalber', 'kalb'],
   ['crepes', 'crep'],
   ['brioches', 'brioch'],
-  ['schnaps', 'schnaps'],
-  ['klops', 'klops'],
   // These are no singular or plural of Kirschen, Kohl, Rüben, and Rind.
   ['kirsch', 'kirschwasser'],
   ['kohle', 'kohle'],
@@ -56,12 +54,16 @@ const IRREGULAR = new Map([
   ['rinde', 'rinde'],
 ])
 
+// The `s` belongs to these words and is no plural.
+const ENDS_WITH_S = /(keks|klops|schnaps)$/
+
 /** One form for singular and plural. It is no German word: `tomat` for Tomate and Tomaten. */
 function stem(token) {
   if (IRREGULAR.has(token)) return IRREGULAR.get(token)
+  if (ENDS_WITH_S.test(token)) return token
   const cut = token
     .replace(/eier$/, 'ei')
-    .replace(/(?<=i)sse$/, 's')
+    .replace(/(?<=bi)sse$/, 's')
     .replace(/(en|(?<=[lr])(?<!ker)n|e|(?<=[aio]|\p{L}{3}[dgklnpt]|ee)s)$/u, '')
   return cut.length >= MIN_PART ? cut : token
 }
@@ -94,12 +96,18 @@ const KIND_OF_NAME = new Map(KINDS.flatMap((kind) => kind.names.map((name) => [p
 // The word is also found before Öl, as in Distelöl, and in a small form, as in Würstchen.
 const ENDINGS = new Set(['', 'e', 'n', 'en', 'er', 'ern', 's', 'es', 'ol', 'chen'])
 
+// Mangoeis and Himbeereis, and not Basmatireis.
+const ICE_CREAM = /(\p{L}{2}[^rw]|beer)eis$/u
+const wholeWords = new Set(WHOLE_WORDS.map(fold))
+
 /**
  * Where `word` stands in `token` as a part of a German compound, or -1. What is left before and after it is empty,
  * an ending, or another word, so that `lamm` is no part of `flammkuchen`. A short word must be the whole token.
  */
 function positionIn(token, word) {
-  if (word.length < MIN_PART + 1) return token.startsWith(word) && ENDINGS.has(token.slice(word.length)) ? 0 : -1
+  if (word === 'eis' && ICE_CREAM.test(token)) return token.length - word.length
+  if (word.length < MIN_PART + 1 || wholeWords.has(word))
+    return token.startsWith(word) && ENDINGS.has(token.slice(word.length)) ? 0 : -1
   for (let at = token.indexOf(word); at >= 0; at = token.indexOf(word, at + 1)) {
     const rest = token.slice(at + word.length)
     if ((at === 0 || at >= MIN_PART) && (ENDINGS.has(rest) || rest.length >= MIN_PART)) return at
@@ -130,7 +138,7 @@ function isPlantBased(token, previous, { word, start, end }) {
 
 const FREE_OF = /^(\p{L}{2,}?)frei(e|er|es|en|em)?$/u
 const WITHOUT = /^(ohne|kein|keine)$/
-const VEGAN = /^((vegan|pflanzlich)(e|er|es|en|em)?|veggie.*|.*ersatz|.*alternative)$/
+const VEGAN = /^((vegan|pflanzlich)(e|er|es|en|em)?|veggie.*|.*ersatz|.*alternativen?)$/
 const VEGETARIAN = /^vegetarisch(e|er|es|en|em)?$/
 const ANIMAL_KINDS = ['meat', 'fish', 'seafood', 'dairy', 'eggs', 'honey']
 const MEAT_AND_FISH = ['meat', 'fish', 'seafood']
@@ -176,7 +184,7 @@ function kindsOf(foods) {
 const partsOf = (text) => text.split(/[\s(,](?:und|oder|bzw\.?|alternativ|auch)\s|[/&+]/i)
 
 function analysePart(text) {
-  const { absent, present } = splitAbsent(tokensOf(text))
+  const { absent, present } = splitAbsent(tokensOf(text).filter((token) => !FRIED.test(token)))
   const without = [
     ...(present.some((token) => VEGAN.test(token)) ? ANIMAL_KINDS : []),
     ...(present.some((token) => VEGETARIAN.test(token)) ? MEAT_AND_FISH : []),
@@ -279,6 +287,13 @@ export function ownWordsOf(words) {
 
 const ownGroupsOf = (name, ownWords) => ownWords.get(foodKey(name)) ?? []
 
+/** The names without a second one of the same food. */
+export function onePerFood(names) {
+  const firstOf = new Map()
+  for (const name of names) if (!firstOf.has(foodKey(name))) firstOf.set(foodKey(name), name)
+  return [...firstOf.values()]
+}
+
 /** The food groups in a name, as the categories of the contract. Empty for a name that is not known. */
 export function foodGroupsOf(name, ownWords = NO_OWN_WORDS) {
   return [...new Set([...meaningOf(name).groups, ...ownGroupsOf(name, ownWords)])]
@@ -286,7 +301,7 @@ export function foodGroupsOf(name, ownWords = NO_OWN_WORDS) {
 
 /** False for a name without a known word. `vegane Butter` is known, although it is in no food group. */
 export function isKnown(name, ownWords = NO_OWN_WORDS) {
-  return ownWords.has(foodKey(name)) || tokensOf(name).some((token) => foodsInToken(token).length > 0)
+  return ownWords.has(foodKey(name)) || meaningOf(name).tokens.some((token) => foodsInToken(token).length > 0)
 }
 
 /** The food groups that a profile allows. A profile without a list allows each one. */

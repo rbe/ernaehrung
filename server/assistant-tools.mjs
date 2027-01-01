@@ -91,7 +91,8 @@ const TOOLS = [
     'show_day',
     'read',
     `GET ${PLANNER}/day`,
-    'Shows one flat on one day: who is there, what these persons do not eat, and the planned meals.',
+    'Shows one flat on one day: who is there, what these persons do not eat, and the planned meals. ' +
+      'ownWords holds the food groups that the user gave to ingredient names.',
   ],
   [
     'shopping_list',

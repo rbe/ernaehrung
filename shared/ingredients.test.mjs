@@ -61,6 +61,18 @@ describe('food groups of a name', () => {
     ['Pouletschnitzel', ['poultry']],
     ['Kirschtomaten', ['vegetables']],
     ['Eistee', ['beverages']],
+    ['Himbeereis', ['dairy', 'fruits']],
+    ['Nusseis', ['dairy', 'other']],
+    ['Basmatireis', ['grains']],
+    ['Sojaeis', ['legumes']],
+    ['Kirsch', ['beverages']],
+    ['Schnecken', ['seafood']],
+    ['Käseschnecken', ['dairy']],
+    ['Gemüseplätzli', ['vegetables']],
+    ['Linsenbolognaise', ['legumes']],
+    ['Himbeeressig', ['condiments']],
+    ['Branntweinessig', ['condiments']],
+    ['Milchalternativen', []],
     ['', []],
   ])('%s: %j', (name, groups) => {
     expect(foodGroupsOf(name).sort()).toEqual(groups)
@@ -237,6 +249,8 @@ describe('the same food', () => {
     ['Kürbiskerne', 'Kürbiskern'],
     ['Spiegeleier', 'Spiegelei'],
     ['Zucchetti', 'Zucchini'],
+    ['Butterkeks', 'Butterkekse'],
+    ['Zitronenmelisse', 'Zitronenmelissen'],
   ])('%s is %s', (a, b) => {
     expect(sameIngredient(a, b)).toBe(true)
   })
@@ -252,6 +266,7 @@ describe('the same food', () => {
     ['große Bohnen', 'kleine Bohnen'],
     ['Kirsch', 'Kirschen'],
     ['Kohle', 'Kohl'],
+    ['gebratenes Hähnchen', 'Hähnchen'],
     ['Rinde', 'Rind'],
     ['Reis', 'Eis'],
     ['Kokosmilch', 'Milch'],
@@ -327,6 +342,7 @@ describe('an own word', () => {
       true,
       false,
     ])
+    expect(isKnown('Zorbel ohne Milch')).toBe(false)
     expect(isKnown('Zorbel', own('fish'))).toBe(true)
   })
 })
