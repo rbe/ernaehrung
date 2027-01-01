@@ -48,7 +48,7 @@ BUILD_CMD = set -eu; \
 	cp -R dist build/dist/dist; \
 	cp bin/ernaehrung.mjs build/dist/bin/; \
 	cp server/assistant-tools.mjs server/cli.mjs server/diary-records.mjs server/diary-routes.mjs server/json-routes.mjs server/request-error.mjs server/server.mjs server/subsystem.mjs server/tagebuch-api.mjs server/tls-cert.mjs build/dist/server/; \
-	cp server/planer/ai-service.mjs server/planer/dates.mjs server/planer/errors.mjs server/planer/files.mjs server/planer/fridge.mjs server/planer/jobs.mjs server/planer/linked-persons.mjs server/planer/months.mjs server/planer/person-removal.mjs server/planer/place-removal.mjs server/planer/planner-api.mjs server/planer/problems.mjs server/planer/recipe-ai.mjs server/planer/records.mjs server/planer/starter-profiles.mjs server/planer/views.mjs server/planer/words.mjs build/dist/server/planer/; \
+	cp server/planer/ai-service.mjs server/planer/amounts.mjs server/planer/dates.mjs server/planer/errors.mjs server/planer/files.mjs server/planer/fridge.mjs server/planer/jobs.mjs server/planer/linked-persons.mjs server/planer/months.mjs server/planer/person-removal.mjs server/planer/place-removal.mjs server/planer/planner-api.mjs server/planer/problems.mjs server/planer/recipe-ai.mjs server/planer/records.mjs server/planer/shopping.mjs server/planer/starter-profiles.mjs server/planer/views.mjs server/planer/words.mjs build/dist/server/planer/; \
 	cp shared/diary.mjs shared/foods.mjs shared/ingredients.mjs shared/validate.mjs shared/openapi.json build/dist/shared/; \
 	cp package.json package-lock.json build/dist/; \
 	$(NODE) sh -c 'cd build/dist && npm ci --omit=dev --ignore-scripts --no-audit --no-fund'; \

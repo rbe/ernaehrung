@@ -42,7 +42,7 @@ Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, 
 
 - **Wochenplan**: wer an welchem Tag in welcher Wohnung ist. Ein Klick auf einen Tag öffnet einen Dialog für die Anwesenheit. Ist sie gesetzt, führt „Tag öffnen“ dort zu den Mahlzeiten.
 - **Einkaufsliste**: was für die geplanten Mahlzeiten der Woche fehlt, und wer es kauft. Eine Mahlzeit zählt nur, wenn an dem Tag jemand in der Wohnung ist.
-- **Kühlschrank**: was in jeder Wohnung schon da ist, mit Menge und Haltbarkeit. Diese Zutaten fehlen auf der Einkaufsliste dieser Wohnung. Liegt eine Zutat nur in einer anderen Wohnung, steht sie dort zum Mitbringen. Ein- und Mehrzahl und gleiche Lebensmittel wie „Möhre“ und „Karotte“ gelten als derselbe Name. Die Menge und das Datum ändern die Liste nicht.
+- **Kühlschrank**: was in jeder Wohnung schon da ist, mit Menge und Haltbarkeit. Die Einkaufsliste zieht diese Mengen ab: Sind 2 Eier da und 6 nötig, stehen 4 auf der Liste. Ohne Menge, oder wenn die Einheiten nicht zusammenpassen, gilt die Zutat als genug. Was die Tage ab heute brauchen, zählt auch für die Liste einer späteren Woche. Was eine andere Wohnung nach ihren eigenen Mahlzeiten übrig hat, steht zum Mitbringen auf der Liste. Ein- und Mehrzahl und gleiche Lebensmittel wie „Möhre“ und „Karotte“ gelten als derselbe Name. Das Datum ändert die Liste nicht.
 - **Rezepte**: Rezepte anlegen, bewerten und in den Plan eintragen.
 - **Profile**: was eine Person nicht isst, als Zutaten und als Lebensmittelgruppen. Vier Startprofile sind angelegt.
 - **Wohnungen** und **Personen**.
