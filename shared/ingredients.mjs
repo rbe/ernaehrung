@@ -1,28 +1,54 @@
 // What an ingredient name means: which foods it holds, whether a profile excludes it, and whether two names are
 // the same food (docs/adr/ADR-2026-12-25-qth.md, rule 13). Nothing here reads a file or asks an AI.
 
-import { ALL_CATEGORIES, KINDS, PLANT_BASES, SYNONYMS } from './foods.mjs'
+import { ALL_CATEGORIES, FALSE_ENDS, KINDS, PLANT_BASES, SYNONYMS } from './foods.mjs'
 
 export { ALL_CATEGORIES }
 
 const MIN_PART = 3
-const MAX_REMEMBERED = 2000
+// More than the names of a large recipe library, so that a second request computes nothing again.
+const MAX_REMEMBERED = 20000
+
+/** Remembers the answers of a pure function, and forgets them all when there are too many. */
+function remembered(compute) {
+  const answers = new Map()
+  return (text) => {
+    if (!answers.has(text)) {
+      if (answers.size >= MAX_REMEMBERED) answers.clear()
+      answers.set(text, compute(text))
+    }
+    return answers.get(text)
+  }
+}
 
 /** Lower case, without accents and umlaut dots, so that `Äpfel` holds `Apfel`. */
 const fold = (text) => text.toLowerCase().replaceAll('ß', 'ss').normalize('NFD').replace(/\p{M}/gu, '')
 
-/** `Bio-Milch (frisch)` as ['biomilch', 'frisch']. */
+/** `Soja-Milch (frisch)` as ['sojamilch', 'frisch'], and `H-Milch` as ['h', 'milch']. */
 const tokensOf = (name) =>
   fold(name)
-    .replace(/(\p{L})-(?=\p{L})/gu, '$1')
+    .replace(/(?<=\p{L}{4})-(?=\p{L})/gu, '')
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean)
 
-const IRREGULAR = { eier: 'ei', eiern: 'ei', huhner: 'huhn', blatter: 'blatt', lammer: 'lamm', cashews: 'cashew' }
+const IRREGULAR = new Map([
+  ['eier', 'ei'],
+  ['eiern', 'ei'],
+  ['huhner', 'huhn'],
+  ['blatter', 'blatt'],
+  ['lammer', 'lamm'],
+  ['cashews', 'cashew'],
+  ['shrimps', 'shrimp'],
+  // These are no singular or plural of Kirschen, Kohl, Rüben, and Rind.
+  ['kirsch', 'kirschwasser'],
+  ['kohle', 'kohle'],
+  ['rub', 'rubs'],
+  ['rinde', 'rinde'],
+])
 
 /** One form for singular and plural. It is no German word: `tomat` for Tomate and Tomaten. */
 function stem(token) {
-  if (IRREGULAR[token]) return IRREGULAR[token]
+  if (IRREGULAR.has(token)) return IRREGULAR.get(token)
   const cut = token.replace(/(en|(?<=[lr])n|e|(?<=[aio])s)$/, '')
   return cut.length >= MIN_PART ? cut : token
 }
@@ -35,12 +61,13 @@ function withWiderKinds(id) {
   return new Set([id, ...within.flatMap((wider) => [...withWiderKinds(wider)])])
 }
 
-const WEAK_WORDS = new Set(KINDS.flatMap(({ weak = [] }) => weak))
-const oneWordNames = ({ names }) => names.filter((name) => !/\s/.test(name) && !WEAK_WORDS.has(name.toLowerCase()))
+// A name that another kind lists, such as Wurst, means what that kind says.
+const LISTED_WORDS = new Set(KINDS.flatMap((kind) => [...kind.words, ...(kind.weak ?? [])]))
+const oneWordNames = ({ names }) => names.filter((name) => !/\s/.test(name) && !LISTED_WORDS.has(name.toLowerCase()))
 const entry = (kind, weak) => (word) => ({
   word: fold(word),
-  category: kind.category,
   kinds: withWiderKinds(kind.id),
+  groups: [...withWiderKinds(kind.id)].map((id) => byId.get(id).category).filter(Boolean),
   weak,
 })
 const WORDS = KINDS.flatMap((kind) => [
@@ -68,7 +95,7 @@ function positionIn(token, word) {
 }
 
 /** The known words in a token, from left to right. A longer word hides what is inside it. */
-function foodsInToken(token) {
+const foodsInToken = remembered((token) => {
   const found = []
   for (const candidate of WORDS) {
     const start = positionIn(token, candidate.word)
@@ -77,17 +104,20 @@ function foodsInToken(token) {
       found.push({ ...candidate, start, end })
   }
   return found.sort((a, b) => a.start - b.start)
-}
+})
 
 const foldedBases = PLANT_BASES.map(({ bases, foods }) => ({ bases: bases.map(fold), foods: foods.map(fold) }))
 
-/** True for the milk of Hafermilch. `before` is the text in front of the food. */
-const isPlantBased = (before, { word }) =>
-  foldedBases.some(({ bases, foods }) => foods.includes(word) && bases.some((base) => before.endsWith(base)))
+/** True for the milk of Hafermilch, and false for Mandel-Milchschokolade. `previous` is the token before. */
+function isPlantBased(token, previous, { word, start, end }) {
+  if (!ENDINGS.has(token.slice(end))) return false
+  const before = start > 0 ? token.slice(0, start) : previous
+  return foldedBases.some(({ bases, foods }) => foods.includes(word) && bases.some((base) => before.endsWith(base)))
+}
 
 const FREE_OF = /^(\p{L}{2,}?)frei(e|er|es|en|em)?$/u
 const WITHOUT = /^(ohne|kein|keine)$/
-const VEGAN = /^(vegan|pflanzlich|veggie)(e|er|es|en|em)?$/
+const VEGAN = /^((vegan|pflanzlich|veggie)(e|er|es|en|em)?|.*ersatz)$/
 const VEGETARIAN = /^vegetarisch(e|er|es|en|em)?$/
 const ANIMAL_KINDS = ['meat', 'fish', 'seafood', 'dairy', 'eggs', 'honey']
 const MEAT_AND_FISH = ['meat', 'fish', 'seafood']
@@ -107,28 +137,31 @@ function splitAbsent(tokens) {
   return { absent, present }
 }
 
-/** True when `other` stands before a weak food and names it: Lachsfilet and `Lachs Filet` are no meat. */
+/** True when `other` is an animal before a weak food: Lachsfilet and `Lachs Filet` are no red meat. */
 function saysWhatItIs(other, weak) {
-  if (other.weak) return false
-  if (other.token === weak.token) return other.start < weak.start
-  return other.token === weak.token - 1 && MEAT_AND_FISH.some((kind) => other.kinds.has(kind))
+  if (other.weak || !MEAT_AND_FISH.some((kind) => other.kinds.has(kind))) return false
+  return other.token === weak.token ? other.start < weak.start : other.token === weak.token - 1
 }
 
+/** True for the first word of `gehacktes Basilikum`, which is no meat. */
+const isOnlyChopped = (token, next) => token === 'gehacktes' && foodsInToken(next).length > 0
+
 function foodsInTokens(tokens) {
-  const foods = []
-  tokens.forEach((token, at) => {
-    const previous = tokens[at - 1] ?? ''
-    for (const food of foodsInToken(token)) {
-      const before = food.start > 0 ? token.slice(0, food.start) : previous
-      if (isPlantBased(before, food)) continue
-      foods.push({ ...food, token: at })
-    }
-  })
+  const foods = tokens.flatMap((token, at) =>
+    isOnlyChopped(token, tokens[at + 1] ?? '')
+      ? []
+      : foodsInToken(token)
+          .filter((food) => !isPlantBased(token, tokens[at - 1] ?? '', food))
+          .map((food) => ({ ...food, token: at })),
+  )
   return foods.filter((food) => !food.weak || !foods.some((other) => saysWhatItIs(other, food)))
 }
 
-function analyse(name) {
-  const { absent, present } = splitAbsent(tokensOf(name))
+/** `Butter oder vegane Margarine` names two foods, and `vegane` belongs to the second one. */
+const partsOf = (text) => text.split(/\s(?:und|oder)\s|[/&+]/i)
+
+function analysePart(text) {
+  const { absent, present } = splitAbsent(tokensOf(text))
   const without = [
     ...(present.some((token) => VEGAN.test(token)) ? ANIMAL_KINDS : []),
     ...(present.some((token) => VEGETARIAN.test(token)) ? MEAT_AND_FISH : []),
@@ -138,23 +171,18 @@ function analyse(name) {
   return {
     tokens: present,
     kinds: new Set(foods.flatMap((food) => [...food.kinds]).filter((kind) => !absentKinds.has(kind))),
-    groups: new Set(foods.map((food) => food.category)),
+    groups: new Set(foods.flatMap((food) => food.groups)),
   }
 }
 
-/** Remembers the answers of a pure function, and forgets them all when there are too many. */
-function remembered(compute) {
-  const answers = new Map()
-  return (text) => {
-    if (!answers.has(text)) {
-      if (answers.size >= MAX_REMEMBERED) answers.clear()
-      answers.set(text, compute(text))
-    }
-    return answers.get(text)
+const meaningOf = remembered((name) => {
+  const parts = partsOf(name).map(analysePart)
+  return {
+    tokens: parts.flatMap((part) => part.tokens),
+    kinds: new Set(parts.flatMap((part) => [...part.kinds])),
+    groups: new Set(parts.flatMap((part) => [...part.groups])),
   }
-}
-
-const meaningOf = remembered(analyse)
+})
 
 const SYNONYMS_OF = new Map(
   SYNONYMS.flatMap((same) => {
@@ -163,30 +191,55 @@ const SYNONYMS_OF = new Map(
   }),
 )
 
-/**
- * True when `word` is a part of the token. A known word that ends with it is another food: Süßkartoffel is no
- * Kartoffel. A known word that starts with it holds it: Kokosmilch holds Kokos.
- */
-function holdsWord(token, word) {
-  const at = positionIn(token, word)
-  if (at < 0) return false
-  const end = at + word.length
-  return !foodsInToken(token).some((food) => food.start < at && food.end >= end)
+const falseEnds = new Set(FALSE_ENDS.map(fold))
+
+/** Where an excluded word stands in a token, or -1. A word of 3 letters can also start or end it: Grüntee. */
+function excludedPosition(token, word) {
+  if (word.length !== MIN_PART) return positionIn(token, word)
+  const rest = token.length - word.length
+  if (token.startsWith(word) && (ENDINGS.has(token.slice(MIN_PART)) || rest >= MIN_PART)) return 0
+  return token.endsWith(word) && rest >= MIN_PART ? rest : -1
 }
 
-const wordsOf = (text) => tokensOf(text).map((token) => SYNONYMS_OF.get(stem(token)) ?? [stem(token)])
+/** True when the token holds the excluded word, and not only as the end of another food such as Süßkartoffel. */
+function holdsWord(token, word) {
+  const at = excludedPosition(token, word)
+  if (at < 0) return false
+  return !foodsInToken(token).some(
+    (food) =>
+      (falseEnds.has(food.word) && food.start < at && food.end > at) ||
+      (food.start === at && isPlantBased(token, '', food)),
+  )
+}
 
-/** `Fisch und Meeresfrüchte` excludes both. */
+/** The word as it is written, its stem when that is long enough to find, and the synonyms. */
+function searchWords(token) {
+  const root = stem(token)
+  return [...new Set([token, root, ...(SYNONYMS_OF.get(root) ?? [])])].filter(
+    (word) => word === token || word.length > MIN_PART,
+  )
+}
+
+const NOT_SAID = /^(alle|jede|roh|frisch)(r|s|n|e|er|es|en)?$/
+const ofTerm = (text) =>
+  tokensOf(text)
+    .filter((token) => !NOT_SAID.test(token))
+    .join(' ')
+
 const termsOf = remembered((term) =>
-  term
-    .split(/\s+(?:und|oder)\s+|[/&+]/i)
-    .map((part) => ({ kind: kindOfName(part), words: wordsOf(part) }))
-    .filter(({ words }) => words.length > 0),
+  partsOf(term)
+    .map(ofTerm)
+    .filter(Boolean)
+    .map((text) => ({
+      kind: kindOfName(text) ?? kindOfName(text.replace(/produkte?$/, '')),
+      words: text.split(' ').map((token) => ({ root: stem(token), search: searchWords(token) })),
+    })),
 )
 
 function isExcludedBy(name, term) {
   const { tokens, kinds } = meaningOf(name)
-  const holdsOneOf = (same) => tokens.some((token) => same.some((word) => holdsWord(token, word)))
+  const holdsOneOf = ({ root, search }) =>
+    tokens.some((token) => stem(token) === root || search.some((word) => holdsWord(token, word)))
   return termsOf(term).some(({ kind, words }) => (kind ? kinds.has(kind) : words.every(holdsOneOf)))
 }
 
@@ -209,19 +262,27 @@ export function excludes({ excludedIngredients, allowedCategories }, name) {
 }
 
 // Words that say nothing about which food it is.
-const DESCRIPTION = /^(frisch|bio|klein|gross|mittelgross|reif)(e|er|es|en|em)?$/
-// Words about the work in the kitchen. They say nothing only behind a comma: `gehackte Tomaten` are another food.
+const DESCRIPTION = /^(frisch|bio|reif)(e|er|es|en|em)?$/
+// A size says nothing for what one buys by the piece. `Große Bohnen` are another food than `kleine Bohnen`.
+const SIZE = /^(klein|gross|mittelgross)(e|er|es|en|em)?$/
+const BY_THE_PIECE = ['vegetables', 'fruits', 'eggs']
+// The work in the kitchen says nothing behind a comma, for a food that one cuts at home. `Gehackte Tomaten` and
+// `Rindfleisch, gehackt` are foods that one buys.
 const PREPARATION =
   /^(fein|grob|gehackt|gewurfelt|gerieben|geschnitten|gehobelt|gepresst|geschalt|entkernt|halbiert)(e|er|es|en|em)?$/
+const CUT_AT_HOME = ['vegetables', 'herbsSpices', 'cheese']
 
-const namedTokens = (text, noise) =>
+const withoutNoise = (text, noise) =>
   tokensOf(text)
     .filter((token) => !noise.some((pattern) => pattern.test(token)))
     .map((token) => token.replace(/^bio(?=\p{L}{2})/u, ''))
 
 const foodKey = remembered((name) => {
+  const { groups, kinds } = meaningOf(name)
+  const noise = [DESCRIPTION, ...(BY_THE_PIECE.some((group) => groups.has(group)) ? [SIZE] : [])]
+  const afterComma = CUT_AT_HOME.some((kind) => kinds.has(kind)) ? [...noise, PREPARATION] : noise
   const [head, ...tail] = name.split(/[,(]/)
-  const tokens = [...namedTokens(head, [DESCRIPTION]), ...namedTokens(tail.join(' '), [DESCRIPTION, PREPARATION])]
+  const tokens = [...withoutNoise(head, noise), ...withoutNoise(tail.join(' '), afterComma)]
   return (
     tokens
       .map(stem)

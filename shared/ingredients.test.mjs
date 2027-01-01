@@ -17,7 +17,15 @@ describe('food groups of a name', () => {
     ['Putenschnitzel', ['poultry']],
     ['Rinderhack', ['redMeat']],
     ['Filet', ['redMeat']],
-    ['Leberkäse', ['processedMeat']],
+    ['Leberkäse', ['processedMeat', 'redMeat']],
+    ['Putensalami', ['processedMeat', 'poultry']],
+    ['Mayonnaise', ['condiments', 'eggs']],
+    ['Pesto', ['condiments', 'dairy']],
+    ['Sojasauce', ['condiments', 'legumes']],
+    ['H-Milch', ['dairy']],
+    ['Bier', ['beverages']],
+    ['gehacktes Basilikum', ['herbsSpices']],
+    ['Gehacktes', ['redMeat']],
     ['Parmesan', ['dairy']],
     ['Crème fraîche', ['dairy']],
     ['Milchschokolade', ['dairy', 'sweets']],
@@ -38,7 +46,7 @@ describe('food groups of a name', () => {
 
   it('knows each category of the contract and no other', () => {
     expect(ALL_CATEGORIES).toEqual(spec.components.schemas.FoodCategory.enum)
-    for (const kind of KINDS) expect(ALL_CATEGORIES, kind.id).toContain(kind.category)
+    for (const kind of KINDS) if (kind.category) expect(ALL_CATEGORIES, kind.id).toContain(kind.category)
   })
 })
 
@@ -102,6 +110,70 @@ describe('an excluded ingredient', () => {
   })
 })
 
+describe('an excluded ingredient in many names', () => {
+  const table = {
+    Reis: 'Basmatireis, Risottoreis, Reisnudeln, Reiswaffeln',
+    Mais: 'Maismehl, Maisstärke, Zuckermais',
+    Pute: 'Putenbrust, Putenschnitzel, Puten',
+    Ente: 'Entenbrust',
+    Hefe: 'Hefeteig, Trockenhefe',
+    Reh: 'Rehrücken',
+    Tee: 'Grüntee, Teebeutel',
+    Anis: 'Sternanis',
+    Rübe: 'Steckrübe',
+    Ei: 'Bio-Ei, Landei, Freilandei, Osterei, Eischnee',
+    Lachs: 'Wildlachs, Räucherlachs',
+    Aal: 'Räucheraal',
+    Tomaten: 'Fleischtomaten, Tomatenmark',
+    Essig: 'Weinessig',
+    Salami: 'Salami, Putensalami',
+    Salat: 'Feldsalat, Eisbergsalat',
+    Trauben: 'Weintrauben',
+    Nudeln: 'Glasnudeln',
+    Milchprodukte:
+      'H-Milch, Butter oder vegane Margarine, Haselnuss-Milchschokolade, Mandel-Butterkekse, Kokosquark, Eis',
+    Fleisch:
+      'Pfeffersteak, Sahneschnitzel, Paprikagulasch, Zwiebelbraten, Kohlrouladen, Zwiebelfleisch, Hackfleisch oder veganes Hack, Burger',
+    Weizen: 'Mehl, Nudeln, Couscous, Brot, Pizzateig',
+    Schwein: 'Bratwurst, Mortadella, Leberkäse, Wiener Würstchen, Gemischtes Hackfleisch, Gelatine',
+    Geflügel: 'Putensalami, Geflügelwurst',
+    Rind: 'Rindersalami',
+    Gluten: 'Bier, Weißbier, Pils, Dinkelmehl, Kartoffelpizza',
+    Alkohol: 'Pils, Cidre, Mirin',
+    Eier: 'Biskuit, Crêpes',
+    'Nüsse (alle)': 'Walnüsse, Studentenfutter',
+    'alle Nüsse': 'Walnüsse',
+    'rohe Eier': 'Eier',
+    Kuhmilchprodukte: 'Milch',
+    Weizenprodukte: 'Weizenmehl',
+    Fischprodukte: 'Lachs, Worcester Sauce',
+    Garnelen: 'Shrimps',
+    constructor: 'constructor',
+  }
+  const pairsOf = (names) =>
+    Object.entries(names).flatMap(([term, list]) => list.split(', ').map((name) => [term, name]))
+
+  it.each(pairsOf(table))('%s excludes %s', (term, name) => {
+    expect(excludesTerm(term, name)).toBe(true)
+  })
+
+  const others = {
+    Lachs: 'Seelachs',
+    Salami: 'Bratwurst',
+    Eier: 'Eiswürfel, Eis, Ei-Ersatz',
+    Fleisch: 'Fleischersatz, Gemüseschnitzel, Petersilienstrauß, Studentenfutter, Fruchtfleisch',
+    Weizen: 'Buchweizen, Dinkelmehl, Roggenmehl',
+    Schwein: 'Rinderhack, Putenwurst, Rindersalami, Hähnchenschinken',
+    Milchprodukte: 'Sojajoghurt, Mandelmilch, Butternuss, Apfelbutter',
+    Wein: 'Schwein',
+    Kartoffeln: 'Süßkartoffeln',
+    Sahne: 'Sojasahne',
+  }
+  it.each(pairsOf(others))('%s does not exclude %s', (term, name) => {
+    expect(excludesTerm(term, name)).toBe(false)
+  })
+})
+
 describe('the allowed food groups', () => {
   const withoutFish = ALL_CATEGORIES.filter((group) => group !== 'fish')
 
@@ -128,6 +200,9 @@ describe('the same food', () => {
     ['Möhren', 'Karotte'],
     ['frische Petersilie', 'Petersilie, gehackt'],
     ['Bio', 'bio'],
+    ['Parmesan, gerieben', 'Parmesan'],
+    ['große Zwiebeln', 'Zwiebel'],
+    ['Shrimps', 'Garnelen'],
   ])('%s is %s', (a, b) => {
     expect(sameIngredient(a, b)).toBe(true)
   })
@@ -138,6 +213,12 @@ describe('the same food', () => {
     ['Süßkartoffel', 'Kartoffel'],
     ['rote Zwiebel', 'Zwiebel'],
     ['Butter', 'Butt'],
+    ['Rindfleisch, gehackt', 'Rindfleisch'],
+    ['Mandeln, gerieben', 'Mandeln'],
+    ['große Bohnen', 'kleine Bohnen'],
+    ['Kirsch', 'Kirschen'],
+    ['Kohle', 'Kohl'],
+    ['Rinde', 'Rind'],
     ['Reis', 'Eis'],
     ['Kokosmilch', 'Milch'],
   ])('%s is not %s', (a, b) => {
@@ -150,7 +231,7 @@ describe('the same food', () => {
     const mixed = known.flatMap((a, at) =>
       known.slice(at + 1).flatMap((b) => (sameIngredient(a, b) && !synonyms(a, b) ? [`${a} ${b}`] : [])),
     )
-    expect(mixed).toEqual(['ei eier'])
+    expect(mixed).toEqual(['ei eier', 'ei bioei', 'eier bioei'])
   })
 })
 

@@ -28,7 +28,7 @@ Edge cases:
 - An unknown name never conflicts through a food group. It still conflicts when it holds the excluded word.
 - `alkoholfreies Bier`, `laktosefreie Milch`, and `Müsli ohne Zucker` do not hold what they say they lack.
 - A profile with an empty `allowedCategories` has no limit, as in `mergeProfiles`. The dialog refuses a profile that excludes every group.
-- A longer word hides a shorter one inside it: `Kokosmilch` hides `Milch`. Without an entry, both parts count.
+- A longer word holds the food at its end, such as `Wildlachs`. The list names each exception, such as `Kokosmilch`.
 - For the fridge, a doubtful pair counts as two foods, because a wrong match would take a needed ingredient off the shopping list.
 - Rule 4 of [ADR-2026-12-25-qth](../adr/ADR-2026-12-25-qth.md) stays: for a write, two names are the same only when they differ in case or outer spaces.
 
@@ -38,8 +38,8 @@ Check lines:
 - privacy: nothing new is stored, logged, or sent to a new place. The prompt for the AI also names the food groups that the profiles exclude, and no person.
 - ux-ui-design: the person ticks in the profile dialog which food groups the profile excludes. Native checkboxes in a labelled group, German and English texts, an error text when every group is ticked.
 - api-design: not HTTP, no route and no schema changes. `shared/ingredients.mjs` exports `ALL_CATEGORIES`, `allowedGroups`, `excludes`, `foodGroupsOf`, and `sameIngredient`. The words stay internal.
-- observability: no start line, no log line. The profile page says that the list does not know each food.
-- performance: at most 200 ingredients with 200 excluded words for each profile and recipe. The result for each name is kept in memory with a bound.
+- observability: no start line, no log line. The profile dialog says that the list does not know each food.
+- performance: at most 200 ingredients with 200 excluded words for each profile and recipe. The answer for each name and each word is kept in memory with a bound of 20000.
 
 ## Develop
 
@@ -49,9 +49,9 @@ The word list is in `shared/foods.mjs`, and `shared/ingredients.mjs` reads it. `
 - r-shell: the `Makefile` copies the two new files into `build/dist`.
 - Decided: a partly filled `allowedCategories` now counts, so the starter profiles `Vegetarisch` and `Vegan` also refuse `Garnelen`, because both lists lack seafood. If wrong: a recipe shows a conflict that the person does not want, and one click on the group removes it.
 - Decided: `Gluten` covers oats, and `Nüsse` covers peanuts, because a person who excludes them is mostly better served with a conflict too many. If wrong: a conflict too many.
-- Decided: `Fleisch` covers poultry and gelatine. If wrong: a conflict too many.
-- Decided: the preparation behind a comma does not count for the fridge, and `gehackte Tomaten` stays another food than `Tomaten`. If wrong: an ingredient stands on the shopping list that is at home.
-- Failed: one rule that each longer known word hides the excluded word, because `Kokos` then did not find `Kokosmilch`. Only a word at the end is hidden now.
+- Decided: `Fleisch` covers poultry and gelatine. Sausage, minced meat, and gelatine that name no animal count as pork. If wrong: a conflict too many.
+- Decided: for vegetables, herbs, and cheese, the preparation behind a comma does not count for the fridge. `gehackte Tomaten` and `Rindfleisch, gehackt` stay foods of their own. If wrong: an ingredient stands on the shopping list that is at home.
+- Failed: one rule that each longer known word hides the excluded word, because `Kokos` then did not find `Kokosmilch`, and `Lachs` did not find `Wildlachs`. A list names the exceptions now.
 
 `r-review` runs the gates.
 

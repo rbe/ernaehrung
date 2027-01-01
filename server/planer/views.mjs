@@ -130,8 +130,9 @@ export function compatibilityOf(recipe, profiles) {
     const limits = { ...profile, allowedCategories: allowedGroups(profile) }
     return recipe.ingredients.some((ingredient) => excludes(limits, ingredient.name))
   }
+  const conflicting = new Set(profiles.filter(conflicts))
   return {
-    compatibleProfileIds: profiles.filter((p) => !conflicts(p)).map((p) => p.id),
-    incompatibleProfileIds: profiles.filter(conflicts).map((p) => p.id),
+    compatibleProfileIds: profiles.filter((profile) => !conflicting.has(profile)).map(({ id }) => id),
+    incompatibleProfileIds: [...conflicting].map(({ id }) => id),
   }
 }
