@@ -32,4 +32,15 @@ The version of the project stays, because nothing that it ships changes.
 
 ## Review
 
-Not invoked yet.
+Gates: `make gates` passed in host mode.
+
+A clean install of client/ works, and its 10 tests pass.
+
+An independent review compared each changed entry with the npm registry (version, address, checksum) and each dependent range. It found no fault in the lock files. It found inexact sentences in this text in some repositories of the task, and they are corrected.
+
+security: the change removes known faults and adds no package, no listener, and no secret.
+No other check applies, because no screen, no data, no route, and no message changes.
+
+- plan: proven: js-yaml 4.3.3 and @redocly/openapi-core 1.34.25 in the root lock file, `make lint` and `make test` passed after `npm ci`.
+- plan: proven: the same two in client/package-lock.json, a clean `npm ci` and the tests named above passed.
+- regression: none, this change fixes no fault of the project.
