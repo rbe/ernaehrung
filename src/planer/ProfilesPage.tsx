@@ -47,13 +47,13 @@ function Profiles() {
           profiles.length === 0 ? (
             <EmptyState>{texts.none}</EmptyState>
           ) : (
-            <ul className="ernaehrung-planer-list">
+            <ul className="foodie-planer-list">
               {profiles.map((profile) => (
                 <li key={profile.id}>
                   <Card>
-                    <div className="ernaehrung-planer-split">
+                    <div className="foodie-planer-split">
                       <ProfileSummary profile={profile} persons={persons} />
-                      <span className="ernaehrung-planer-row">
+                      <span className="foodie-planer-row">
                         <Btn
                           variant="secondary"
                           aria-label={common.editNamed(profile.name)}

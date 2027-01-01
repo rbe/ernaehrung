@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { ensureServerCertificate, generateSelfSignedCertificate } from './tls-cert.mjs'
 
 function pairDir() {
-  const dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-tls-'))
+  const dir = mkdtempSync(path.join(tmpdir(), 'foodie-tls-'))
   return {
     dir,
     certPath: path.join(dir, 'cert.pem'),

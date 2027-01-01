@@ -165,7 +165,7 @@ describe('openapi contract', () => {
   })
 
   it('checks the handler replies and a UI-shaped diary', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-contract-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'foodie-contract-'))
     try {
       const store = createStore(path.join(dir, 'tagebuch.json'))
       const got = response()
@@ -196,7 +196,7 @@ describe('openapi contract', () => {
   })
 
   it('talks to the server through the typed client', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-client-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'foodie-client-'))
     const server = await startServer({
       host: '127.0.0.1',
       port: 0,

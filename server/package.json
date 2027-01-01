@@ -1,5 +1,5 @@
 {
-  "name": "ernaehrung-server",
+  "name": "foodie-server",
   "private": true,
   "type": "module",
   "scripts": {

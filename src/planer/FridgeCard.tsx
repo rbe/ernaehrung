@@ -34,15 +34,15 @@ export function FridgeCard({ flat, onChanged }: Props) {
 
   return (
     <Card title={flat.name}>
-      <div ref={content} role="group" aria-label={flat.name} tabIndex={-1} className="ernaehrung-planer-stack">
+      <div ref={content} role="group" aria-label={flat.name} tabIndex={-1} className="foodie-planer-stack">
         {flat.fridgeContents.length === 0 ? (
           <p className="ui-sub">{texts.empty}</p>
         ) : (
-          <ul className="ernaehrung-planer-list">
+          <ul className="foodie-planer-list">
             {withKeys(byExpiry(flat.fridgeContents, language)).map(({ key, item }) => (
-              <li key={key} className="ernaehrung-planer-split">
+              <li key={key} className="foodie-planer-split">
                 <ItemText item={item} />
-                <span className="ernaehrung-planer-row">
+                <span className="foodie-planer-row">
                   <Btn
                     variant="secondary"
                     size="sm"

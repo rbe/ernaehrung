@@ -37,7 +37,7 @@ const entry = { id: 'e1', datum: '2026-10-04', mahlzeit: 'Mittag', essen: 'Reis'
 
 describe('local diary store', () => {
   it('creates a private empty diary and writes it atomically', () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'foodie-'))
     try {
       const file = path.join(dir, 'nested', 'tagebuch.json')
       const store = createStore(file)
@@ -65,7 +65,7 @@ describe('local diary store', () => {
   })
 
   it('serves GET and PUT with a revision check', async () => {
-    const dir = mkdtempSync(path.join(tmpdir(), 'ernaehrung-'))
+    const dir = mkdtempSync(path.join(tmpdir(), 'foodie-'))
     try {
       const file = path.join(dir, 'tagebuch.json')
       const store = createStore(file)

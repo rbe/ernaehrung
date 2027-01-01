@@ -15,7 +15,7 @@ export function writeDemoData(demo, today) {
   createStore(diaryFile).write(demoDiary(today))
   writeDemoPlanner(plannerFolder(diaryFile), today)
   fs.writeFileSync(path.join(toImport, 'aeltere-mahlzeiten.csv'), olderMealsCsv(today))
-  return `ernaehrung has a diary of ${DIARY_DAYS} days, a food planner for two persons, and a CSV file to import.`
+  return `foodie has a diary of ${DIARY_DAYS} days, a food planner for two persons, and a CSV file to import.`
 }
 
 const localToday = () => new Date().toLocaleDateString('sv-SE')

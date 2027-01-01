@@ -78,7 +78,7 @@ function Suggestions({ day, ai, reloadAi, mealType: initial }: Props) {
 
   return (
     <>
-      <div className="ernaehrung-planer-filters">
+      <div className="foodie-planer-filters">
         <Field label={texts.meal}>
           <select value={mealType} onChange={(event) => setMealType(event.target.value as MealType)}>
             {MEAL_TYPES.map((type) => (
@@ -98,7 +98,7 @@ function Suggestions({ day, ai, reloadAi, mealType: initial }: Props) {
           </select>
         </Field>
       </div>
-      <div className="ernaehrung-planer-row">
+      <div className="foodie-planer-row">
         <AiButton ai={ai} label={texts.ask} runningLabel={texts.asking} question={question} onAsk={ask} />
       </div>
       {answer.recipes.map((recipe, index) => (

@@ -9,7 +9,7 @@
 # skill. sdlc.mk adds the contract targets, the image targets, version,
 # publish tags, cleanup, and report.
 
-NAME ?= ernaehrung
+NAME ?= foodie
 OWNER ?= rbe
 PACKAGE ?= $(OWNER)/$(NAME)
 KEEP_VERSIONS ?= 2
@@ -28,7 +28,7 @@ SMOKE_PATH ?= /api/tagebuch
 SMOKE_NEEDLE ?= eintraege
 SMOKE_PAGE_NEEDLE ?= id="root"
 DATA_FILE ?= data/tagebuch.json
-DATA_ENV ?= ERNAEHRUNG_FILE
+DATA_ENV ?= FOODIE_FILE
 
 # The command variables of the contract. NODE_SETUP, NODE_DEPS, and
 # VITEST_COVERAGE come from r-node/node.mk.
@@ -46,7 +46,7 @@ BUILD_CMD = set -eu; \
 	rm -rf build/dist; \
 	mkdir -p build/dist/bin build/dist/server/planer build/dist/shared; \
 	cp -R dist build/dist/dist; \
-	cp bin/ernaehrung.mjs build/dist/bin/; \
+	cp bin/foodie.mjs build/dist/bin/; \
 	cp server/assistant-tools.mjs server/cli.mjs server/diary-records.mjs server/diary-routes.mjs server/json-routes.mjs server/request-error.mjs server/server.mjs server/subsystem.mjs server/tagebuch-api.mjs server/tls-cert.mjs build/dist/server/; \
 	cp server/planer/ai-service.mjs server/planer/dates.mjs server/planer/errors.mjs server/planer/files.mjs server/planer/fridge.mjs server/planer/jobs.mjs server/planer/linked-persons.mjs server/planer/months.mjs server/planer/person-removal.mjs server/planer/place-removal.mjs server/planer/planner-api.mjs server/planer/problems.mjs server/planer/recipe-ai.mjs server/planer/records.mjs server/planer/starter-profiles.mjs server/planer/views.mjs server/planer/words.mjs build/dist/server/planer/; \
 	cp shared/diary.mjs shared/foods.mjs shared/ingredients.mjs shared/validate.mjs shared/openapi.json build/dist/shared/; \
@@ -105,7 +105,7 @@ RUN_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$(CURDIR)/data:/app/data:Z" \
 POD_MEMBERS_CMD = printf '%s\n' "ai $(AI_IMAGE)"
 POD_MEMBER_ARGS = -e ORGME_SUBSYSTEM_DIR=/data -v "$(AI_DATA_DIR):/data:z" -v "$(AI_SETTINGS_DIR):/settings:z" $(AI_MAC_ENV)
 # make install writes a launcher that runs the image. The launcher keeps the
-# diary in ~/.local/share/ernaehrung, and creates that directory first. It starts no
+# diary in ~/.local/share/foodie, and creates that directory first. It starts no
 # AI service: only make run does.
 INSTALL_LAUNCHER = 1
 LAUNCH_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$$(d="$${XDG_DATA_HOME:-$$HOME/.local/share}/$(NAME)"; mkdir -p "$$d"; printf '%s' "$$d"):/app/data:Z"

@@ -28,7 +28,7 @@ export function RecipeVotes({ recipe, persons, onSaved }: Props) {
         </p>
       )}
       {persons.map((person) => (
-        <div key={person.id} className="ernaehrung-planer-split" role="group" aria-label={texts.vote(person.name)}>
+        <div key={person.id} className="foodie-planer-split" role="group" aria-label={texts.vote(person.name)}>
           <span>{person.name}</span>
           <span className="ui-chips">
             {(

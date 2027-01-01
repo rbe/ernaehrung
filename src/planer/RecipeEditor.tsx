@@ -51,7 +51,7 @@ export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
   return (
     <Card title={texts.editRecipe}>
       <form
-        className="ernaehrung-planer-stack"
+        className="foodie-planer-stack"
         onSubmit={(event) => {
           event.preventDefault()
           void submit()
@@ -71,14 +71,14 @@ export function RecipeEditor({ recipe, draft, onSaved, onClose }: Props) {
         <Field label={texts.servings}>
           <input inputMode="numeric" value={servings} onChange={(event) => setServings(event.target.value)} />
         </Field>
-        {servingsValue === undefined && <p className="ernaehrung-planer-problem">{common.wholeNumber(100)}</p>}
+        {servingsValue === undefined && <p className="foodie-planer-problem">{common.wholeNumber(100)}</p>}
         <Field label={texts.prep}>
           <input inputMode="numeric" value={prep} onChange={(event) => setPrep(event.target.value)} />
         </Field>
-        {prepValue === undefined && <p className="ernaehrung-planer-problem">{common.wholeNumber(1440)}</p>}
+        {prepValue === undefined && <p className="foodie-planer-problem">{common.wholeNumber(1440)}</p>}
         <IngredientRows ingredients={ingredients} onChange={setIngredients} />
         <SaveProblem save={save} />
-        <div className="ernaehrung-planer-row">
+        <div className="foodie-planer-row">
           <ActionBtn
             type="submit"
             busy={save.pending}

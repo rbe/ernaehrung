@@ -21,5 +21,5 @@ ENV PORT=8443
 EXPOSE 8443
 
 # Der Server bindet standardmäßig an 127.0.0.1, das veröffentlichte Ports nicht erreichen.
-ENTRYPOINT ["node", "bin/ernaehrung.mjs"]
+ENTRYPOINT ["node", "bin/foodie.mjs"]
 CMD ["--host", "0.0.0.0"]

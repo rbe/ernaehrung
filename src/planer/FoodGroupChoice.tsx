@@ -19,7 +19,7 @@ export function FoodGroupChoice({ legend, chosen, onChange, problem }: Props) {
   const toggle = (group: FoodCategory) =>
     onChange(chosen.includes(group) ? chosen.filter((other) => other !== group) : [...chosen, group])
   return (
-    <fieldset className="ernaehrung-planer-choices" aria-describedby={problem ? problemId : undefined}>
+    <fieldset className="foodie-planer-choices" aria-describedby={problem ? problemId : undefined}>
       <legend>{legend}</legend>
       {ALL_CATEGORIES.map((group) => (
         <label key={group}>
@@ -28,7 +28,7 @@ export function FoodGroupChoice({ legend, chosen, onChange, problem }: Props) {
         </label>
       ))}
       {problem && (
-        <p id={problemId} className="ernaehrung-planer-problem" role="alert">
+        <p id={problemId} className="foodie-planer-problem" role="alert">
           {problem}
         </p>
       )}

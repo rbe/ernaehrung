@@ -34,7 +34,7 @@ export function SuggestionCard({ suggestion, day }: { suggestion: RecipeInput; d
         ))}
       </ul>
       <SaveProblem save={save} />
-      <div className="ernaehrung-planer-row">
+      <div className="foodie-planer-row">
         <ActionBtn variant="secondary" busy={save.pending} idle={!!savedId} onClick={() => void store()}>
           {savedId ? texts.saved : texts.save}
         </ActionBtn>

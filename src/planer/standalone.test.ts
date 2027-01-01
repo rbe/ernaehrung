@@ -7,15 +7,15 @@ describe('own application', () => {
   it('picks the page by the path and marks its place in the bar', () => {
     expect(standaloneRoute('/tag', 'de')).toEqual({
       Page: DayPage,
-      currentId: 'ernaehrung-woche',
-      title: 'Wochenplan · Ernährung',
+      currentId: 'foodie-woche',
+      title: 'Wochenplan · Foodie',
     })
-    expect(standaloneRoute('/rezept', 'de').currentId).toBe('ernaehrung-rezepte')
-    expect(standaloneRoute('/vorschlaege', 'de').currentId).toBe('ernaehrung-rezepte')
+    expect(standaloneRoute('/rezept', 'de').currentId).toBe('foodie-rezepte')
+    expect(standaloneRoute('/vorschlaege', 'de').currentId).toBe('foodie-rezepte')
     expect(standaloneRoute('/einrichtung', 'de')).toEqual({
       Page: SetupPage,
       currentId: undefined,
-      title: 'Einrichtung · Ernährung',
+      title: 'Einrichtung · Foodie',
     })
   })
 
@@ -23,7 +23,7 @@ describe('own application', () => {
     for (const path of ['/', '/gibt-es-nicht']) {
       expect(standaloneRoute(path, 'de')).toEqual({
         Page: DiaryPage,
-        currentId: 'ernaehrung-tagebuch',
+        currentId: 'foodie-tagebuch',
         title: 'Verträglichkeitstagebuch',
       })
     }
@@ -31,7 +31,7 @@ describe('own application', () => {
 
   it('gives the title in the language', () => {
     expect(standaloneRoute('/', 'en').title).toBe('Food tolerance diary')
-    expect(standaloneRoute('/tag', 'en').title).toBe('Week plan · Food')
-    expect(standaloneRoute('/einrichtung', 'en').title).toBe('Setup · Food')
+    expect(standaloneRoute('/tag', 'en').title).toBe('Week plan · Foodie')
+    expect(standaloneRoute('/einrichtung', 'en').title).toBe('Setup · Foodie')
   })
 })

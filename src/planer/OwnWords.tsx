@@ -59,13 +59,13 @@ function Words({ words, onChanged }: { words: WordOverview; onChanged: () => Pro
   }
 
   return (
-    <div ref={content} role="group" aria-label={texts.title} tabIndex={-1} className="ernaehrung-planer-stack">
+    <div ref={content} role="group" aria-label={texts.title} tabIndex={-1} className="foodie-planer-stack">
       {shown.length === 0 ? (
         <p>{texts.noneUnknown}</p>
       ) : (
         <>
           <h3>{texts.unknown}</h3>
-          <ul className="ernaehrung-planer-list">
+          <ul className="foodie-planer-list">
             {shown.map((name) => (
               <UnknownName
                 key={name}
@@ -87,7 +87,7 @@ function Words({ words, onChanged }: { words: WordOverview; onChanged: () => Pro
       {words.own.length > 0 && (
         <>
           <h3>{texts.own}</h3>
-          <ul className="ernaehrung-planer-list">
+          <ul className="foodie-planer-list">
             {words.own.map((word) => (
               <WordRow key={word.name} name={word.name} groups={word.categories}>
                 <Btn
@@ -111,7 +111,7 @@ function Words({ words, onChanged }: { words: WordOverview; onChanged: () => Pro
           </ul>
         </>
       )}
-      <div className="ernaehrung-planer-row">
+      <div className="foodie-planer-row">
         <Btn variant="secondary" onClick={() => setEditing({ name: '', categories: [] })}>
           {texts.add}
         </Btn>
@@ -150,7 +150,7 @@ type RowProps = { name: string; note?: string; groups: FoodCategory[]; children:
 function WordRow({ name, note, groups, children }: RowProps) {
   const labels = useTexts(LABELS).foodGroup
   return (
-    <li className="ernaehrung-planer-split">
+    <li className="foodie-planer-split">
       <span>
         <strong>{name}</strong> {note && <span className="ui-sub">{note} </span>}
         {groups.map((group) => (
@@ -159,7 +159,7 @@ function WordRow({ name, note, groups, children }: RowProps) {
           </Fragment>
         ))}
       </span>
-      <span className="ernaehrung-planer-row">{children}</span>
+      <span className="foodie-planer-row">{children}</span>
     </li>
   )
 }
@@ -187,7 +187,7 @@ function AskAi({ names, onSuggested }: { names: string[]; onSuggested: (words: O
   }
 
   return (
-    <div className="ernaehrung-planer-row">
+    <div className="foodie-planer-row">
       <AiButton
         ai={ai}
         label={texts.ask}

@@ -39,18 +39,18 @@ function Flats() {
           flats.length === 0 ? (
             <EmptyState>{texts.none}</EmptyState>
           ) : (
-            <ul className="ernaehrung-planer-list">
+            <ul className="foodie-planer-list">
               {flats.map((flat) => (
                 <li key={flat.id}>
                   <Card>
-                    <div className="ernaehrung-planer-split">
+                    <div className="foodie-planer-split">
                       <div>
                         <strong>{flat.name}</strong> <Badge>{labels.flatType[flat.type]}</Badge>{' '}
                         {flat.isPrimary && <Badge tone="accent">{texts.primary}</Badge>}
                         {flat.address && <p className="ui-sub">{flat.address}</p>}
                         {flat.notes && <p className="ui-sub">{flat.notes}</p>}
                       </div>
-                      <span className="ernaehrung-planer-row">
+                      <span className="foodie-planer-row">
                         <Btn
                           variant="secondary"
                           aria-label={common.editNamed(flat.name)}

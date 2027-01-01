@@ -36,14 +36,14 @@ export function SetupFlats({ flats, onSaved }: { flats: Flat[]; onSaved: () => P
   return (
     <>
       {flats.length === 0 && <EmptyState>{texts.noFlats}</EmptyState>}
-      <ul className="ernaehrung-planer-list">
+      <ul className="foodie-planer-list">
         {flats.map((flat) => (
           <li key={flat.id}>
             {flat.name} <Badge>{labels.flatType[flat.type]}</Badge>
           </li>
         ))}
       </ul>
-      <div className="ernaehrung-planer-row" role="group" aria-label={texts.suggestions}>
+      <div className="foodie-planer-row" role="group" aria-label={texts.suggestions}>
         {suggestions.map((suggestion) => (
           <Btn
             key={suggestion.key}

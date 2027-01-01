@@ -4,7 +4,7 @@ import path from 'node:path'
 
 // The diary as a subsystem of OrgMe (docs/adr/ADR-0010.md).
 
-export const SUBSYSTEM_NAME = 'ernaehrung'
+export const SUBSYSTEM_NAME = 'foodie'
 export const SUBSYSTEM_PORT = 4174
 export const CONTRACT_VERSION = 4
 export const DIARY_FILE_NAME = 'tagebuch.json'

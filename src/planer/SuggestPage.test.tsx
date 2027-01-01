@@ -92,7 +92,7 @@ describe('suggestion page', () => {
   })
 
   it('asks below the address that a shell gives, and waits while the question runs', async () => {
-    const base = '/api/subsystems/ernaehrung'
+    const base = '/api/subsystems/foodie'
     let turns = 0
     const calls = fakeServer({
       [`GET ${base}/api/planer/day`]: DAY,

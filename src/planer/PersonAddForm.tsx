@@ -27,7 +27,7 @@ export function PersonAddForm({ onAdded }: { onAdded: () => Promise<void> }) {
 
   return (
     <form
-      className="ernaehrung-planer-stack"
+      className="foodie-planer-stack"
       onSubmit={(event) => {
         event.preventDefault()
         void add()

@@ -9,7 +9,7 @@ export function ColourChoice({ legend, value, busy, onPick }: Props) {
   const group = useId()
   const labels = useTexts(LABELS)
   return (
-    <fieldset className="ernaehrung-planer-choices" aria-busy={busy || undefined}>
+    <fieldset className="foodie-planer-choices" aria-busy={busy || undefined}>
       <legend>{legend}</legend>
       {PERSON_COLOURS.map((colour) => (
         <label key={colour.hex}>
@@ -30,5 +30,5 @@ export function ColourChoice({ legend, value, busy, onPick }: Props) {
 }
 
 export function Swatch({ colour }: { colour: string }) {
-  return <span className="ernaehrung-planer-swatch" style={{ background: colour }} aria-hidden="true" />
+  return <span className="foodie-planer-swatch" style={{ background: colour }} aria-hidden="true" />
 }

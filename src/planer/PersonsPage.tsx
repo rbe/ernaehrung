@@ -55,16 +55,16 @@ function Persons() {
             {persons.length === 0 && <EmptyState>{texts.none}</EmptyState>}
             <SaveProblem save={remove} />
             <SaveProblem save={linking} />
-            <ul className="ernaehrung-planer-list">
+            <ul className="foodie-planer-list">
               {persons.map((person) => (
                 <li key={person.id}>
                   <Card>
-                    <div className="ernaehrung-planer-split">
+                    <div className="foodie-planer-split">
                       <span>
                         <Swatch colour={person.color} />
                         <strong>{person.name}</strong> · {colourName(person.color, labels)}
                       </span>
-                      <span className="ernaehrung-planer-row">
+                      <span className="foodie-planer-row">
                         <Btn
                           variant="secondary"
                           aria-label={common.editNamed(person.name)}

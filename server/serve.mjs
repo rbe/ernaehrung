@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { runErnaehrung } from './cli.mjs'
+import { runFoodie } from './cli.mjs'
 import { filesystemAssets } from './server.mjs'
 
-await runErnaehrung({ readAsset: filesystemAssets(path.resolve('dist')) })
+await runFoodie({ readAsset: filesystemAssets(path.resolve('dist')) })

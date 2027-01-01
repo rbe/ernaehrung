@@ -68,7 +68,7 @@ export function MealEditor({ day, onSaved }: { day: DayDetail; onSaved: () => Pr
         />
       ))}
       <SaveProblem save={save} />
-      <div className="ernaehrung-planer-row">
+      <div className="foodie-planer-row">
         <ActionBtn busy={save.pending} idle={draft === null} onClick={() => void store()}>
           {save.pending ? common.saving : common.save}
         </ActionBtn>

@@ -36,7 +36,7 @@ export function ShellPersons({ read, persons, onAdded }: Props) {
   const load = useLoad(read)
   const texts = useTexts(PERSON_TEXTS)
   return (
-    <section aria-labelledby={headingId} className="ernaehrung-planer-stack">
+    <section aria-labelledby={headingId} className="foodie-planer-stack">
       <h3 id={headingId} className="ui-section-title">
         {texts.fromShell}
       </h3>
@@ -67,7 +67,7 @@ function Proposals({ offers, onAdded }: { offers: Proposal[]; onAdded: () => Pro
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
         </Field>
       )}
-      <div className="ernaehrung-planer-row">
+      <div className="foodie-planer-row">
         {found.slice(0, SHOWN).map((offer) => (
           <ActionBtn
             key={offer.name}

@@ -15,7 +15,7 @@ function read(name) {
 const packedNames = [
   'README.md',
   'package.json',
-  'bin/ernaehrung.mjs',
+  'bin/foodie.mjs',
   'src/ui/index.ts',
   'shared/openapi.json',
   'shared/types.ts',
@@ -47,7 +47,7 @@ describe('packed files', () => {
     for (const name of [...packedNames, ...serverModules]) expect(files, name).toContain(name)
     for (const file of files) {
       expect(file, file).toMatch(
-        /^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(planer\/)?[a-z-]+\.mjs|shared\/(diary\.d\.mts|diary\.mjs|foods\.mjs|ingredients\.(d\.mts|mjs)|openapi\.json|types\.ts|validate\.mjs)|dist\/|src\/)/,
+        /^(README\.md|package\.json|bin\/foodie\.mjs|server\/(planer\/)?[a-z-]+\.mjs|shared\/(diary\.d\.mts|diary\.mjs|foods\.mjs|ingredients\.(d\.mts|mjs)|openapi\.json|types\.ts|validate\.mjs)|dist\/|src\/)/,
       )
       expect(file, file).not.toMatch(/\.test\.|test-harness|serve\.mjs/)
       expect(file, file).not.toMatch(

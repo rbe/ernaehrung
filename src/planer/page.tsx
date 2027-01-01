@@ -26,7 +26,7 @@ export function plannerPage(Page: ComponentType): ComponentType<SubsystemPagePro
     return (
       <PlannerContext.Provider value={api}>
         <ShellContext.Provider value={shell}>
-          <div className="ernaehrung-planer">
+          <div className="foodie-planer">
             <Page />
           </div>
         </ShellContext.Provider>

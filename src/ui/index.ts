@@ -1,5 +1,5 @@
 // The UI package of the diary and the food planner (docs/adr/ADR-0010.md rule 5, rule 9 of the
-// contract of rbe/orgme-contract). OrgMe imports "ernaehrung/ui". The
+// contract of rbe/orgme-contract). OrgMe imports "foodie/ui". The
 // consumer provides react, react-dom, @rbe/orgme-contract, and
 // @rbe/orgme-ui. The package loads the colour variables of @rbe/orgme-ui.
 // The fonts and the styles come with "@rbe/orgme-ui/styles.css" of the consumer.
@@ -54,29 +54,29 @@ export const routes: SubsystemRoute[] = [
 
 /** The group of the subsystem in the sidebar. Each href is relative to the mount place, as each route path is. */
 export const navGroup: SubsystemNavGroup = {
-  id: 'ernaehrung',
-  title: 'Ernährung',
+  id: 'foodie',
+  title: 'Foodie',
   items: [
-    { id: 'ernaehrung-tagebuch', label: 'Tagebuch', href: '' },
-    { id: 'ernaehrung-woche', label: 'Wochenplan', href: 'woche' },
-    { id: 'ernaehrung-einkauf', label: 'Einkaufsliste', href: 'einkauf' },
-    { id: 'ernaehrung-kuehlschrank', label: 'Kühlschrank', href: 'kuehlschrank' },
-    { id: 'ernaehrung-rezepte', label: 'Rezepte', href: 'rezepte' },
-    { id: 'ernaehrung-profile', label: 'Profile', href: 'profile' },
-    { id: 'ernaehrung-wohnungen', label: 'Wohnungen', href: 'wohnungen' },
-    { id: 'ernaehrung-personen', label: 'Personen', href: 'personen' },
+    { id: 'foodie-tagebuch', label: 'Tagebuch', href: '' },
+    { id: 'foodie-woche', label: 'Wochenplan', href: 'woche' },
+    { id: 'foodie-einkauf', label: 'Einkaufsliste', href: 'einkauf' },
+    { id: 'foodie-kuehlschrank', label: 'Kühlschrank', href: 'kuehlschrank' },
+    { id: 'foodie-rezepte', label: 'Rezepte', href: 'rezepte' },
+    { id: 'foodie-profile', label: 'Profile', href: 'profile' },
+    { id: 'foodie-wohnungen', label: 'Wohnungen', href: 'wohnungen' },
+    { id: 'foodie-personen', label: 'Personen', href: 'personen' },
   ],
 }
 
 const ENGLISH_LABELS: Record<string, string> = {
-  'ernaehrung-tagebuch': 'Diary',
-  'ernaehrung-woche': 'Week plan',
-  'ernaehrung-einkauf': 'Shopping list',
-  'ernaehrung-kuehlschrank': 'Fridge',
-  'ernaehrung-rezepte': 'Recipes',
-  'ernaehrung-profile': 'Profiles',
-  'ernaehrung-wohnungen': 'Flats',
-  'ernaehrung-personen': 'People',
+  'foodie-tagebuch': 'Diary',
+  'foodie-woche': 'Week plan',
+  'foodie-einkauf': 'Shopping list',
+  'foodie-kuehlschrank': 'Fridge',
+  'foodie-rezepte': 'Recipes',
+  'foodie-profile': 'Profiles',
+  'foodie-wohnungen': 'Flats',
+  'foodie-personen': 'People',
 }
 
 /** The group in each language, with the same ids and hrefs. */
@@ -84,10 +84,10 @@ export const navGroups: Record<SubsystemLanguage, SubsystemNavGroup> = {
   de: navGroup,
   en: {
     ...navGroup,
-    title: 'Food',
+    title: 'Foodie',
     items: navGroup.items.map((item) => ({ ...item, label: ENGLISH_LABELS[item.id] })),
   },
 }
 
 /** The whole package, for a shell that takes the exports as one value. */
-export const ernaehrungUi: SubsystemUiPackage = { navGroup, navGroups, routes }
+export const foodieUi: SubsystemUiPackage = { navGroup, navGroups, routes }

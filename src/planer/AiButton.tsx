@@ -43,7 +43,7 @@ export function AiButton({ ai, label, runningLabel, question, variant, onAsk }: 
       )}
       <span className="ui-sub">{texts.goesTo(aiReceiver(ai, language))}</span>
       {question.error !== undefined && (
-        <span className="ernaehrung-planer-problem" role="alert">
+        <span className="foodie-planer-problem" role="alert">
           {aiProblemText(question.error, common)}
         </span>
       )}

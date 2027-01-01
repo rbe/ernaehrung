@@ -705,7 +705,7 @@ export interface components {
         };
         Health: {
             /** @enum {string} */
-            name: "ernaehrung";
+            name: "foodie";
             version: string;
             /** @enum {integer} */
             contract: 4;

@@ -43,7 +43,7 @@ export function FridgeAddForm({ flat, onAdded }: Props) {
   return (
     <form
       aria-label={texts.addTo(flat.name)}
-      className="ernaehrung-planer-stack"
+      className="foodie-planer-stack"
       onSubmit={(event) => {
         event.preventDefault()
         void add()
@@ -63,7 +63,7 @@ export function FridgeAddForm({ flat, onAdded }: Props) {
         />
       </Field>
       {refused && (
-        <p id={problemId} className="ernaehrung-planer-problem" role="alert">
+        <p id={problemId} className="foodie-planer-problem" role="alert">
           {texts.alreadyThere(refused)}
         </p>
       )}

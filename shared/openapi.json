@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "ernaehrung",
-    "version": "1.5.0",
+    "title": "foodie",
+    "version": "2.0.0",
     "description": "HTTP API for the local diary at /api/tagebuch, the tools for the assistant of OrgMe at /tools, the persons that are linked to OrgMe at /persons, and the food planner at /api/planer, a subsystem of OrgMe (docs/adr/ADR-0010.md). On its own the server listens with HTTPS on 127.0.0.1 unless --host is set, and it has no token. Under OrgMe, ORGME_SUBSYSTEM_DIR makes it listen with HTTPS only on 127.0.0.1:4174 with the certificate tls/cert.pem and the key tls/key.pem of that folder, and ORGME_TOKEN_FILE makes every route require the bearer token. ORGME_AI_CLIENT_DIR names the client folder of the AI service, which the routes for recipe suggestions ask."
   },
   "servers": [
@@ -4962,7 +4962,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "enum": ["ernaehrung"]
+            "enum": ["foodie"]
           },
           "version": {
             "type": "string"

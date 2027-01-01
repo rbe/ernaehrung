@@ -8,7 +8,7 @@ export function WeekNav({ weekStart, onChange }: { weekStart: string; onChange: 
   const texts = useTexts(WEEK_TEXTS)
   const currentWeek = isoWeekStart(todayKey())
   return (
-    <nav className="ernaehrung-planer-row" aria-label={texts.navigation}>
+    <nav className="foodie-planer-row" aria-label={texts.navigation}>
       <Btn variant="secondary" aria-label={texts.previous} onClick={() => onChange(shiftWeek(weekStart, -1))}>
         ‹
       </Btn>
