@@ -19,6 +19,8 @@ describe('rule 15: an amount is a number with a unit', () => {
     ['1.000', 'g', 1000, 'mass'],
     ['1.500', 'kg', 1500, 'mass'],
     ['1.500', 'l', 1500, 'volume'],
+    ['1.500,5', 'kg', 1500500, 'mass'],
+    ['2', 'Zweige', 2, 'sprig'],
     ['1', 'Pfund', 500, 'mass'],
     ['2x', '', 2, 'piece'],
     ['3', 'Köpfe', 3, 'head'],

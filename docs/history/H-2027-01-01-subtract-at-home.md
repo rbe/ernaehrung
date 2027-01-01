@@ -46,7 +46,7 @@ Question: How should the shopping list count what is already at home? Answer of 
 - api-design: the contract is unchanged.
 - observability: no new message.
 - performance: only stored months are read, each one once.
-- `r-reviewer` found six points. Fixed, each with a test: `1.500 l` read as 1500 litres, a past meal that blocked a carry, plurals of more units, the same food promised in two weeks, and past days that came back as rows to buy. Left alone: today is the day of the clock of the server, and the ADR says so.
+- `r-reviewer` found six points. Fixed, each with a test: `1.500 l` read as 1500 litres, a past meal that blocked a carry, plurals of more units, the same food promised in two weeks, and past days that came back as rows to buy. A second read found two rests of these points, fixed with tests too. Left alone: a past day that still lacks something stays on the list, as before, and today is the day of the clock of the server, and the ADR says so.
 - plan: proven: the list subtracts the amounts and names the rest, `server/planer/shopping.test.mjs`.
 - plan: proven: amounts that do not fit count as enough, `server/planer/shopping.test.mjs` and `server/planer/amounts.test.mjs`.
 - plan: proven: the earlier weeks from today on count first, `server/planer/shopping.test.mjs`.

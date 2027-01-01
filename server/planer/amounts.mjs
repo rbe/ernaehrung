@@ -29,6 +29,10 @@ const UNITS = new Map([
   ...spellings('cube', 1, 'würfel', 'cube', 'cubes'),
   ...spellings('bar', 1, 'tafel', 'tafeln', 'bar', 'bars'),
   ...spellings('stalk', 1, 'stange', 'stangen', 'stalk', 'stalks'),
+  ...spellings('sprig', 1, 'zweig', 'zweige', 'sprig', 'sprigs'),
+  ...spellings('leaf', 1, 'blatt', 'blätter', 'leaf', 'leaves'),
+  ...spellings('pinch', 1, 'prise', 'prisen', 'pinch', 'pinches'),
+  ...spellings('net', 1, 'netz', 'netze', 'net', 'nets'),
   ...spellings('sachet', 1, 'päckchen', 'sachet', 'sachets'),
 ])
 
@@ -49,10 +53,12 @@ const tidy = (text) =>
 // Nobody plans 1500 kg: with a large unit, `1.500` is one and a half.
 const LARGE_UNIT = 1000
 
+function isThousands(text, factor) {
+  return GERMAN_THOUSANDS.test(text) && (factor < LARGE_UNIT || text.includes(','))
+}
+
 function decimalOf(text, factor) {
-  return Number(
-    (factor < LARGE_UNIT && GERMAN_THOUSANDS.test(text) ? text.replaceAll('.', '') : text).replace(',', '.'),
-  )
+  return Number((isThousands(text, factor) ? text.replaceAll('.', '') : text).replace(',', '.'))
 }
 
 function numberOf(text, factor) {

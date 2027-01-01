@@ -78,11 +78,12 @@ function shareOutInWeek(needs, flats, stocks) {
   for (const need of needs) takeElsewhere(need, flats, stocks)
 }
 
-// Week by week, so that the list of a later week counts what the list of this week already gave away.
-function shareOutStock(needs, flats) {
+// The past days first, because they take nothing away. Then week by week, so that the list of a later week
+// counts what the list of this week already gave away.
+function shareOutStock(needs, flats, today) {
   const stocks = new Map(flats.map((flat) => [flat.id, stockOf(flat)]))
   const byDay = needs.toSorted((a, b) => a.date.localeCompare(b.date))
-  const weeks = Map.groupBy(byDay, (need) => isoWeekOf(need.date).weekStart)
+  const weeks = Map.groupBy(byDay, (need) => (need.date < today ? 'past' : isoWeekOf(need.date).weekStart))
   for (const ofWeek of weeks.values()) shareOutInWeek(ofWeek, flats, stocks)
 }
 
@@ -132,6 +133,6 @@ export function shoppingList({ week, today, flats, presence, plans }) {
   const isListed = ({ date }) => inWeek(week, date)
   const counts = (plan) => isListed(plan) || (plan.date >= today && plan.date < week.weekStart)
   const needs = needsOf({ plans: plans.filter(counts), flats, presence, today })
-  shareOutStock(needs, flats)
+  shareOutStock(needs, flats, today)
   return { ...week, items: needs.filter(isListed).flatMap((need) => listItems(need, presence)) }
 }

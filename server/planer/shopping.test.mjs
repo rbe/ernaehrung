@@ -76,6 +76,12 @@ describe('rule 15: the list subtracts what is at home', () => {
     expect(shown(listOf(flats, plans, { today: '2026-12-24' }))).toEqual([['25', 'Eier', '6', '', 'away']])
   })
 
+  it('lists nothing to buy for a past day when another flat has the food now', () => {
+    const plans = [plan('2026-12-21', 'home', need('Eier', '2')), plan('2026-12-25', 'away', need('Eier', '2'))]
+    const flats = [flat('home'), flat('away', item('Ei', '2'))]
+    expect(shown(listOf(flats, plans, { today: '2026-12-24' }))).toEqual([['21', 'Eier', '2', '', 'away']])
+  })
+
   it('promises the same food not in two weeks', () => {
     const plans = [plan('2026-12-25', 'home', need('Eier', '6')), plan('2026-12-30', 'away', need('Eier', '6'))]
     const flats = [flat('home'), flat('away', item('Ei', '6'))]
