@@ -115,6 +115,22 @@ describe('own words', () => {
     expect(writesOf(calls).at(-1)).toMatchObject({ method: 'DELETE', url: '/api/planer/words/Zorbel' })
   })
 
+  it('stores each changed group of a word at once, but never none', async () => {
+    const calls = server([], { own: [{ name: 'Brimse', categories: ['dairy'] }] })
+    const user = userEvent.setup()
+    render(<ProfilesPage apiBase="" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Brimse bearbeiten' }))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.click(dialog.getByRole('checkbox', { checked: true }))
+    expect(dialog.getByRole('alert').textContent).toBe('Wähle mindestens eine Gruppe.')
+    await user.click(dialog.getByRole('checkbox', { name: 'Fisch' }))
+    await user.click(dialog.getByRole('button', { name: 'Fertig' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(writesOf(calls).map((call) => call.body)).toEqual([{ categories: ['fish'] }])
+  })
+
   it('shows and asks for the first 40 names, in English too', async () => {
     const calls = server(Array.from({ length: 42 }, (_, n) => `Name ${n}`))
     const user = userEvent.setup()

@@ -51,4 +51,28 @@ Cause of the third point, read in the code: the page of a day marks an ingredien
 
 ## Review
 
-Not invoked yet.
+- security: no secret in the diff, no new listener and no new route, and the query of the page `tag` is checked.
+- privacy: no new log line and no new export, and the test data is invented.
+- ux-ui: four findings, all fixed: an invalid form closed without a word, a failed presence had no second try, the focus got lost on the page of a day, and some messages did not name the field.
+- api-design: not HTTP. The list of exports did not change, and the new menu item has its route.
+- observability: two findings, both fixed: a write that failed after its form was gone showed nothing, and the message after a failed delete named the wrong cause.
+- performance: no finding. One change on the page of a day sends seven requests to the server on the same machine.
+- Finding, fixed: what a person typed during a slow write got lost in the diary. The form now merges the answer of its own write, and not a later reload.
+- Finding, fixed: a failed or invalid form vanished on a change of the day, the flat, the tab, or the record. It now stays until the person corrects or discards it.
+- Finding, fixed: "Ohne Speichern schließen" stored the change after all, and a retry could store a new meal twice or over the next one.
+- Finding, fixed: the page of a day went to another flat when its last person left.
+- Second review: `r-reviewer` read the fixes and found eight more points. All are fixed: among them, a write that hangs now fails after 20 seconds, and an empty date no longer removes the fields of a day.
+- gates: `make gates` passed with `TOOLS=host`. Skipped tests: 0. `integration` has no test in this repository.
+- rule names, method rule, and pattern: `useAutosave` alone decides when a form writes, and the server did not change.
+- plan: proven: the menu item and the page `tag` without a query open today at the best flat, `DayPage.test.tsx`.
+- plan: proven: checkboxes store who is there and name the other flat, `DayPage.test.tsx`.
+- plan: proven: the week plan stores a choice at once, in order, and keeps the trip, `WeekPage.test.tsx`.
+- plan: proven: the mark of the fridge agrees with the shopping list, `DayPage.test.tsx` and `mealDraft.test.ts`.
+- plan: proven: the shopping list loads again when the person comes back, `ShoppingPage.test.tsx`.
+- plan: proven: each form saves itself and keeps what is not stored, `useAutosave.test.tsx` and `DiaryPage.test.tsx`.
+- plan: proven: a suggestion of the AI is stored only after a click, `AdaptRecipe.test.tsx` and `OwnWords.test.tsx`.
+- plan: proven: a recipe that another page planned meanwhile stays, `DayPage.test.tsx` and `mealDraft.test.ts`.
+- plan: proven: the diary sends only the changed fields of one record, `DiaryPage.test.tsx`.
+- plan: proven: the last change goes out when the page goes, `useAutosave.test.tsx` and `request.test.ts`.
+- regression: the tests "say what is missing when the shopping list still names it" and "loads again when the person comes back to the page" cover the reported fault, and they failed on the old code.
+- Left alone: the shopping list still does not say which meal a row belongs to. The client package keeps its version.
