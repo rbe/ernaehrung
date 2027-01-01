@@ -3,6 +3,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ALL_CATEGORIES } from '../../shared/ingredients.mjs'
 import { LanguageProvider, type Language } from '../language'
 import { fakeServer } from './fakeServer.test.helper'
 import { ProfilesPage } from './ProfilesPage'
@@ -64,6 +65,46 @@ describe('profile list fields', () => {
     expect(calls.find((call) => call.method === 'PUT')?.body).toMatchObject({
       excludedIngredients: ['Fleisch', 'Fisch und Meeresfrüchte'],
     })
+  })
+})
+
+describe('food groups of a profile', () => {
+  const open = async (profile = PROFILE) => {
+    const calls = fakeServer({
+      'GET /api/planer/profiles': [profile],
+      'GET /api/planer/persons': [ANNA],
+      'PUT /api/planer/profiles/prof1': profile,
+    })
+    const user = userEvent.setup()
+    render(<ProfilesPage apiBase="" />)
+    await user.click(await screen.findByRole('button', { name: 'Vegetarisch bearbeiten' }))
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Speichern' })
+    return { calls, user, save }
+  }
+  const group = (name: string) => screen.getByRole<HTMLInputElement>('checkbox', { name })
+
+  it('shows what the profile does not allow, and stores the rest as allowed', async () => {
+    const allowedCategories = ALL_CATEGORIES.filter((category) => category !== 'seafood')
+    const { calls, user, save } = await open({ ...PROFILE, allowedCategories })
+    expect(screen.getByText('Meeresfrüchte', { selector: '.ui-badge, span' })).toBeTruthy()
+    expect(group('Meeresfrüchte').checked).toBe(true)
+    expect(group('Fisch').checked).toBe(false)
+    await user.click(group('Fisch'))
+    await user.click(save)
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.find((call) => call.method === 'PUT')?.body).toMatchObject({
+      allowedCategories: allowedCategories.filter((category) => category !== 'fish'),
+    })
+  })
+
+  it('refuses a profile that excludes each group, and says why', async () => {
+    const { user, save } = await open({ ...PROFILE, allowedCategories: ['oils'] })
+    await user.click(group('Öle'))
+    expect(screen.getByRole('alert').textContent).toBe('Mindestens eine Gruppe muss erlaubt bleiben.')
+    expect(save.disabled || save.getAttribute('aria-disabled') === 'true').toBe(true)
+    await user.click(group('Öle'))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

@@ -7,6 +7,26 @@ const KITCHEN_TEXT = {
   none: 'Keine Küche',
 }
 
+const GROUP_TEXT = {
+  vegetables: 'Gemüse',
+  fruits: 'Obst',
+  grains: 'Getreide',
+  legumes: 'Hülsenfrüchte',
+  dairy: 'Milchprodukte',
+  eggs: 'Eier',
+  fish: 'Fisch',
+  seafood: 'Meeresfrüchte',
+  poultry: 'Geflügel',
+  redMeat: 'Rotes Fleisch',
+  processedMeat: 'Wurst und Schinken',
+  herbsSpices: 'Kräuter und Gewürze',
+  condiments: 'Soßen und Würzmittel',
+  oils: 'Öle',
+  sweets: 'Süßes',
+  beverages: 'Getränke',
+  other: 'Anderes',
+}
+
 /** The most suggestions that one question asks for. */
 const MAX_SUGGESTIONS = 5
 
@@ -19,6 +39,10 @@ export class RecipeReplyError extends Error {
 }
 
 const list = (items) => items.join(', ') || '-'
+const groupsOutside = (allowed) =>
+  Object.keys(GROUP_TEXT)
+    .filter((group) => !allowed.includes(group))
+    .map((group) => GROUP_TEXT[group])
 
 /** Holds what the profiles say and no person: neither a name nor an id. */
 export function suggestPrompt({ mealType, count, mergedProfile }) {
@@ -31,6 +55,7 @@ export function suggestPrompt({ mealType, count, mergedProfile }) {
     `Meal type: ${MEAL_TYPE_TEXT[mealType]}`,
     `Count: ${count}`,
     `Excluded ingredients: ${list(mergedProfile.excludedIngredients)}`,
+    `Excluded food groups: ${list(groupsOutside(mergedProfile.allowedCategories))}`,
     `Cuisine preferences: ${list(mergedProfile.cuisinePreferences)}`,
     `Keywords: ${list(mergedProfile.recipeSearchKeywords)}`,
     `Max prep time: ${mergedProfile.maxPrepTimeMins ?? '-'}`,
@@ -39,7 +64,7 @@ export function suggestPrompt({ mealType, count, mergedProfile }) {
   ].join('\n')
 }
 
-export function adaptPrompt({ title, ingredients, excluded }) {
+export function adaptPrompt({ title, ingredients, excluded, allowedCategories }) {
   const lines = ingredients.map((each) => `- ${[each.quantity, each.unit, each.name].filter(Boolean).join(' ')}`)
   return [
     'Adapt the ingredient list as strict JSON only.',
@@ -48,9 +73,10 @@ export function adaptPrompt({ title, ingredients, excluded }) {
     'quantity and unit are strings. Write all texts in German.',
     `Recipe title: ${title}`,
     `Excluded ingredients to avoid: ${list(excluded)}`,
+    `Excluded food groups: ${list(groupsOutside(allowedCategories))}`,
     'Original ingredients:',
     lines.join('\n') || '-',
-    'Preserve dish intent while removing excluded ingredients.',
+    'Preserve dish intent while removing excluded ingredients and food groups.',
   ].join('\n')
 }
 

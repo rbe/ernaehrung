@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import type { FoodProfile, Person } from '../../shared/types'
+import { useId, useState } from 'react'
+import { ALL_CATEGORIES, allowedGroups } from '../../shared/ingredients.mjs'
+import type { FoodCategory, FoodProfile, Person } from '../../shared/types'
 import { useTexts } from '../language'
 import { COMMON } from './common.texts'
+import { LABELS } from './labels'
 import { wholeNumber } from './numbers'
 import { usePlanner } from './page'
 import { Field, FormDialog } from './parts'
@@ -15,6 +17,9 @@ function splitList(text: string): string[] {
     .map((item) => item.trim())
     .filter(Boolean)
 }
+
+const excludedGroupsOf = (profile: FoodProfile) =>
+  ALL_CATEGORIES.filter((group) => !allowedGroups(profile).includes(group))
 
 type Props = {
   /** null creates a profile. */
@@ -38,6 +43,8 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
   const [complexity, setComplexity] = useState(profile?.complexityRange ?? 2)
   const [maxPrep, setMaxPrep] = useState(String(profile?.maxPrepTimeMins ?? ''))
   const [assignedTo, setAssignedTo] = useState(profile?.assignedTo ?? [])
+  const [groups, setGroups] = useState(() => (profile ? excludedGroupsOf(profile) : []))
+  const groupsInvalid = groups.length === ALL_CATEGORIES.length
   const maxPrepTimeMins = maxPrep.trim() === '' ? null : wholeNumber(maxPrep, 1440)
   const maxPrepInvalid = maxPrepTimeMins === undefined
 
@@ -51,6 +58,8 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
       name: name.trim(),
       description,
       excludedIngredients: splitList(excluded),
+      // An empty list allows each group.
+      allowedCategories: groups.length === 0 ? [] : ALL_CATEGORIES.filter((group) => !groups.includes(group)),
       cuisinePreferences: splitList(cuisines),
       complexityRange: complexity,
       maxPrepTimeMins,
@@ -67,7 +76,7 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
     <FormDialog
       title={profile ? texts.editProfile : texts.newProfile}
       save={save}
-      submitDisabled={!name.trim() || maxPrepInvalid}
+      submitDisabled={!name.trim() || maxPrepInvalid || groupsInvalid}
       onClose={onClose}
       onSubmit={() => void submit()}
     >
@@ -84,6 +93,8 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
           onBlur={() => setExcluded(splitList(excluded).join(', '))}
         />
       </Field>
+      <FoodGroups excluded={groups} onChange={setGroups} invalid={groupsInvalid} />
+      <p className="ui-sub">{texts.howItIsFound}</p>
       <Field label={texts.cuisinesField}>
         <input
           value={cuisines}
@@ -114,5 +125,31 @@ export function ProfileDialog({ profile, persons, onClose, onSaved }: Props) {
         </fieldset>
       )}
     </FormDialog>
+  )
+}
+
+type GroupsProps = { excluded: FoodCategory[]; onChange: (groups: FoodCategory[]) => void; invalid: boolean }
+
+function FoodGroups({ excluded, onChange, invalid }: GroupsProps) {
+  const texts = useTexts(PROFILE_TEXTS)
+  const labels = useTexts(LABELS).foodGroup
+  const problemId = useId()
+  const toggle = (group: FoodCategory) =>
+    onChange(excluded.includes(group) ? excluded.filter((other) => other !== group) : [...excluded, group])
+  return (
+    <fieldset className="ernaehrung-planer-choices" aria-describedby={invalid ? problemId : undefined}>
+      <legend>{texts.excludedGroupsField}</legend>
+      {ALL_CATEGORIES.map((group) => (
+        <label key={group}>
+          <input type="checkbox" checked={excluded.includes(group)} onChange={() => toggle(group)} />
+          {labels[group]}
+        </label>
+      ))}
+      {invalid && (
+        <p id={problemId} className="ernaehrung-planer-problem" role="alert">
+          {texts.allGroupsExcluded}
+        </p>
+      )}
+    </fieldset>
   )
 }

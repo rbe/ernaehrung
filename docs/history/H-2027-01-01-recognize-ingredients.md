@@ -1,0 +1,60 @@
+---
+id: H-2027-01-01-recognize-ingredients
+title: The planner recognises German ingredient names
+adrs: [ADR-2026-12-25-qth]
+skills: [r-plan, r-develop, r-review, r-record, r-node, r-shell, r-security, r-privacy, r-ux-ui-design, r-api-design, r-observability, r-performance]
+roadmap: [W-2026-12-25-t4n]
+proposals: []
+---
+
+# The planner recognises German ingredient names
+
+## Plan
+
+The planner knows German ingredient names from a word list that ships with the program, so that `Lachsfilet` is fish, `Flammkuchen` is not lamb, the food groups of a profile count, and `Ei` at home covers `Eier` in a meal. Out of scope: English ingredient names, a question to the AI about an unknown word, and the amounts of the shopping list.
+
+- size: large, because the change has more than 20 files. It stores nothing new and changes no contract. The plan first said normal.
+- boundary: `shared/foods.mjs` holds the words, and `shared/ingredients.mjs` answers what a name means. Both are pure and read no file. `server/planer/views.mjs` and the pages call `shared/ingredients.mjs`, so that the mark on the day page and the answer of the server never differ.
+
+The cause of the defect, read in `compatibilityOf` of `server/planer/views.mjs` and run with the tests: the check compares text parts and knows no food, and no code reads `allowedCategories` for a recipe.
+
+The two limits of the page `Kühlschrank`:
+
+- The name at home must equal the name in the meal. This belongs to the slice, because it is the same question: which food does a name mean?
+- The amount at home does not count. This is not part of the slice. It needs arithmetic over units, days, and flats, and a name that is recognised is its condition. [W-2027-01-01-csf](../roadmap/W-2027-01-01-csf.md) holds it.
+
+Edge cases:
+
+- An unknown name never conflicts through a food group. It still conflicts when it holds the excluded word.
+- `alkoholfreies Bier`, `laktosefreie Milch`, and `Müsli ohne Zucker` do not hold what they say they lack.
+- A profile with an empty `allowedCategories` has no limit, as in `mergeProfiles`. The dialog refuses a profile that excludes every group.
+- A longer word hides a shorter one inside it: `Kokosmilch` hides `Milch`. Without an entry, both parts count.
+- For the fridge, a doubtful pair counts as two foods, because a wrong match would take a needed ingredient off the shopping list.
+- Rule 4 of [ADR-2026-12-25-qth](../adr/ADR-2026-12-25-qth.md) stays: for a write, two names are the same only when they differ in case or outer spaces.
+
+Check lines:
+
+- security: no listener, no secret, no command. The names have the bounds of the contract (200 characters, 200 ingredients).
+- privacy: nothing new is stored, logged, or sent to a new place. The prompt for the AI also names the food groups that the profiles exclude, and no person.
+- ux-ui-design: the person ticks in the profile dialog which food groups the profile excludes. Native checkboxes in a labelled group, German and English texts, an error text when every group is ticked.
+- api-design: not HTTP, no route and no schema changes. `shared/ingredients.mjs` exports `ALL_CATEGORIES`, `allowedGroups`, `excludes`, `foodGroupsOf`, and `sameIngredient`. The words stay internal.
+- observability: no start line, no log line. The profile page says that the list does not know each food.
+- performance: at most 200 ingredients with 200 excluded words for each profile and recipe. The result for each name is kept in memory with a bound.
+
+## Develop
+
+The word list is in `shared/foods.mjs`, and `shared/ingredients.mjs` reads it. `compatibilityOf` and `shoppingList` of `server/planer/views.mjs` and the marks of the day page call it. The profile page shows the excluded food groups, and the profile dialog changes them. The two prompts for the AI name the excluded food groups. The version is 1.8.0.
+
+- r-node: the language skill for the JavaScript and TypeScript files. No dependency was added.
+- r-shell: the `Makefile` copies the two new files into `build/dist`.
+- Decided: a partly filled `allowedCategories` now counts, so the starter profiles `Vegetarisch` and `Vegan` also refuse `Garnelen`, because both lists lack seafood. If wrong: a recipe shows a conflict that the person does not want, and one click on the group removes it.
+- Decided: `Gluten` covers oats, and `Nüsse` covers peanuts, because a person who excludes them is mostly better served with a conflict too many. If wrong: a conflict too many.
+- Decided: `Fleisch` covers poultry and gelatine. If wrong: a conflict too many.
+- Decided: the preparation behind a comma does not count for the fridge, and `gehackte Tomaten` stays another food than `Tomaten`. If wrong: an ingredient stands on the shopping list that is at home.
+- Failed: one rule that each longer known word hides the excluded word, because `Kokos` then did not find `Kokosmilch`. Only a word at the end is hidden now.
+
+`r-review` runs the gates.
+
+## Review
+
+Not invoked yet.

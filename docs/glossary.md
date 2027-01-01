@@ -18,6 +18,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | diary file | The file `data/tagebuch.json` that holds the diary; `--file` or `ERNAEHRUNG_FILE` changes the path. | `server/tagebuch-api.mjs` |
 | feature | A property of a meal, such as onion, rye bread, or eating fast, which the analysis compares (German `Merkmal`). | `shared/diary.mjs` |
 | flat | A place where persons eat, at home or on a trip (German `Wohnung`). | `server/planer/records.mjs` |
+| food group | One of the 17 categories of the contract, such as fish or dairy, that a food profile allows or excludes (German `Lebensmittelgruppe`). | `shared/foods.mjs` |
 | food profile | What a person does not eat and prefers (German `Ernährungsprofil`). | `server/planer/starter-profiles.mjs` |
 | gate | One of the six checks `make editorconfig`, `make format`, `make lint`, `make test`, `make integration`, and `make coverage`. | `Makefile` |
 | history file | The record of one closed task: what each stage did and what each gate returned. | `docs/history/` |

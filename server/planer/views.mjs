@@ -1,11 +1,11 @@
+import { ALL_CATEGORIES, allowedGroups, excludes, sameIngredient } from '../../shared/ingredients.mjs'
 import { addDays } from './dates.mjs'
-import { ALL_CATEGORIES } from './starter-profiles.mjs'
 
 // What the planner computes on each request and never stores (rules 6 and 7).
 
 const BASIC_KITCHEN_MINUTES = 30
 
-/** Two ingredients with the same normalized name are the same one. */
+/** For a write, two ingredients with the same normalized name are the same one (rule 4). */
 export const normalize = (name) => name.toLowerCase().trim()
 const union = (a, b) => [...new Set([...a, ...b])]
 const inWeek = ({ weekStart, weekEnd }, date) => date >= weekStart && date <= weekEnd
@@ -23,7 +23,7 @@ function shortest(a, b) {
   return b == null ? a : Math.min(a, b)
 }
 
-function mergeProfiles(profiles) {
+export function mergeProfiles(profiles) {
   const merged = {
     excludedIngredients: [],
     allowedCategories: ALL_CATEGORIES,
@@ -33,9 +33,7 @@ function mergeProfiles(profiles) {
   }
   for (const profile of profiles) {
     merged.excludedIngredients = union(merged.excludedIngredients, profile.excludedIngredients)
-    if (profile.allowedCategories.length > 0) {
-      merged.allowedCategories = merged.allowedCategories.filter((c) => profile.allowedCategories.includes(c))
-    }
+    merged.allowedCategories = merged.allowedCategories.filter((group) => allowedGroups(profile).includes(group))
     merged.cuisinePreferences = union(merged.cuisinePreferences, profile.cuisinePreferences)
     merged.recipeSearchKeywords = union(merged.recipeSearchKeywords, profile.recipeSearchKeywords)
     merged.maxPrepTimeMins = shortest(merged.maxPrepTimeMins, profile.maxPrepTimeMins)
@@ -75,7 +73,7 @@ export function dayDetail({ date, flat, presence, profiles, trips, plans }) {
 }
 
 function fridgeHas(flat, ingredient) {
-  return flat.fridgeContents.some((item) => normalize(item.ingredient) === normalize(ingredient))
+  return flat.fridgeContents.some((item) => sameIngredient(item.ingredient, ingredient))
 }
 
 function carryType(source) {
@@ -128,12 +126,12 @@ export function shoppingList({ week, flats, presence, plans }) {
 }
 
 export function compatibilityOf(recipe, profiles) {
-  const excludes = (profile) =>
-    recipe.ingredients.some((ingredient) =>
-      profile.excludedIngredients.some((term) => normalize(ingredient.name).includes(normalize(term))),
-    )
+  const conflicts = (profile) => {
+    const limits = { ...profile, allowedCategories: allowedGroups(profile) }
+    return recipe.ingredients.some((ingredient) => excludes(limits, ingredient.name))
+  }
   return {
-    compatibleProfileIds: profiles.filter((p) => !excludes(p)).map((p) => p.id),
-    incompatibleProfileIds: profiles.filter(excludes).map((p) => p.id),
+    compatibleProfileIds: profiles.filter((p) => !conflicts(p)).map((p) => p.id),
+    incompatibleProfileIds: profiles.filter(conflicts).map((p) => p.id),
   }
 }

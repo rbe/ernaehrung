@@ -1,5 +1,6 @@
 // id: ADR-2026-12-25-qth
 import { describe, expect, it } from 'vitest'
+import { ALL_CATEGORIES } from '../../shared/ingredients.mjs'
 import { adaptPrompt, parseAdaptedIngredients, parseSuggestedRecipes, suggestPrompt } from './recipe-ai.mjs'
 
 const UNUSABLE = 'Die KI-Antwort war nicht verwertbar. Bitte erneut versuchen.'
@@ -13,6 +14,7 @@ describe('prompts', () => {
       mergedProfile: {
         personIds: ['person-7'],
         excludedIngredients: ['Fleisch'],
+        allowedCategories: ALL_CATEGORIES.filter((group) => group !== 'seafood'),
         cuisinePreferences: ['Thai'],
         recipeSearchKeywords: [],
         maxPrepTimeMins: null,
@@ -21,6 +23,7 @@ describe('prompts', () => {
     })
 
     expect(prompt).toContain('Excluded ingredients: Fleisch')
+    expect(prompt).toContain('Excluded food groups: Meeresfrüchte\n')
     expect(prompt).toContain('Cuisine preferences: Thai')
     expect(prompt).toContain('Meal type: Abendessen')
     expect(prompt).toContain('Count: 2')
@@ -29,11 +32,17 @@ describe('prompts', () => {
   })
 
   it('give the title, the ingredients, and the excluded words to adapt', () => {
-    const prompt = adaptPrompt({ title: 'Reispfanne', ingredients: [rice], excluded: ['Reis', 'Nüsse'] })
+    const prompt = adaptPrompt({
+      title: 'Reispfanne',
+      ingredients: [rice],
+      excluded: ['Reis', 'Nüsse'],
+      allowedCategories: ALL_CATEGORIES,
+    })
 
     expect(prompt).toContain('Recipe title: Reispfanne')
     expect(prompt).toContain('- 200 g Reis')
     expect(prompt).toContain('Excluded ingredients to avoid: Reis, Nüsse')
+    expect(prompt).toContain('Excluded food groups: -')
   })
 })
 

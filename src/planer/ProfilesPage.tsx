@@ -1,8 +1,10 @@
 import { Badge, Btn, Card, EmptyState, PageHead } from '@rbe/orgme-ui'
 import { Fragment, useCallback, useState } from 'react'
+import { ALL_CATEGORIES, allowedGroups } from '../../shared/ingredients.mjs'
 import type { FoodProfile, Person } from '../../shared/types'
 import { useTexts } from '../language'
 import { COMMON } from './common.texts'
+import { LABELS } from './labels'
 import { plannerPage, usePlanner } from './page'
 import { ActionBtn, LoadView, SaveProblem } from './parts'
 import { ProfileDialog } from './ProfileDialog'
@@ -90,6 +92,8 @@ function Profiles() {
 function ProfileSummary({ profile, persons }: { profile: FoodProfile; persons: Person[] }) {
   const texts = useTexts(PROFILE_TEXTS)
   const common = useTexts(COMMON)
+  const groupLabels = useTexts(LABELS).foodGroup
+  const groups = ALL_CATEGORIES.filter((group) => !allowedGroups(profile).includes(group))
   const names = profile.assignedTo.map((id) => persons.find((person) => person.id === id)?.name ?? common.unknown)
   return (
     <div>
@@ -102,6 +106,16 @@ function ProfileSummary({ profile, persons }: { profile: FoodProfile; persons: P
           {profile.excludedIngredients.map((item, index) => (
             <Fragment key={index}>
               <Badge tone="bad">{item}</Badge>{' '}
+            </Fragment>
+          ))}
+        </p>
+      )}
+      {groups.length > 0 && (
+        <p className="ui-sub">
+          {texts.excludedGroups}{' '}
+          {groups.map((group) => (
+            <Fragment key={group}>
+              <Badge tone="bad">{groupLabels[group]}</Badge>{' '}
             </Fragment>
           ))}
         </p>

@@ -1,6 +1,6 @@
 {
   "name": "ernaehrung",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Lokales Verträglichkeitstagebuch: Mahlzeiten, Beschwerden und Muster",
   "type": "module",
   "bin": {
@@ -35,6 +35,9 @@
     "server/planer/views.mjs",
     "shared/diary.d.mts",
     "shared/diary.mjs",
+    "shared/foods.mjs",
+    "shared/ingredients.d.mts",
+    "shared/ingredients.mjs",
     "shared/openapi.json",
     "shared/types.ts",
     "shared/validate.mjs",

@@ -21,6 +21,9 @@ const packedNames = [
   'shared/types.ts',
   'shared/diary.d.mts',
   'shared/diary.mjs',
+  'shared/foods.mjs',
+  'shared/ingredients.d.mts',
+  'shared/ingredients.mjs',
   'shared/validate.mjs',
 ]
 
@@ -44,7 +47,7 @@ describe('packed files', () => {
     for (const name of [...packedNames, ...serverModules]) expect(files, name).toContain(name)
     for (const file of files) {
       expect(file, file).toMatch(
-        /^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(planer\/)?[a-z-]+\.mjs|shared\/(diary\.d\.mts|diary\.mjs|openapi\.json|types\.ts|validate\.mjs)|dist\/|src\/)/,
+        /^(README\.md|package\.json|bin\/ernaehrung\.mjs|server\/(planer\/)?[a-z-]+\.mjs|shared\/(diary\.d\.mts|diary\.mjs|foods\.mjs|ingredients\.(d\.mts|mjs)|openapi\.json|types\.ts|validate\.mjs)|dist\/|src\/)/,
       )
       expect(file, file).not.toMatch(/\.test\.|test-harness|serve\.mjs/)
       expect(file, file).not.toMatch(
@@ -76,7 +79,8 @@ describe('ignore files', () => {
   it('stages every module of the server in the build output of the image', () => {
     // id: ADR-2026-12-25-qth
     const makefile = read('Makefile')
-    for (const name of [...serverModules, 'shared/diary.mjs']) expect(makefile, name).toContain(name)
+    for (const name of [...serverModules, 'shared/diary.mjs', 'shared/foods.mjs', 'shared/ingredients.mjs'])
+      expect(makefile, name).toContain(name)
   })
 
   it('stages no private or instruction file in the build output of the image', () => {

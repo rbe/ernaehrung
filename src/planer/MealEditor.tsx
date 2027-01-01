@@ -57,7 +57,7 @@ export function MealEditor({ day, onSaved }: { day: DayDetail; onSaved: () => Pr
           key={type}
           type={type}
           meals={meals.filter((meal) => meal.type === type)}
-          excluded={day.mergedProfile.excludedIngredients}
+          profile={day.mergedProfile}
           fridge={day.fridgeIngredients}
           onAdd={() => edit([...meals, emptyMeal(type, day.presentPersonIds[0])])}
           onChange={(changed) => edit(meals.map((meal) => (meal.id === changed.id ? changed : meal)))}

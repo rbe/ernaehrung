@@ -42,12 +42,16 @@ Beim ersten Öffnen von „Wochenplan“ führt die Einrichtung durch Personen, 
 
 - **Wochenplan**: wer an welchem Tag in welcher Wohnung ist. Ein Klick auf einen Tag öffnet einen Dialog für die Anwesenheit. Ist sie gesetzt, führt „Tag öffnen“ dort zu den Mahlzeiten.
 - **Einkaufsliste**: was für die geplanten Mahlzeiten der Woche fehlt, und wer es kauft. Eine Mahlzeit zählt nur, wenn an dem Tag jemand in der Wohnung ist.
-- **Kühlschrank**: was in jeder Wohnung schon da ist, mit Menge und Haltbarkeit. Diese Zutaten fehlen auf der Einkaufsliste dieser Wohnung. Liegt eine Zutat nur in einer anderen Wohnung, steht sie dort zum Mitbringen. Der Name muss so geschrieben sein wie in der Mahlzeit. Die Menge und das Datum ändern die Liste nicht.
+- **Kühlschrank**: was in jeder Wohnung schon da ist, mit Menge und Haltbarkeit. Diese Zutaten fehlen auf der Einkaufsliste dieser Wohnung. Liegt eine Zutat nur in einer anderen Wohnung, steht sie dort zum Mitbringen. Ein- und Mehrzahl und gleiche Lebensmittel wie „Möhre“ und „Karotte“ gelten als derselbe Name. Die Menge und das Datum ändern die Liste nicht.
 - **Rezepte**: Rezepte anlegen, bewerten und in den Plan eintragen.
-- **Profile**: was eine Person nicht isst. Vier Startprofile sind angelegt.
+- **Profile**: was eine Person nicht isst, als Zutaten und als Lebensmittelgruppen. Vier Startprofile sind angelegt.
 - **Wohnungen** und **Personen**.
 
 Die Personen gehören diesem Programm. Läuft es in OrgMe, schlägt die Einrichtung die Personen aus OrgMe vor. Übernommen wird ein Name erst mit einem Klick.
+
+### Zutaten erkennen
+
+Der Planer erkennt deutsche Zutaten an einer Wortliste im Programm, ohne KI. Wer „Fisch“ ausschließt, bekommt auch bei „Lachsfilet“ einen Konflikt. „Kokosmilch“ zählt nicht als Milch, und „laktosefreie Milch“ enthält keine Laktose. Die Liste kennt nicht jedes Lebensmittel, und englische Namen kennt sie nicht. Prüfe bei einer Allergie jede Zutat selbst.
 
 ### Rezeptvorschläge mit KI
 

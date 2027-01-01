@@ -1,3 +1,4 @@
+import { ALL_CATEGORIES } from '../../shared/ingredients.mjs'
 import type { AiState, DayDetail, Flat, FoodProfile, Person, Recipe } from '../../shared/types'
 
 export const ANNA: Person = { id: 'p1', name: 'Anna', color: '#4f46e5' }
@@ -55,7 +56,7 @@ export const DAY: DayDetail = {
   mergedProfile: {
     personIds: ['p1'],
     excludedIngredients: ['Fleisch'],
-    allowedCategories: [],
+    allowedCategories: ALL_CATEGORIES,
     cuisinePreferences: [],
     recipeSearchKeywords: [],
     maxPrepTimeMins: null,

@@ -26,7 +26,7 @@ import {
   suggestPrompt,
 } from './recipe-ai.mjs'
 import { seedStarterProfiles } from './starter-profiles.mjs'
-import { dayDetail, shoppingList, weekOverview } from './views.mjs'
+import { dayDetail, mergeProfiles, shoppingList, weekOverview } from './views.mjs'
 
 // The HTTP routes of the food planner (docs/adr/ADR-2026-12-25-qth.md).
 
@@ -108,9 +108,9 @@ async function adaptRecipe(files, { body, ai, jobs }) {
   )
   const profiles = files.readList('profiles').filter((profile) => incompatibleProfileIds.includes(profile.id))
   if (profiles.length === 0) throw new PlannerError(400, 'Das Rezept passt schon zu jedem Profil.')
-  const excluded = [...new Set(profiles.flatMap((profile) => profile.excludedIngredients))]
+  const { excludedIngredients: excluded, allowedCategories } = mergeProfiles(profiles)
   await assertShownReceiver(ai, body.aiHost)
-  const prompt = adaptPrompt({ title, ingredients, excluded })
+  const prompt = adaptPrompt({ title, ingredients, excluded, allowedCategories })
   return accepted(
     jobs.start(async (signal) => ({ ingredients: parseAdaptedIngredients(await ai.ask(prompt, signal)) })),
   )
