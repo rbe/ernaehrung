@@ -30,7 +30,7 @@ export function personLinks(persons) {
 /** Moves the link of the person `key` from `person` to `to`, or removes it without `to`. */
 export function changePersonLink(files, { key, person, to = null }) {
   if (findRecord(files.readList('persons'), 'persons', key).orgmePerson !== person) {
-    throw new PlannerError(409, 'Diese Verknüpfung hat sich inzwischen geändert.')
+    throw new PlannerError(409, 'Diese Verknüpfung hat sich inzwischen geändert. Lade die Seite neu.')
   }
   updateRecord(files, 'persons', key, { orgmePerson: to })
 }
