@@ -198,7 +198,7 @@ describe('a request with a login service', () => {
 
   it('opens the planner and the persons too, and only after the sign-in', async () => {
     const { signedIn } = await signIn()
-    for (const route of ['/api/planer/flats', '/persons?id=e1', '/tools']) {
+    for (const route of ['/api/planer/flats', '/persons?id=e1', '/person-links', '/tools']) {
       expect((await get(route)).status, route).toBe(401)
       expect((await get(route, signedIn)).status, route).toBe(200)
     }

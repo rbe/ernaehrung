@@ -55,6 +55,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/person-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every link of a person of the planner to a person of OrgMe (rule 21 of the contract) */
+        get: operations["getPersonLinks"];
+        put?: never;
+        /** Move one link to another person of OrgMe, or remove it (rule 21 of the contract) */
+        post: operations["changePersonLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tagebuch": {
         parameters: {
             query?: never;
@@ -719,6 +737,11 @@ export interface components {
              * @enum {boolean}
              */
             persons: true;
+            /**
+             * @description The subsystem answers GET and POST /person-links.
+             * @enum {boolean}
+             */
+            personLinks: true;
         };
         Unauthorized: {
             /** @enum {string} */
@@ -733,6 +756,8 @@ export interface components {
         /** @description The persons of the planner that the owner linked to one person of OrgMe, ordered by title. */
         LinkedPersons: {
             persons: {
+                /** @description The key of the person in this program, for POST /person-links (rule 21 of the contract). */
+                key: string;
                 /** @description The name of the person in the planner. */
                 title: string;
                 /** @description What the planner holds about the person. */
@@ -740,6 +765,30 @@ export interface components {
                 /** @description The page with the persons, relative to the mount place of the UI package. */
                 href: string;
             }[];
+        };
+        /** @description Every link of a person of the planner to a person of OrgMe, ordered by title. */
+        PersonLinks: {
+            links: {
+                /** @description The key of the person in this program, for POST /person-links (rule 21 of the contract). */
+                key: string;
+                /** @description The id of the linked person of OrgMe. */
+                person: string;
+                /** @description The name of the person in the planner. */
+                title: string;
+                /** @description What the planner holds about the person. */
+                text: string;
+                /** @description The page with the persons, relative to the mount place of the UI package. */
+                href: string;
+            }[];
+        };
+        /** @description The change of one link of GET /person-links. */
+        PersonLinkChange: {
+            /** @description The key of the person in this program, for POST /person-links (rule 21 of the contract). */
+            key: string;
+            /** @description The id that the link names now. */
+            person: string;
+            /** @description The id of the new person of OrgMe. Without it the link goes. */
+            to?: string;
         };
         /** @description A person that the planner plans for. */
         Person: {
@@ -1415,6 +1464,8 @@ export type FoodCategory = components['schemas']['FoodCategory'];
 export type MealType = components['schemas']['MealType'];
 export type KitchenCapability = components['schemas']['KitchenCapability'];
 export type LinkedPersons = components['schemas']['LinkedPersons'];
+export type PersonLinks = components['schemas']['PersonLinks'];
+export type PersonLinkChange = components['schemas']['PersonLinkChange'];
 export type Person = components['schemas']['Person'];
 export type PersonInput = components['schemas']['PersonInput'];
 export type PersonPatch = components['schemas']['PersonPatch'];
@@ -1640,6 +1691,176 @@ export interface operations {
                 };
             };
             /** @description A planner file could not be read */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
+        };
+    };
+    getPersonLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every link. The list is empty without one. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonLinks"];
+                };
+            };
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A planner file could not be read */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
+        };
+    };
+    changePersonLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonLinkChange"];
+            };
+        };
+        responses: {
+            /** @description The link is moved or removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
+            401: {
+                headers: {
+                    "WWW-Authenticate"?: "Bearer";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
+                };
+            };
+            /** @description No such record */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Method not allowed */
+            405: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The person has no link to this person of OrgMe now. Nothing changes. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description The body is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description A planner file could not be read or written */
             500: {
                 headers: {
                     [name: string]: unknown;
