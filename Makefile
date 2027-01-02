@@ -95,7 +95,12 @@ RUN_IMAGE = 1
 AI_IMAGE ?= localhost/orgme-ai:local
 AI_SETTINGS_DIR ?= $${XDG_CONFIG_HOME:-$$HOME/.config}/orgme-ai
 AI_DATA_DIR ?= $${XDG_STATE_HOME:-$$HOME/.local/state}/orgme-ai/$(POD)
-AI_MAC_ENV = $(if $(filter Darwin,$(shell uname -s)),-e ORGME_PODMAN_MACHINE=1)
+COMMA := ,
+# On a Mac, the service also gets a tmpfs for the key of the Keychain, which opens the
+# stored keys of the AI. scripts/settings-key.sh sends it in the background, because no
+# step of make follows the start of a member (docs/adr/ADR-2026-12-28-qgc.md).
+AI_MAC_ENV = $(if $(filter Darwin,$(shell uname -s)),-e ORGME_PODMAN_MACHINE=1 --tmpfs /run/orgme-key:rw$(COMMA)noexec$(COMMA)nosuid$(COMMA)size=64k$(COMMA)mode=0700 -e ORGME_SETTINGS_KEY_FILE=/run/orgme-key/key)
+POD_MEMBER_PREPARE = { sh scripts/settings-key.sh "$(POD)-$$name" >/dev/null & }
 # With the image of the login service rbe/orgme-login, make run also starts that
 # service, prints its sign-in link, and mounts the client folder of this app
 # (docs/adr/ADR-0003.md). LOGIN_PREPARE sets the shell variable login_client,
