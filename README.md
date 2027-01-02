@@ -71,7 +71,7 @@ Der Planer schlägt Rezepte für einen Tag vor und passt ein Rezept an die Profi
 Die KI stellst du einmal im KI-Dienst `rbe/orgme-ai` ein, nicht hier. Er läuft neben diesem Programm:
 
 - **Mit OrgMe** startet OrgMe den KI-Dienst. Die Einstellungen stehen in OrgMe unter Einstellungen → KI-Einstellungen.
-- **Ohne OrgMe** startet `make run` ihn mit. Dafür muss sein Image einmal gebaut sein: in einem Checkout von `rbe/orgme-ai` mit `make setup` und `make build`. Die Einstellungen öffnet dort `make run` auf https://127.0.0.1:8451.
+- **Ohne OrgMe** startet `make run` ihn mit. Dafür muss sein Image einmal gebaut sein: in einem Checkout von `rbe/orgme-ai` mit `make setup` und `make build`. Die Einstellungen öffnet dort `make run` auf https://127.0.0.1:8451. Auf einem Mac sendet `make run` auch den Schlüssel aus dem Schlüsselbund, mit dem der KI-Dienst deine KI-Schlüssel verschlüsselt.
 
 Eine lokale KI wie Ollama reicht. Eine Cloud-KI antwortet nur, wenn dort der Schalter für foodie an ist. Ohne KI fehlen nur die Vorschläge. Der Befehl `foodie` aus `make install` und das Image allein starten keinen KI-Dienst.
 
