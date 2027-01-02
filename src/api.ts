@@ -21,9 +21,7 @@ export function diaryUrl(apiBase: string): string {
 }
 
 export async function loadDiary(apiBase: string): Promise<DiaryFile> {
-  const response = await ask(diaryUrl(apiBase), { cache: 'no-store' })
-  if (!response.ok) throw new Error('load-failed')
-  const body = (await response.json()) as { path: string; revision: string; data: unknown }
+  const body = await call<{ path: string; revision: string; data: unknown }>('GET', diaryUrl(apiBase))
   return { path: body.path, revision: body.revision, data: normalizeDiary(body.data) }
 }
 

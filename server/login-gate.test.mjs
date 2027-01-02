@@ -9,6 +9,8 @@ import { loginGate } from './cli.mjs'
 import { filesystemAssets, startServer } from './server.mjs'
 import { createStore } from './tagebuch-api.mjs'
 import { generateSelfSignedCertificate } from './tls-cert.mjs'
+import { createAiService } from './planer/ai-service.mjs'
+import { createPlanner } from './planer/planner-api.mjs'
 
 const MINUTE_MS = 60_000
 const SECRET = '5'.repeat(64)
@@ -74,6 +76,7 @@ beforeEach(async () => {
     host: '127.0.0.1',
     port: 0,
     store: createStore(path.join(dir, 'tagebuch.json')),
+    planner: createPlanner(path.join(dir, 'planer'), createAiService({})),
     readAsset: filesystemAssets(path.join(dir, 'dist')),
     cert: tls.cert,
     key: tls.key,
@@ -193,6 +196,16 @@ describe('a request with a login service', () => {
     expect((await get('/health')).status).toBe(200)
   })
 
+  it('opens the planner and the persons too, and only after the sign-in', async () => {
+    const { signedIn } = await signIn()
+    for (const route of ['/api/planer/flats', '/persons?id=e1', '/tools']) {
+      expect((await get(route)).status, route).toBe(401)
+      expect((await get(route, signedIn)).status, route).toBe(200)
+    }
+    expect((await get('/jobs/none')).status).toBe(401)
+    expect((await get('/jobs/none', signedIn)).status).toBe(404)
+  })
+
   it('may use the token file instead', async () => {
     const script = { authorization: `Bearer ${SCRIPT_TOKEN}` }
     expect((await get('/api/tagebuch', script)).status).toBe(200)
@@ -202,10 +215,11 @@ describe('a request with a login service', () => {
   it('is refused for a foreign host name and for a change from a foreign page', async () => {
     const { signedIn } = await signIn()
     expect((await get('/api/tagebuch', { ...signedIn, host: 'example.org' })).status).toBe(403)
-    const save = { method: 'PUT', body: JSON.stringify({ markdown: '' }) }
+    const { data, revision } = JSON.parse((await get('/api/tagebuch', signedIn)).text)
+    const save = { method: 'PUT', body: JSON.stringify({ data, revision }) }
     const foreign = { ...signedIn, origin: 'https://127.0.0.1:1', 'content-type': 'application/json' }
     expect((await get('/api/tagebuch', foreign, save)).text).toBe('{"error":"foreign-origin"}')
-    expect((await get('/api/tagebuch', { ...foreign, origin }, save)).status).not.toBe(403)
+    expect((await get('/api/tagebuch', { ...foreign, origin }, save)).status).toBe(200)
   })
 
   it('is refused at most a minute after the sign-out, and asks once a minute', async () => {

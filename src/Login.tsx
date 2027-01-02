@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react'
 import { SIGNED_OUT_EVENT } from './signedOut'
-import type { Language } from './language'
+import { useLanguage, type Language } from './language'
+import { isSignedOut } from './planer/problemText'
 
 const TEXTS = {
   de: {
     signOut: 'Abmelden',
     ended: 'Deine Anmeldung ist beendet. Was noch nicht gespeichert ist, bleibt in diesem Fenster.',
     signIn: 'In einem neuen Tab anmelden',
-    after: 'Danach hier „Noch einmal speichern“ oder „Erneut laden“ wählen.',
+    after: 'Danach hier noch einmal speichern oder laden.',
   },
   en: {
     signOut: 'Sign out',
     ended: 'Your sign-in ended. What is not saved yet stays in this window.',
     signIn: 'Sign in in a new tab',
-    after: 'After that, choose “Try to save again” or “Load again” here.',
+    after: 'After that, save or load here again.',
   },
 }
 
@@ -28,6 +29,26 @@ export function SignOutLink({ language }: { language: Language }) {
   return address ? <a href={address}>{TEXTS[language].signOut}</a> : null
 }
 
+/** The link to sign in again, beside a problem that says so. A dialog covers the notice of the page. */
+export function SignInLink({ problem }: { problem: unknown }) {
+  const language = useLanguage()
+  if (!isSignedOut(problem) || !loginService()) return null
+  return (
+    <>
+      {' '}
+      <NewTabSignIn language={language} />
+    </>
+  )
+}
+
+function NewTabSignIn({ language, onClick }: { language: Language; onClick?: () => void }) {
+  return (
+    <a href="/login" target="_blank" rel="noopener" onClick={onClick}>
+      {TEXTS[language].signIn}
+    </a>
+  )
+}
+
 /** Says that the sign-in ended while a page is open, so that no change gets lost. */
 export function SignedOutNotice({ language }: { language: Language }) {
   const [signedOut, setSignedOut] = useState(false)
@@ -40,10 +61,7 @@ export function SignedOutNotice({ language }: { language: Language }) {
   const t = TEXTS[language]
   return (
     <p role="alert">
-      {t.ended}{' '}
-      <a href="/login" target="_blank" rel="noopener" onClick={() => setSignedOut(false)}>
-        {t.signIn}
-      </a>
+      {t.ended} <NewTabSignIn language={language} onClick={() => setSignedOut(false)} />
       {'. '}
       {t.after}
     </p>

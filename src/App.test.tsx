@@ -29,3 +29,20 @@ it('switches the language of the own application and stores it', async () => {
   expect(document.documentElement.lang).toBe('en')
   expect(localStorage.getItem('foodie.language')).toBe('en')
 })
+
+// id: ADR-0003
+it('says that the sign-in ended and offers a new one', async () => {
+  document.head.innerHTML = '<meta name="login-service" content="https://localhost:8453">'
+  vi.stubGlobal('fetch', async () => Response.json({ error: 'unauthorized' }, { status: 401 }))
+  render(<App />)
+  const links = await screen.findAllByRole('link', { name: 'In einem neuen Tab anmelden' })
+  expect(links.map((link) => link.getAttribute('href'))).toContain('/login')
+  expect(screen.getByText(/Du bist nicht angemeldet/)).toBeTruthy()
+  document.head.innerHTML = ''
+})
+
+it('names the login service when it is silent', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ error: 'login-service-silent' }, { status: 503 }))
+  render(<App />)
+  expect(await screen.findByText(/Der Anmeldedienst antwortet nicht/)).toBeTruthy()
+})

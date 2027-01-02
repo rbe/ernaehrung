@@ -39,7 +39,7 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-const askSignedOut = () => act(async () => expect(loadDiary('')).rejects.toThrow('load-failed'))
+const askSignedOut = () => act(async () => expect(loadDiary('')).rejects.toThrow('unauthorized'))
 
 describe('the page with a login service', () => {
   it('links to the sign-out', async () => {

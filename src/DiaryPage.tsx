@@ -10,10 +10,13 @@ import { TEXTS, type DiaryTexts } from './DiaryPage.texts'
 import { Guide } from './Guide'
 import { History } from './History'
 import { useTexts } from './language'
+import { SignInLink } from './Login'
 import { MealForm } from './MealForm'
 import { Seg } from './controls'
 import { changedFields, contentOf, type MealContent } from './mealContent'
 import { blankMeal, today, type Eintrag, type Tag, type Tagebuch } from './model'
+import { COMMON } from './planer/common.texts'
+import { isLoginSilent, isSignedOut, problemText } from './planer/problemText'
 import type { MergeResult } from './transfer'
 import { mayLeave, type Autosave } from './useAutosave'
 
@@ -39,7 +42,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
   const texts = useTexts(TEXTS)
   const [diary, setDiary] = useState<Tagebuch | null>(null)
   const [filePath, setFilePath] = useState('')
-  const [loadError, setLoadError] = useState(false)
+  const [loadError, setLoadError] = useState<unknown>(undefined)
   const [banner, setBanner] = useState<Problem>('')
   const [tab, setTabState] = useState<TabId>(tabFromHash)
   const [mode, setMode] = useState<Mode>('meal')
@@ -67,11 +70,11 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
           return { ...now, entry: file.data.eintraege.find((e) => e.id === id) ?? now.entry }
         })
         setFilePath(file.path)
-        setLoadError(false)
+        setLoadError(undefined)
         setBanner('')
         return file.data
-      } catch {
-        setLoadError(true)
+      } catch (error) {
+        setLoadError(error)
         return undefined
       }
     },
@@ -220,10 +223,9 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
         ))}
       </nav>
 
-      {loadError && (
+      {loadError !== undefined && (
         <ErrorState onRetry={() => void reload()} retryLabel={texts.retry}>
-          {texts.loadFailed} <code>make dev</code>, <code>make run</code> {texts.or} <code>foodie</code>
-          {texts.loadFailedEnd}
+          <LoadProblem error={loadError} />
         </ErrorState>
       )}
       {banner && (
@@ -232,7 +234,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
         </ErrorState>
       )}
 
-      {!diary && !loadError && <EmptyState>{texts.loading}</EmptyState>}
+      {!diary && loadError === undefined && <EmptyState>{texts.loading}</EmptyState>}
 
       {diary && (
         <div className="panel">
@@ -283,7 +285,7 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
           )}
           {tab === 'anleitung' && <Guide />}
           {tab === 'daten' && (
-            <DataPanel diary={diary} filePath={filePath} disabled={loadError} onImport={importMerged} />
+            <DataPanel diary={diary} filePath={filePath} disabled={loadError !== undefined} onImport={importMerged} />
           )}
         </div>
       )}
@@ -294,5 +296,24 @@ export function DiaryPage({ apiBase }: DiaryPageProps) {
         </div>
       )}
     </div>
+  )
+}
+
+/** Says why the diary did not load, and offers the sign-in when it ended. */
+function LoadProblem({ error }: { error: unknown }) {
+  const texts = useTexts(TEXTS)
+  const common = useTexts(COMMON)
+  if (isSignedOut(error) || isLoginSilent(error))
+    return (
+      <>
+        {problemText(error, common)}
+        <SignInLink problem={error} />
+      </>
+    )
+  return (
+    <>
+      {texts.loadFailed} <code>make dev</code>, <code>make run</code> {texts.or} <code>foodie</code>
+      {texts.loadFailedEnd}
+    </>
   )
 }

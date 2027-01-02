@@ -1,6 +1,7 @@
 import { Btn, EmptyState, ErrorState, Modal, type BtnVariant } from '@rbe/orgme-ui'
 import { useId, type ReactNode, type Ref } from 'react'
 import { useTexts } from '../language'
+import { SignInLink } from '../Login'
 import { DoneButtons, leaveWhenStored, SaveState } from '../SaveState'
 import { useAutosave } from '../useAutosave'
 import { COMMON } from './common.texts'
@@ -16,6 +17,7 @@ export function LoadView<T>({ load, children }: { load: Loaded<T>; children: (da
       {load.error !== undefined && (
         <ErrorState onRetry={() => void load.reload()} retryLabel={texts.reload}>
           {problemText(load.error, texts)}
+          <SignInLink problem={load.error} />
         </ErrorState>
       )}
       {load.data !== undefined && children(load.data)}
@@ -87,6 +89,7 @@ export function SaveProblem({ save, onRetry }: { save: Pick<Save, 'error'>; onRe
     <div className="foodie-planer-row">
       <p className="foodie-planer-problem" role="alert">
         {problemText(save.error, texts)}
+        <SignInLink problem={save.error} />
       </p>
       {onRetry && (
         <Btn variant="secondary" size="sm" onClick={onRetry}>

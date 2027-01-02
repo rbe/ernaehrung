@@ -101,7 +101,7 @@ Dazu in `.npmrc`:
 @rbe:registry=https://npm.pkg.github.com
 ```
 
-Die API hat keine Authentifizierung. Der Server bindet standardmäßig nur an 127.0.0.1.
+Ohne Anmeldedienst hat die API keine Authentifizierung. Der Server bindet standardmäßig nur an 127.0.0.1.
 
 ## Aus einem Checkout starten
 
