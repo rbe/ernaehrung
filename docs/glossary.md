@@ -26,6 +26,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | image | The container image `ghcr.io/rbe/foodie`, which is the delivery of this project. | `Containerfile` |
 | import and export | The CSV and JSON transfer of the diary in the app under the German heading `Daten`. | `src/transfer.ts` |
 | job | One question to the AI that runs on the server while the page asks for its state. | `server/planer/jobs.mjs` |
+| login service | The program `rbe/orgme-login`, which signs the owner in for foodie when foodie runs on its own. | `server/login-gate.mjs` |
 | marker | One feature that the user ticks on a meal, listed in groups such as onion plants and bread and pastries. | `shared/diary.mjs` |
 | meal entry | One meal with its time, food, drinks, markers, and symptom ratings, German `Eintrag`. | `src/MealForm.tsx` |
 | MIN_DIFF | The smallest difference between the symptom scores with and without a feature, 0.75, at which the analysis marks the feature. | `shared/diary.mjs` |
@@ -43,6 +44,6 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | smoke check | The image check that needs `eintraege` on `/api/tagebuch` and `id="root"` on `/`. | `docs/pipeline-rules.md` |
 | subsystem folder | The folder that `ORGME_SUBSYSTEM_DIR` names; the diary file is `tagebuch.json` in it and the server then speaks plain HTTP. | `server/subsystem.mjs` |
 | symptom | A complaint that the user rates for a meal, German `Beschwerde`; the five symptoms are fullness, heartburn, bloating, wind, and pain. | `shared/diary.mjs` |
-| token file | The file that `ORGME_TOKEN_FILE` names; it holds the bearer token that every request needs, with mode `0600`. | `server/subsystem.mjs` |
+| token file | The file that `ORGME_TOKEN_FILE` names; it holds the bearer token that every request needs, or a sign-in at the login service instead, with mode `0600`. | `server/subsystem.mjs` |
 | UI package | The export `foodie/ui` with `navGroup`, `navGroups`, `routes`, and `foodieUi`, which OrgMe mounts. | `src/ui/index.ts` |
 | Verträglichkeitstagebuch | The German name of the diary page: a local food and symptom diary that compares meals with and without a feature. | `artifact/vertraeglichkeitstagebuch.html` |

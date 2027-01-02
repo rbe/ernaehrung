@@ -3,6 +3,8 @@ import type { Language } from '../language'
 const de = {
   failed: 'Das hat nicht geklappt.',
   noAnswer: 'Der Server antwortet nicht.',
+  signedOut: 'Du bist nicht angemeldet.',
+  loginSilent: 'Der Anmeldedienst antwortet nicht. „make run“ im Ordner von foodie startet ihn.',
   serverError: (status: number) => `Der Server meldet den Fehler ${status}.`,
   loading: 'Lädt …',
   reload: 'Erneut laden',
@@ -27,6 +29,8 @@ export type CommonTexts = typeof de
 const en: CommonTexts = {
   failed: 'That did not work.',
   noAnswer: 'The server does not answer.',
+  signedOut: 'You are not signed in.',
+  loginSilent: 'The login service does not answer. “make run” in the folder of foodie starts it.',
   serverError: (status) => `The server reports error ${status}.`,
   loading: 'Loading …',
   reload: 'Load again',

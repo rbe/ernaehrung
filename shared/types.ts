@@ -1386,6 +1386,14 @@ export interface components {
         ToolList: {
             tools: components["schemas"]["Tool"][];
         };
+        ForeignRequest: {
+            /** @enum {string} */
+            error: "foreign-host" | "foreign-origin";
+        };
+        LoginServiceSilent: {
+            /** @enum {string} */
+            error: "login-service-silent";
+        };
     };
     responses: never;
     parameters: never;
@@ -1474,6 +1482,8 @@ export type RecipeSummary = components['schemas']['RecipeSummary'];
 export type RecipeSearch = components['schemas']['RecipeSearch'];
 export type Tool = components['schemas']['Tool'];
 export type ToolList = components['schemas']['ToolList'];
+export type ForeignRequest = components['schemas']['ForeignRequest'];
+export type LoginServiceSilent = components['schemas']['LoginServiceSilent'];
 export type $defs = Record<string, never>;
 export interface operations {
     getHealth: {
@@ -1533,7 +1543,7 @@ export interface operations {
                     "application/json": components["schemas"]["ToolList"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -1543,6 +1553,15 @@ export interface operations {
                     "application/json": components["schemas"]["Unauthorized"];
                 };
             };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
+                };
+            };
             /** @description Method not allowed */
             405: {
                 headers: {
@@ -1550,6 +1569,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -1583,7 +1611,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -1591,6 +1619,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -1609,6 +1646,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -1631,7 +1677,7 @@ export interface operations {
                     "application/json": components["schemas"]["GetTagebuchResponse"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -1641,6 +1687,15 @@ export interface operations {
                     "application/json": components["schemas"]["Unauthorized"];
                 };
             };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
+                };
+            };
             /** @description The diary could not be read */
             500: {
                 headers: {
@@ -1648,6 +1703,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -1683,7 +1747,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -1691,6 +1755,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -1718,6 +1791,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -1762,7 +1844,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -1770,6 +1852,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -1788,6 +1879,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -1823,7 +1923,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -1831,6 +1931,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -1867,6 +1976,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -1905,7 +2023,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -1913,6 +2031,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -1960,6 +2087,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     deleteMeal: {
@@ -1990,7 +2126,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -1998,6 +2134,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -2034,6 +2179,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -2072,7 +2226,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2080,6 +2234,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -2098,6 +2261,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -2136,7 +2308,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2144,6 +2316,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -2182,6 +2363,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     analyseMeals: {
@@ -2216,7 +2406,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2224,6 +2414,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -2242,6 +2441,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -2264,7 +2472,7 @@ export interface operations {
                     "application/json": components["schemas"]["Persons"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2272,6 +2480,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -2290,6 +2507,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -2325,7 +2551,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2333,6 +2559,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -2360,6 +2595,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -2397,7 +2641,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2405,6 +2649,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -2443,6 +2696,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     deletePerson: {
@@ -2472,7 +2734,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2480,6 +2742,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -2509,6 +2780,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     listFoodProfiles: {
@@ -2529,7 +2809,7 @@ export interface operations {
                     "application/json": components["schemas"]["FoodProfiles"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2537,6 +2817,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -2555,6 +2844,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -2590,7 +2888,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2598,6 +2896,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -2625,6 +2932,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -2662,7 +2978,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2670,6 +2986,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -2708,6 +3033,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     deleteFoodProfile: {
@@ -2737,7 +3071,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2745,6 +3079,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -2774,6 +3117,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     listWords: {
@@ -2794,7 +3146,7 @@ export interface operations {
                     "application/json": components["schemas"]["WordOverview"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2802,6 +3154,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -2820,6 +3181,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -2858,7 +3228,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2866,6 +3236,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -2893,6 +3272,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -2925,7 +3313,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2933,6 +3321,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -2962,6 +3359,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     listFlats: {
@@ -2982,7 +3388,7 @@ export interface operations {
                     "application/json": components["schemas"]["Flats"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -2990,6 +3396,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -3008,6 +3423,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -3043,7 +3467,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3051,6 +3475,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -3078,6 +3511,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -3115,7 +3557,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3123,6 +3565,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -3161,6 +3612,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     deleteFlat: {
@@ -3190,7 +3650,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3198,6 +3658,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -3225,6 +3694,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -3264,7 +3742,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3272,6 +3750,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -3310,6 +3797,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     deleteFridgeItem: {
@@ -3341,7 +3837,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3349,6 +3845,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -3378,6 +3883,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     listTrips: {
@@ -3398,7 +3912,7 @@ export interface operations {
                     "application/json": components["schemas"]["Trips"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3406,6 +3920,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -3424,6 +3947,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -3459,7 +3991,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3467,6 +3999,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -3494,6 +4035,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -3531,7 +4081,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3539,6 +4089,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -3577,6 +4136,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     deleteTrip: {
@@ -3606,7 +4174,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3614,6 +4182,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -3643,6 +4220,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     listRecipes: {
@@ -3663,7 +4249,7 @@ export interface operations {
                     "application/json": components["schemas"]["Recipes"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3671,6 +4257,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -3689,6 +4284,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -3724,7 +4328,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3732,6 +4336,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -3759,6 +4372,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -3792,7 +4414,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3800,6 +4422,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -3827,6 +4458,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -3864,7 +4504,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3872,6 +4512,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -3910,6 +4559,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     deleteRecipe: {
@@ -3939,7 +4597,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -3947,6 +4605,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -3976,6 +4643,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     searchRecipes: {
@@ -3999,7 +4675,7 @@ export interface operations {
                     "application/json": components["schemas"]["RecipeSearch"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4007,6 +4683,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -4025,6 +4710,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4063,7 +4757,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4071,6 +4765,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -4107,6 +4810,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4145,7 +4857,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4153,6 +4865,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -4191,6 +4912,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     deletePresence: {
@@ -4221,7 +4951,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4229,6 +4959,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -4256,6 +4995,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4294,7 +5042,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4302,6 +5050,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -4338,6 +5095,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4376,7 +5142,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4384,6 +5150,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -4422,6 +5197,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     getWeek: {
@@ -4453,7 +5237,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4461,6 +5245,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -4479,6 +5272,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4513,7 +5315,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4521,6 +5323,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -4548,6 +5359,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4581,7 +5401,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4589,6 +5409,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -4607,6 +5436,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4629,7 +5467,7 @@ export interface operations {
                     "application/json": components["schemas"]["Onboarding"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4637,6 +5475,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -4655,6 +5502,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4690,7 +5546,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4698,6 +5554,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -4727,6 +5592,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     getAiState: {
@@ -4747,7 +5621,7 @@ export interface operations {
                     "application/json": components["schemas"]["AiState"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4757,6 +5631,15 @@ export interface operations {
                     "application/json": components["schemas"]["Unauthorized"];
                 };
             };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
+                };
+            };
             /** @description Method not allowed */
             405: {
                 headers: {
@@ -4764,6 +5647,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4799,7 +5691,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4807,6 +5699,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -4861,6 +5762,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4896,7 +5806,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -4904,6 +5814,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -4958,6 +5877,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -4993,7 +5921,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -5001,6 +5929,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description Method not allowed */
@@ -5048,6 +5985,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
+                };
+            };
         };
     };
     getJob: {
@@ -5079,7 +6025,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -5087,6 +6033,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -5105,6 +6060,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };
@@ -5136,7 +6100,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description The token file is set and the request has no valid bearer token. */
+            /** @description The request has no valid bearer token, and no browser sign-in when a login service is set. Without a token file and a login service the server needs neither. */
             401: {
                 headers: {
                     "WWW-Authenticate"?: "Bearer";
@@ -5144,6 +6108,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unauthorized"];
+                };
+            };
+            /** @description Only with a login service: the request names another host, or it is a change from a page of another origin. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForeignRequest"];
                 };
             };
             /** @description No such record */
@@ -5162,6 +6135,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Only with a login service: the service does not answer, so nobody can sign in. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginServiceSilent"];
                 };
             };
         };

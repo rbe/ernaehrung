@@ -140,6 +140,8 @@ make run
 
 Danach https://127.0.0.1:8446 öffnen. `make run` baut das Image aus `build/dist` und startet es im Hintergrund in einem Pod, zusammen mit dem KI-Dienst, wenn dessen Image da ist. `make stop` stoppt und entfernt den Pod. Das Tagebuch ist `data/tagebuch.json` in diesem Ordner und wird in den Container eingebunden. Das self-signed Zertifikat landet ebenfalls in `data/tls/`. `make run HOST_PORT=9000` nutzt einen anderen Port.
 
+**Anmelden.** Ohne den Anmeldedienst kann jedes Programm auf diesem Rechner das Tagebuch lesen. Mit ihm kann es nur der angemeldete Browser. Dafür muss das Image von [rbe/orgme-login](https://github.com/rbe/orgme-login) einmal gebaut sein (dort `make build`). Dann startet `make run` den Dienst und zeigt einen Anmelde-Link. `make sign-in` zeigt einen neuen. "Abmelden" in der Seitenleiste öffnet die Seite des Dienstes. Sie meldet diesen Browser oder alle Browser ab. Foodie folgt innerhalb einer Minute. Die Anmeldung gilt nur auf Port 8446 und nicht mit `make dev` oder dem Starter aus `make install`.
+
 `make help` listet die Targets. Eine Beschreibung, die mit "Match CI" beginnt, ist ein Schritt des GitHub-Workflows. Laptop und CI teilen sich denselben Befehl. Podman ist die einzige Container-Engine.
 
 ```sh

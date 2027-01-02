@@ -4,6 +4,8 @@ import { ApiProblem } from './request'
 /** What a page says about a failed call. A message of the server stays as it is. */
 export function problemText(error: unknown, texts: CommonTexts): string {
   if (!(error instanceof ApiProblem)) return texts.failed
+  if (error.message === 'unauthorized') return texts.signedOut
+  if (error.message === 'login-service-silent') return texts.loginSilent
   if (error.fromServer) return error.message
   return error.status === 0 ? texts.noAnswer : texts.serverError(error.status)
 }
