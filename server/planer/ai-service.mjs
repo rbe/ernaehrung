@@ -26,6 +26,8 @@ export const AI_FAILURE_TEXT = {
   'owner-action-missing': 'Die Cloud-KI antwortet nur auf eine Anfrage, die du selbst startest.',
   unreachable: 'Die KI ist nicht erreichbar. Bitte prüfen, ob sie läuft und ob ihre Adresse stimmt.',
   'rejected-key': 'Der KI-Anbieter lehnt den Schlüssel ab. Bitte in den KI-Einstellungen prüfen.',
+  // Only the AI service has this code, and not the contract of every app.
+  'key-locked': 'Der gespeicherte Schlüssel der KI ist gesperrt. Bitte mit „make run“ neu starten oder den Schlüssel in den KI-Einstellungen neu eingeben.',
   'not-found': 'Der KI-Anbieter kennt das Modell oder die Adresse nicht. Bitte beides in den KI-Einstellungen prüfen.',
   'rate-limited': 'Zu viele Anfragen an den KI-Anbieter. Bitte kurz warten und erneut versuchen.',
   'provider-error': 'Der KI-Anbieter meldet einen Fehler. Bitte später erneut versuchen.',

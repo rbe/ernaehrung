@@ -188,6 +188,7 @@ describe('recipe suggestions', () => {
   })
 
   it.each([
+    ['a stored key that is locked', [409, { error: 'x', code: 'key-locked' }], /Schlüssel der KI ist gesperrt/],
     ['a code of the service', [502, { error: 'x', code: 'rejected-key' }], /lehnt den Schlüssel ab/],
     ['no AI', [422, { error: 'x', code: 'not-set-up' }], /keine KI eingerichtet/],
     ['an unknown failure', [500, 'geheim'], /fehlgeschlagen/],

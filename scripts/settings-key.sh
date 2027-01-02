@@ -2,8 +2,8 @@
 # Sends the settings key of the macOS Keychain to a container, which encrypts the
 # stored passwords with it (ADR-2027-01-02-wce of rbe/orgme). On another system it
 # does nothing. It never stops the start of a program: without the key, the program
-# says itself what is locked. rbe/orgme, rbe/orgme-ai, rbe/foodie, and rbe/argos
-# hold the same script.
+# says itself what is locked. rbe/orgme holds the source and checks it. rbe/orgme-ai,
+# rbe/foodie, and rbe/argos have a copy.
 #
 # Use: sh scripts/settings-key.sh CONTAINER. The container has a tmpfs at
 # /run/orgme-key. The key goes only through pipes, so no process list shows it.

@@ -19,7 +19,7 @@ fi
 [ -z "\${ITEM_STATUS:-}" ] || exit "$ITEM_STATUS"
 [ -f "$ROOT/item" ] || exit 44
 cat "$ROOT/item"`,
-  podman: `echo "podman $1 $2 $3" >> "$ROOT/calls"
+  podman: `echo "podman $*" >> "$ROOT/calls"
 [ -z "\${NO_CONTAINER:-}" ] || exit 125
 if [ "$(grep -c podman "$ROOT/calls")" -le "\${STARTING:-0}" ]; then exit 125; fi
 cat > "$ROOT/sent"`,
