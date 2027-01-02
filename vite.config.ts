@@ -45,10 +45,6 @@ export default defineConfig({
     ],
     // The two packages ship TypeScript sources, which Node cannot load by itself.
     server: { deps: { inline: ['@rbe/orgme-contract', '@rbe/orgme-ui'] } },
-    reporters: ['default', 'json'],
-    outputFile: {
-      json: 'build/test-results.json',
-    },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
