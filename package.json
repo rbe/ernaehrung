@@ -1,6 +1,6 @@
 {
   "name": "foodie",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Lokales Verträglichkeitstagebuch: Mahlzeiten, Beschwerden und Muster",
   "type": "module",
   "bin": {

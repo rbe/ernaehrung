@@ -5,7 +5,7 @@ import { PlannerError } from './errors.mjs'
 import { createPlannerFiles, MisfitError } from './files.mjs'
 import { deleteFridgeItem, setFridgeItem } from './fridge.mjs'
 import { createJobs } from './jobs.mjs'
-import { linkedPersons, MAX_PERSON_ID } from './linked-persons.mjs'
+import { changePersonLink, linkedPersons, MAX_PERSON_ID, personLinks } from './linked-persons.mjs'
 import { deletePresence, planRecipe, setMealPlan, setPresence } from './months.mjs'
 import { deletePerson } from './person-removal.mjs'
 import { deleteFlat, deleteTrip } from './place-removal.mjs'
@@ -242,6 +242,14 @@ const ROUTES = {
   [`${BASE}/word-questions`]: { post: askAboutWords },
   // The common contract fixes this path for every subsystem (rule 19 of ADR-0001 of rbe/orgme-contract).
   '/persons': { get: getLinkedPersons },
+  // The same for rule 21.
+  '/person-links': {
+    get: (files) => ok({ links: personLinks(files.readList('persons')) }),
+    post: (files, { body }) => {
+      changePersonLink(files, body)
+      return done()
+    },
+  },
   // The common contract fixes this path for every subsystem (rule 4 of ADR-0001 of rbe/orgme-contract).
   '/jobs/{id}': {
     get: (_files, { params, jobs }) => ok(jobs.state(params.id)),
@@ -256,8 +264,10 @@ const ROUTES = {
   },
 }
 
+const CONTRACT_PATHS = ['/persons', '/person-links']
+
 export function isPlannerPath(pathname) {
-  return pathname.startsWith(`${BASE}/`) || pathname.startsWith('/jobs/') || pathname === '/persons'
+  return pathname.startsWith(`${BASE}/`) || pathname.startsWith('/jobs/') || CONTRACT_PATHS.includes(pathname)
 }
 
 const api = createJsonRoutes(ROUTES, {

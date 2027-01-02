@@ -91,6 +91,7 @@ describe('openapi contract', () => {
       '/health',
       '/tools',
       '/persons',
+      '/person-links',
       '/api/tagebuch',
       '/api/tagebuch/mahlzeiten',
       '/api/tagebuch/mahlzeiten/{id}',

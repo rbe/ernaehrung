@@ -115,9 +115,16 @@ describe('diary as a subsystem of OrgMe', () => {
     expect(certificate.subjectAltName).toContain('IP Address:127.0.0.1')
   })
 
-  it('answers GET /health with the name, the version of package.json, contract 4, and the flags tools and persons', () => {
+  it('answers GET /health with the name, the version of package.json, contract 4, and the flags tools, persons, and personLinks', () => {
     const version = packageVersion()
-    expect(healthBody(version)).toEqual({ name: 'foodie', version, contract: 4, tools: true, persons: true })
+    expect(healthBody(version)).toEqual({
+      name: 'foodie',
+      version,
+      contract: 4,
+      tools: true,
+      persons: true,
+      personLinks: true,
+    })
   })
 
   it('refuses every route without the token and serves them with it', async () => {
@@ -145,6 +152,7 @@ describe('diary as a subsystem of OrgMe', () => {
         '/health',
         '/tools',
         '/persons?id=e1',
+        '/person-links',
         '/api/tagebuch',
         '/api/tagebuch/mahlzeiten',
         '/',
