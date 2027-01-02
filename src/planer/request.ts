@@ -1,3 +1,5 @@
+import { ask } from '../signedOut'
+
 /** A failed call. problemText says it in the language of the page. */
 export class ApiProblem extends Error {
   readonly status: number
@@ -21,7 +23,7 @@ async function problemOf(response: Response): Promise<ApiProblem> {
 
 async function send(url: string, init: RequestInit): Promise<Response> {
   try {
-    return await fetch(url, init)
+    return await ask(url, init)
   } catch {
     throw new ApiProblem('no answer', 0, false)
   }

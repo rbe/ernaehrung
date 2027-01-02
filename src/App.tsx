@@ -3,6 +3,7 @@ import { Shell, Sidebar } from '@rbe/orgme-ui'
 import { TEXTS } from './App.texts'
 import { useOwnLanguage, type Language } from './language'
 import { LanguageSwitch } from './LanguageSwitch'
+import { SignedOutNotice, SignOutLink } from './Login'
 import { standaloneRoute } from './planer/standalone'
 import { navGroups } from './ui'
 
@@ -35,10 +36,16 @@ export function App() {
           brand={group.title}
           groups={[group]}
           currentId={currentId}
-          footer={<LanguageSwitch language={language} choose={choose} />}
+          footer={
+            <>
+              <SignOutLink language={language} />
+              <LanguageSwitch language={language} choose={choose} />
+            </>
+          }
         />
       )}
     >
+      <SignedOutNotice language={language} />
       <Page apiBase="" language={language} />
     </Shell>
   )

@@ -1,6 +1,6 @@
 {
   "name": "foodie",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "Lokales Verträglichkeitstagebuch: Mahlzeiten, Beschwerden und Muster",
   "type": "module",
   "bin": {
@@ -13,6 +13,8 @@
     "server/diary-records.mjs",
     "server/diary-routes.mjs",
     "server/json-routes.mjs",
+    "server/login-gate.mjs",
+    "server/login-service.mjs",
     "server/request-error.mjs",
     "server/server.mjs",
     "server/tagebuch-api.mjs",

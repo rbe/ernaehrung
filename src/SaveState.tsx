@@ -1,5 +1,6 @@
 import { Btn } from '@rbe/orgme-ui'
 import { useTexts } from './language'
+import { SignInLink } from './Login'
 import { COMMON } from './planer/common.texts'
 import { problemText } from './planer/problemText'
 import { SAVE_TEXTS } from './save.texts'
@@ -27,6 +28,7 @@ export function SaveState({ save, invalid, onUndo }: SaveStateProps) {
         <>
           <span role="alert" className="foodie-save-problem">
             {problemText(save.error, common)}
+            <SignInLink problem={save.error} />
           </span>
           <Btn variant="secondary" size="sm" onClick={() => void save.flush()}>
             {texts.retry}

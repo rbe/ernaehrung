@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // id: ADR-2026-12-25-qth
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LanguageProvider, type Language } from '../language'
@@ -32,6 +32,27 @@ describe('flats page', () => {
       address: '',
       notes: '',
     })
+  })
+
+  // id: ADR-0003
+  it('offers the sign-in inside a dialog and keeps the input', async () => {
+    document.head.innerHTML = '<meta name="login-service" content="https://localhost:8453">'
+    const answers = { 'GET /api/planer/flats': [HOME], 'POST /api/planer/flats': failure(401, 'unauthorized') }
+    fakeServer(answers)
+    const user = userEvent.setup()
+    render(<FlatsPage apiBase="" />)
+    await user.click(await screen.findByRole('button', { name: 'Neue Wohnung' }))
+    await user.type(screen.getByLabelText('Name'), 'Wohnung B')
+    await user.click(screen.getByRole('button', { name: 'Anlegen' }))
+
+    const link = await within(screen.getByRole('dialog')).findByRole('link', { name: 'In einem neuen Tab anmelden' })
+    expect([link.getAttribute('href'), link.getAttribute('target')]).toEqual(['/login', '_blank'])
+
+    const calls = fakeServer({ ...answers, 'POST /api/planer/flats': HOME })
+    await user.click(screen.getByRole('button', { name: 'Anlegen' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ name: 'Wohnung B' })
+    document.head.innerHTML = ''
   })
 
   it('says what a delete takes with it', async () => {

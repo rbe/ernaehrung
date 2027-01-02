@@ -4,6 +4,7 @@ import path from 'node:path'
 import { assistantTools } from './assistant-tools.mjs'
 import { handleDiaryRoute, isDiaryRoute } from './diary-routes.mjs'
 import { isPlannerPath } from './planer/planner-api.mjs'
+import { LOGIN_ADDRESS } from './login-gate.mjs'
 import { hasBearerToken, healthBody } from './subsystem.mjs'
 import { handleTagebuchApi } from './tagebuch-api.mjs'
 
@@ -102,14 +103,25 @@ function createListener({ cert, key }, handler) {
   return https.createServer({ cert, key }, handler)
 }
 
-export function startServer({ host, port, readAsset, store, planner, cert, key, token = null, version = '0.0.0' }) {
-  const server = createListener({ cert, key }, (req, res) => {
-    const pathname = requestPathname(req.url)
-    if (!pathname) {
-      sendJson(res, 400, { error: 'bad-request' })
-      return
-    }
-    if (refuseWithoutToken(req, res, token)) return
+/** Tells the page where the owner signs out. */
+function withLoginAddress(html) {
+  return String(html).replace('</head>', `<meta name="login-service" content="${LOGIN_ADDRESS}" /></head>`)
+}
+
+/** `mayPass` is the login gate. Without it, only the token protects the routes. */
+export function startServer({
+  host,
+  port,
+  readAsset,
+  store,
+  planner,
+  cert,
+  key,
+  token = null,
+  mayPass = null,
+  version = '0.0.0',
+}) {
+  function answer(req, res, pathname) {
     if (pathname === '/health') {
       sendRead(req, res, healthBody(version))
       return
@@ -156,7 +168,24 @@ export function startServer({ host, port, readAsset, store, planner, cert, key, 
       sendJson(res, 404, { error: 'not-found' })
       return
     }
-    sendFile(res, req.method, file, body)
+    sendFile(res, req.method, file, mayPass && file === 'index.html' ? withLoginAddress(body) : body)
+  }
+
+  async function answerSignedIn(req, res, pathname) {
+    try {
+      if (await mayPass(req, res, pathname)) answer(req, res, pathname)
+    } catch (error) {
+      console.error(error)
+      if (res.headersSent) res.destroy()
+      else sendJson(res, 500, { error: 'internal' })
+    }
+  }
+
+  const server = createListener({ cert, key }, (req, res) => {
+    const pathname = requestPathname(req.url)
+    if (!pathname) sendJson(res, 400, { error: 'bad-request' })
+    else if (mayPass) void answerSignedIn(req, res, pathname)
+    else if (!refuseWithoutToken(req, res, token)) answer(req, res, pathname)
   })
 
   return new Promise((resolve, reject) => {

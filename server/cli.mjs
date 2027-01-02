@@ -3,14 +3,18 @@ import { AI_CLIENT_DIR_VARIABLE, createAiService } from './planer/ai-service.mjs
 import { plannerFolder } from './planer/files.mjs'
 import { createPlanner } from './planer/planner-api.mjs'
 import { createStore } from './tagebuch-api.mjs'
+import { createLoginGate } from './login-gate.mjs'
+import { loginClientFolder, loginService } from './login-service.mjs'
 import { startServer } from './server.mjs'
 import {
+  hasBearerToken,
   loadToken,
   packageVersion,
   subsystemCertFile,
   subsystemDiaryFile,
   subsystemFolder,
   subsystemKeyFile,
+  SUBSYSTEM_NAME,
   SUBSYSTEM_PORT,
 } from './subsystem.mjs'
 import { ensureServerCertificate } from './tls-cert.mjs'
@@ -51,7 +55,15 @@ Unter OrgMe:
     den TLS-Optionen.
   ORGME_TOKEN_FILE
     Jede Anfrage braucht Authorization: Bearer <Token>.
-    Fehlt die Datei, legt der Server ein neues Token mit Modus 0600 an.`
+    Fehlt die Datei, legt der Server ein neues Token mit Modus 0600 an.
+
+Mit dem Anmeldedienst rbe/orgme-login:
+  ORGME_LOGIN_CLIENT_DIR
+    Ordner clients/foodie des Dienstes. Die Anmeldung läuft dann dort.
+    Unter OrgMe hat die Variable keine Wirkung.
+  ORGME_LOGIN_URL
+    Adresse des Dienstes für diesen Server.
+    Standard: https://host.containers.internal:8453`
 }
 
 function take(argv, index, flag) {
@@ -141,7 +153,16 @@ function seedPlanner(planner) {
   }
 }
 
-async function listen(options, store, planner, readAsset, token) {
+/** The gate of the login service, or null when nobody signs in: without the variable, and under OrgMe. */
+export function loginGate(env, token) {
+  const folder = loginClientFolder(env)
+  if (!folder || subsystemFolder(env)) return null
+  const service = loginService({ app: SUBSYSTEM_NAME, folder, env })
+  const hasToken = (req) => token !== null && hasBearerToken(req.headers.authorization, token)
+  return createLoginGate({ app: SUBSYSTEM_NAME, service, hasToken })
+}
+
+async function listen(options, store, planner, readAsset, access) {
   const tls = ensureServerCertificate({ certPath: options.cert, keyPath: options.key })
   if (tls.wrote) console.log(`Self-signed Zertifikat ${options.cert}`)
   return startServer({
@@ -152,7 +173,7 @@ async function listen(options, store, planner, readAsset, token) {
     readAsset,
     cert: tls.cert,
     key: tls.key,
-    token,
+    ...access,
     version: packageVersion(),
   })
 }
@@ -177,10 +198,12 @@ export async function runFoodie({ argv = process.argv.slice(2), env = process.en
   options = applySubsystemFolder(options, env)
 
   let token
+  let mayPass
   try {
     const loaded = loadToken(env)
     token = loaded?.token ?? null
     if (loaded?.wrote) console.log(`Neue Token-Datei ${loaded.file}`)
+    mayPass = loginGate(env, token)
   } catch (error) {
     console.error(error.message)
     process.exit(1)
@@ -192,7 +215,7 @@ export async function runFoodie({ argv = process.argv.slice(2), env = process.en
   seedPlanner(planner)
   let server
   try {
-    server = await listen(options, store, planner, readAsset, token)
+    server = await listen(options, store, planner, readAsset, { token, mayPass })
   } catch (error) {
     console.error(error.code === 'EADDRINUSE' ? `Port ${options.port} ist schon belegt` : error.message)
     process.exit(1)

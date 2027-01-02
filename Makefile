@@ -47,7 +47,7 @@ BUILD_CMD = set -eu; \
 	mkdir -p build/dist/bin build/dist/server/planer build/dist/shared; \
 	cp -R dist build/dist/dist; \
 	cp bin/foodie.mjs build/dist/bin/; \
-	cp server/assistant-tools.mjs server/cli.mjs server/diary-records.mjs server/diary-routes.mjs server/json-routes.mjs server/request-error.mjs server/server.mjs server/subsystem.mjs server/tagebuch-api.mjs server/tls-cert.mjs build/dist/server/; \
+	cp server/assistant-tools.mjs server/cli.mjs server/diary-records.mjs server/diary-routes.mjs server/json-routes.mjs server/login-gate.mjs server/login-service.mjs server/request-error.mjs server/server.mjs server/subsystem.mjs server/tagebuch-api.mjs server/tls-cert.mjs build/dist/server/; \
 	cp server/planer/ai-service.mjs server/planer/amounts.mjs server/planer/dates.mjs server/planer/errors.mjs server/planer/files.mjs server/planer/fridge.mjs server/planer/jobs.mjs server/planer/linked-persons.mjs server/planer/months.mjs server/planer/person-removal.mjs server/planer/place-removal.mjs server/planer/planner-api.mjs server/planer/problems.mjs server/planer/recipe-ai.mjs server/planer/records.mjs server/planer/shopping.mjs server/planer/starter-profiles.mjs server/planer/views.mjs server/planer/words.mjs build/dist/server/planer/; \
 	cp shared/diary.mjs shared/foods.mjs shared/ingredients.mjs shared/validate.mjs shared/openapi.json build/dist/shared/; \
 	cp package.json package-lock.json build/dist/; \
@@ -99,9 +99,18 @@ AI_IMAGE ?= localhost/orgme-ai:local
 AI_SETTINGS_DIR ?= $${XDG_CONFIG_HOME:-$$HOME/.config}/orgme-ai
 AI_DATA_DIR ?= $${XDG_STATE_HOME:-$$HOME/.local/state}/orgme-ai/$(POD)
 AI_MAC_ENV = $(if $(filter Darwin,$(shell uname -s)),-e ORGME_PODMAN_MACHINE=1)
-RUN_PREPARE = mkdir -p data "$(AI_SETTINGS_DIR)" "$(AI_DATA_DIR)/clients/$(NAME)" && chmod 700 "$(AI_SETTINGS_DIR)" "$(AI_DATA_DIR)"
+# With the image of the login service rbe/orgme-login, make run also starts that
+# service, prints its sign-in link, and mounts the client folder of this app
+# (docs/adr/ADR-0003.md). LOGIN_PREPARE sets the shell variable login_client,
+# which LOGIN_ARGS reads in the same recipe. The launcher has no sign-in.
+LOGIN_IMAGE ?= localhost/orgme-login:local
+LOGIN_STATE_DIR ?= $${XDG_STATE_HOME:-$$HOME/.local/state}/orgme-login
+LOGIN_SERVICE = LOGIN_IMAGE="$(LOGIN_IMAGE)" LOGIN_STATE_DIR="$(LOGIN_STATE_DIR)" sh scripts/login-service.sh
+LOGIN_PREPARE = login_client=$$($(LOGIN_SERVICE) $(NAME) "$(HOST_PORT)" 8446) || exit 1
+LOGIN_ARGS = $${login_client:+-e ORGME_LOGIN_CLIENT_DIR=/login-client -v "$$login_client:/login-client:ro,z"}
+RUN_PREPARE = mkdir -p data "$(AI_SETTINGS_DIR)" "$(AI_DATA_DIR)/clients/$(NAME)" && chmod 700 "$(AI_SETTINGS_DIR)" "$(AI_DATA_DIR)" || exit 1; $(LOGIN_PREPARE)
 RUN_ARGS = -e $(DATA_ENV)=/app/$(DATA_FILE) -v "$(CURDIR)/data:/app/data:Z" \
-	-e ORGME_AI_CLIENT_DIR=/ai-client -v "$(AI_DATA_DIR)/clients/$(NAME):/ai-client:ro,z"
+	-e ORGME_AI_CLIENT_DIR=/ai-client -v "$(AI_DATA_DIR)/clients/$(NAME):/ai-client:ro,z" $(LOGIN_ARGS)
 POD_MEMBERS_CMD = printf '%s\n' "ai $(AI_IMAGE)"
 POD_MEMBER_ARGS = -e ORGME_SUBSYSTEM_DIR=/data -v "$(AI_DATA_DIR):/data:z" -v "$(AI_SETTINGS_DIR):/settings:z" $(AI_MAC_ENV)
 # make install writes a launcher that runs the image. The launcher keeps the
@@ -119,7 +128,11 @@ include .claude/skills/r-node/node.mk
 
 # Project targets.
 
-.PHONY: clean contract-check demo-data _demo-data
+.PHONY: clean contract-check demo-data _demo-data sign-in
+
+sign-in: ## Print a new sign-in link of the login service
+	@client=$$($(LOGIN_SERVICE) $(NAME) 8446 8446) || exit 1; \
+	if [ -z "$$client" ]; then echo "sign-in: the image $(LOGIN_IMAGE) is missing. Without it, foodie needs no sign-in." >&2; exit 1; fi
 
 contract-check: ## Check shared/openapi.json against the OrgMe subsystem contract
 	@set -eu; $(NODE_DEPS); $(NODE) npm run --silent contract-check
