@@ -7,7 +7,7 @@ The rules of the pipeline stand once, in the skills `r-project-setup` (the Make 
 | | |
 | --- | --- |
 | Image | `ghcr.io/rbe/foodie` |
-| Default branch | `master` |
+| Default branch | `main` |
 | Toolchain | Node 24 in the image |
 | Smoke | `/api/tagebuch` contains `eintraege`, and `/` contains `id="root"` |
 | Delivery | container image only |

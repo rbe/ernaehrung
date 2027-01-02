@@ -2,7 +2,7 @@
 
 A local food and symptom diary (Verträglichkeitstagebuch): meals, symptoms, and an analysis that compares meals with and without a feature. A food planner stands beside it: presence, meals, recipes, and a shopping list.
 
-This project ships as a container image, with a manual publish from the default branch `master`. The client package `@rbe/foodie-client` ships from `.github/workflows/publish-client.yml` on a tag `client-v*`.
+This project ships as a container image, with a manual publish from the default branch `main`. The client package `@rbe/foodie-client` ships from `.github/workflows/publish-client.yml` on a tag `client-v*`.
 
 | Product             | Value                                                     |
 | ------------------- | --------------------------------------------------------- |
