@@ -30,8 +30,8 @@ SMOKE_PAGE_NEEDLE ?= id="root"
 DATA_FILE ?= data/tagebuch.json
 DATA_ENV ?= FOODIE_FILE
 
-# The command variables of the contract. NODE_SETUP, NODE_DEPS, and
-# VITEST_COVERAGE come from r-node/node.mk.
+# The command variables of the contract. NODE_SETUP, NODE_DEPS,
+# VITEST_TEST, and VITEST_COVERAGE come from r-node/node.mk.
 SETUP_CMD = $(NODE_SETUP)
 # build writes the built page, the server files, and the production
 # dependencies to build/dist. Then image-ci builds the image from build/dist
@@ -56,9 +56,7 @@ BUILD_CMD = set -eu; \
 	native=$$(find build/dist/node_modules -name '*.node'); \
 	if [ -n "$$native" ]; then printf 'build: native module in build/dist:\n%s\n' "$$native" >&2; exit 1; fi; \
 	$(THIS_MAKE) --no-print-directory image-ci
-TEST_CMD = set -eu; \
-	$(NODE_DEPS); \
-	$(NODE) npm test
+TEST_CMD = $(VITEST_TEST)
 FORMAT_CMD = $(NODE_DEPS); $(NODE) npm exec -- prettier --check .
 FORMAT_FIX_CMD = $(NODE_DEPS); $(NODE) npm exec -- prettier --write .
 # make lint also runs tsc --noEmit for both tsconfig files (NODE_TYPECHECK of r-node).
@@ -69,7 +67,6 @@ INTEGRATION_CMD = true
 # Vitest runs the tests. Its workers write no V8 coverage, so there is
 # no coverage map. test-changed uses the r-node default, which asks Vitest
 # for the tests that import the changed files.
-VITEST_COVERAGE_ARGS = --coverage.reporter=lcov --coverage.reporter=text-summary
 COVERAGE_CMD = $(VITEST_COVERAGE)
 
 # docs renders docs/ to HTML under build/docs with the renderer of
