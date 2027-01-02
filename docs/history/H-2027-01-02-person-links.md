@@ -33,3 +33,22 @@ The planner answers every link of its persons to a person of OrgMe, and moves or
 
 - Decided: the planner never answers `unused`, because each of its persons is a record of its own. If wrong: a person without a use stays, as it does today.
 
+## Review
+
+- plan: proven: every link is listed, ordered by name, test "lists every link ordered by name, and no person without a link".
+- plan: proven: a link moves and goes, test "moves a link to another person of OrgMe, and removes it".
+- plan: proven: `409` when the link is another one now, and nothing changes, test "changes nothing when the link is another one now, or when the person is unknown".
+- plan: proven: a wrong body answers `400`, test "refuses a body with a missing or wrong field".
+- plan: proven: the flag and the token, `server/subsystem.test.mjs` and `server/login-gate.test.mjs`.
+- regression: none, this change fixes no fault.
+- security: the schema limits each text, and the token covers both routes.
+- privacy: no name in a log line, and the names in the tests are invented.
+- ux-ui-design: no screen.
+- api-design: the routes and the statuses are those of rule 21.
+- observability: the text of `409` now says what to do.
+- performance: a change reads the persons file twice. It has at most 50 persons, so this stays.
+- Finding, fixed: [ADR-0002](../adr/ADR-0002.md) and `README.md` did not name the new routes and the pages of OrgMe.
+- `r-reviewer` read the four repositories of the task together and returned 9 findings. Another session of it read the fixes and found each finding gone.
+- methods, names, and pattern: the two functions stand beside `linkedPersons`.
+- Gates: editorconfig, format, lint, test, integration, and coverage passed.
+- Left alone: `info.version` of `shared/openapi.json`, which was behind the package before this change.
